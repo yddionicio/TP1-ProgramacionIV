@@ -58,7 +58,8 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   // Candy Bar
   productos = signal<any[]>([]);
   combos = signal<any[]>([]);
-  carrito = signal<ItemCarrito[]>([]);
+  // Compartido con EstadoCompraService: sobrevive a volver al mapa si una butaca se ocupó.
+  carrito = this.estadoCompra.carrito;
 
   // Cupones
   cupon = signal<CuponData | null>(null);
@@ -353,23 +354,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
 
     try {
       // 1. Revalidar contra la base que las butacas elegidas sigan libres antes del pago
-      const ocupadasActuales = await this.butacasService.listarButacasOcupadas(this.funcionId);
-      const ocupadasSet = new Set(ocupadasActuales);
-      const afectadas: any[] = [];
-
-      for (const b of this.estadoCompra.butacasSeleccionadas()) {
-        if (ocupadasSet.has(b.id)) {
-          afectadas.push(b);
-          this.estadoCompra.quitarButaca(b.id);
-        }
-      }
-
-      if (afectadas.length > 0) {
-        const nombres = afectadas.map(b => `${b.fila}${b.numero}`).join(', ');
-        this.toastService.error(`Las butacas ${nombres} ya fueron compradas por otra persona.`);
-        this.router.navigate(['/compra', this.funcionId, 'butacas']);
-        return;
-      }
+      if (await this.volverAlMapaSiHayButacasTomadas(false)) return;
 
       if (this.estadoCompra.cantidadButacas() === 0) {
         this.toastService.error('No tenés butacas seleccionadas.');
@@ -393,6 +378,36 @@ export class CheckoutComponent implements OnInit, OnDestroy {
         recompensaId: this.recompensaSeleccionada()?.id || null,
       });
 
+      if (this.esAnonimo()) {
+        // El invitado no puede leer `compras`: la confirmación se arma con lo que ya tenemos.
+        const f = this.funcion();
+        this.estadoCompra.guardarComprobanteInvitado({
+          id: compraId,
+          esLocal: true,
+          total: this.totalPagar(),
+          descuento: this.descuentoCupon(),
+          cupon_aplicado: this.cupon()?.codigo || null,
+          credito_usado: 0,
+          puntos_canjeados: 0,
+          qr_token: null,
+          codigo_manual: null,
+          funciones: {
+            fecha_hora: f?.fecha_hora || '',
+            peliculas: { nombre: f?.peliculas?.nombre || '' },
+            salas: { nombre: f?.salas?.nombre || '' },
+          },
+          entradas: this.estadoCompra.butacasSeleccionadas().map((b) => ({
+            butaca_id: b.id,
+            butacas: { fila: b.fila, numero: b.numero, tipo: b.tipo },
+          })),
+          compra_productos: this.carrito().map((it) => ({
+            id: `${it.tipo}-${it.id}`,
+            cantidad: it.cantidad,
+            productos: { nombre: it.nombre },
+          })),
+        });
+      }
+
       this.estadoCompra.limpiarTodo();
       if (this.recompensaSeleccionada()) this.estadoCompra.limpiarRecompensaElegida();
       this.router.navigate(['/compra/confirmacion', compraId]);
@@ -401,16 +416,16 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       const msg = e.message || 'Error inesperado al procesar la compra.';
       const msgMin = msg.toLowerCase();
 
-      // Si confirmar_compra devuelve error de vendida o reservada:
-      // quitar las butacas afectadas, conservar carrito de dulcería, mostrar toast y volver al mapa
+      // confirmar_compra rechazó porque alguna butaca ya se vendió (otra compra confirmó antes):
+      // recargar ocupadas, quitar solo las tomadas, conservar el resto y el candy, avisar y volver al mapa.
       if (
         msgMin.includes('ya fue vendida') ||
+        msgMin.includes('vendida') ||
         msgMin.includes('reservada') ||
         msgMin.includes('no disponible') ||
         msgMin.includes('ocupada')
       ) {
-        this.toastService.error('Una o más butacas fueron compradas por otra persona. Por favor seleccioná otras.');
-        this.router.navigate(['/compra', this.funcionId, 'butacas']);
+        await this.volverAlMapaSiHayButacasTomadas(true);
         return;
       }
 
@@ -419,6 +434,38 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     } finally {
       this.procesando.set(false);
     }
+  }
+
+  /**
+   * Recarga las butacas ocupadas de la función y quita de la selección solo las que ya se vendieron.
+   * Si hay alguna (o si la base ya rechazó la compra: `rechazadaPorLaBase`), avisa con un toast y
+   * vuelve al mapa conservando el resto de la selección y el carrito del candy.
+   * Devuelve true si redirigió al mapa.
+   */
+  private async volverAlMapaSiHayButacasTomadas(rechazadaPorLaBase: boolean): Promise<boolean> {
+    let afectadas: Butaca[] = [];
+    try {
+      const ocupadas = new Set(await this.butacasService.listarButacasOcupadas(this.funcionId));
+      afectadas = this.estadoCompra.butacasSeleccionadas().filter((b) => ocupadas.has(b.id));
+      afectadas.forEach((b) => this.estadoCompra.quitarButaca(b.id));
+    } catch (e) {
+      if (!rechazadaPorLaBase) throw e;
+      console.warn('No se pudieron recargar las butacas ocupadas:', e);
+    }
+    if (afectadas.length === 0 && !rechazadaPorLaBase) return false;
+
+    const nombres = afectadas.map((b) => `${b.fila}${b.numero}`).join(', ');
+    const quedan = this.estadoCompra.cantidadButacas();
+    const resto = quedan > 0 ? ` Conservamos ${quedan === 1 ? 'tu otra butaca' : `tus otras ${quedan} butacas`}.` : '';
+    this.toastService.error(
+      afectadas.length === 1
+        ? `La butaca ${nombres} ya fue comprada por otra persona. Elegí otra en el mapa.${resto}`
+        : afectadas.length > 1
+        ? `Las butacas ${nombres} ya fueron compradas por otra persona. Elegí otras en el mapa.${resto}`
+        : 'Una de tus butacas ya fue comprada por otra persona. Revisá el mapa y elegí otra.'
+    );
+    this.router.navigate(['/compra', this.funcionId, 'butacas']);
+    return true;
   }
 
   volverAlMapa(): void {

@@ -148,8 +148,26 @@
       padding: 3px 8px;
       border-radius: 4px;
       border: 1px solid rgba(255, 184, 0, 0.3);
+
+      // Número de compra del invitado (UUID): más chico y con corte para no desbordar en móviles
+      &.codigo-largo {
+        font-size: 0.8rem;
+        overflow-wrap: anywhere;
+        max-width: 100%;
+      }
     }
   }
+}
+
+// Aviso de comprobante armado en el navegador (compra de invitado)
+.aviso-comprobante-local {
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 0.85rem;
+  color: var(--color-aviso, #ffb800);
+  background: rgba(255, 184, 0, 0.1);
+  border: 1px solid rgba(255, 184, 0, 0.3);
+  border-radius: var(--radio-md, 12px);
 }
 
 .bloque-butacas-confirmadas {

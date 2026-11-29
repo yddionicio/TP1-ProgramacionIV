@@ -49,21 +49,20 @@ export class ButacasService {
   }
 
   /**
-   * Consulta las butacas ocupadas por compras confirmadas de la función actual.
+   * Butacas vendidas (compras confirmadas) de una función, vía la función de base
+   * public.butacas_ocupadas(p_funcion_id). No lee `compras` (tiene datos de otras personas)
+   * y funciona con y sin sesión.
    */
   async listarButacasOcupadas(funcionId: string): Promise<string[]> {
-    const { data, error } = await this.supabase.client
-      .from('entradas')
-      .select('butaca_id, compras!inner(funcion_id, estado)')
-      .eq('compras.funcion_id', funcionId)
-      .eq('compras.estado', 'confirmada');
+    const { data, error } = await this.supabase.client.rpc('butacas_ocupadas', { p_funcion_id: funcionId });
     if (error) throw error;
-    return (data ?? []).map((e: any) => e.butaca_id);
+    return ((data ?? []) as { butaca_id: string }[]).map((e) => e.butaca_id);
   }
 
   /**
-   * Suscribe en tiempo real a INSERT en la tabla `entradas` (sin filtro por funcion_id).
-   * Refresca las butacas ocupadas con debounce de 300 ms.
+   * Suscribe en tiempo real a INSERT y DELETE en la tabla `entradas`. Como `entradas` no tiene
+   * funcion_id no se puede filtrar: cualquier evento solo dispara una nueva llamada a
+   * butacas_ocupadas (debounce de 300 ms).
    * Aviso discreto 'reconectando' si el canal cae.
    */
   suscribirEntradas(
@@ -81,16 +80,12 @@ export class ButacasService {
 
     const canal = this.supabase.client.channel(`entradas-${funcionId}-${Date.now()}`);
 
-    canal.on(
-      'postgres_changes',
-      { event: 'INSERT', schema: 'public', table: 'entradas' },
-      () => {
-        clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(() => {
-          handlers.onNuevaEntrada();
-        }, 300);
-      }
-    );
+    const disparar = () => {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => handlers.onNuevaEntrada(), 300);
+    };
+    canal.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'entradas' }, disparar);
+    canal.on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'entradas' }, disparar);
 
     canal.subscribe((status: string) => {
       if (status === 'SUBSCRIBED') {

@@ -12,7 +12,11 @@
         <div class="anonimo-textos">
           <strong>¡Atención: Compra como invitado!</strong>
           <p>
-            Descargá tu entrada ahora: al no tener cuenta iniciada, no podrás recuperar el ticket después desde el historial.
+            @if (esComprobanteLocal()) {
+              Anotá o capturá el número de compra ahora: al no tener cuenta iniciada, no podrás recuperarlo después desde el historial.
+            } @else {
+              Descargá tu entrada ahora: al no tener cuenta iniciada, no podrás recuperar el ticket después desde el historial.
+            }
           </p>
         </div>
       </div>
@@ -26,7 +30,11 @@
         </div>
         <h1 class="ticket-titulo">¡Tu compra está confirmada!</h1>
         <p class="ticket-subtitulo">
-          Presentá este ticket con el código QR o código manual al ingresar al complejo.
+          @if (esComprobanteLocal()) {
+            Presentá el número de compra en la boletería del complejo.
+          } @else {
+            Presentá este ticket con el código QR o código manual al ingresar al complejo.
+          }
         </p>
       </div>
 
@@ -45,6 +53,11 @@
           <div class="codigo-manual-box">
             <span class="codigo-label">Código de Retiro Manual</span>
             <code class="codigo-valor">{{ c.codigo_manual }}</code>
+          </div>
+        } @else if (esComprobanteLocal()) {
+          <div class="codigo-manual-box">
+            <span class="codigo-label">Número de compra</span>
+            <code class="codigo-valor codigo-largo">{{ c.id }}</code>
           </div>
         }
       </div>
@@ -80,7 +93,7 @@
       <!-- Resumen Financiero -->
       <div class="bloque-resumen-pago">
         <div class="fila-pago">
-          <span>Total de la Orden</span>
+          <span>{{ esComprobanteLocal() ? 'Total estimado de la orden' : 'Total de la Orden' }}</span>
           <strong class="total-monto">{{ c.total | precioArs }}</strong>
         </div>
 
@@ -107,7 +120,15 @@
       </div>
 
       <!-- Acciones de Descarga y Salida -->
+      @if (esComprobanteLocal()) {
+        <p class="aviso-comprobante-local" role="note">
+          Como compraste sin iniciar sesión, no podemos mostrarte el código QR ni el código de retiro.
+          Guardá el número de compra y presentalo en la boletería.
+        </p>
+      }
+
       <div class="acciones-ticket">
+        @if (c.qr_token) {
         <button
           type="button"
           class="btn-descargar-pdf"
@@ -122,6 +143,7 @@
             <span>Descargar Entrada (PDF + QR)</span>
           }
         </button>
+        }
 
         <a routerLink="/peliculas" class="btn-volver-cine">
           <span>Volver a la Cartelera</span>

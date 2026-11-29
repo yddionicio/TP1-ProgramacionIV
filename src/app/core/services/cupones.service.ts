@@ -26,14 +26,15 @@ export class CuponesService {
     if (!usuarioId) return null;
 
     try {
-      // 1. Verificar primera compra (sin compras confirmadas)
-      const { count } = await this.supabase.client
+      // 1. Primera compra: solo si el usuario autenticado no tiene compras previas.
+      // Se filtra por usuario_id aunque RLS ya lo limite (el staff ve todas las compras).
+      const { count, error: errorCompras } = await this.supabase.client
         .from('compras')
         .select('id', { count: 'exact', head: true })
-        .eq('usuario_id', usuarioId)
-        .eq('estado', 'confirmada');
+        .eq('usuario_id', usuarioId);
+      if (errorCompras) console.warn('No se pudieron contar las compras previas; no se ofrece BIENVENIDA:', errorCompras);
 
-      if (count === 0) {
+      if (!errorCompras && count === 0) {
         const { data: cuponPrimera } = await this.supabase.client
           .from('cupones')
           .select('*')

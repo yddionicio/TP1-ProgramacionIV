@@ -16,6 +16,28 @@ export interface ItemCarrito {
 const STORAGE_KEY_FUNCION = 'cineapp_compra_funcion_id';
 const STORAGE_KEY_BUTACAS = 'cineapp_compra_butacas';
 const STORAGE_KEY_RECOMPENSA = 'cineapp_recompensa_elegida';
+const STORAGE_KEY_COMPROBANTE_INVITADO = 'cineapp_comprobante_invitado';
+
+/**
+ * Comprobante de una compra hecha sin sesión. El invitado no puede leer `compras`, así que la
+ * confirmación se arma con el id que devuelve confirmar_compra y los datos que el front ya tenía.
+ * Tiene la misma forma que la compra leída de la base para reutilizar la plantilla.
+ * confirmar_compra no devuelve qr_token ni codigo_manual: quedan en null.
+ */
+export interface ComprobanteInvitado {
+  id: string;
+  esLocal: true;
+  total: number;
+  descuento: number;
+  cupon_aplicado: string | null;
+  credito_usado: 0;
+  puntos_canjeados: 0;
+  qr_token: null;
+  codigo_manual: null;
+  funciones: { fecha_hora: string; peliculas: { nombre: string }; salas: { nombre: string } };
+  entradas: { butaca_id: string; butacas: { fila: string; numero: number; tipo: string } }[];
+  compra_productos: { id: string; cantidad: number; productos: { nombre: string } }[];
+}
 
 @Injectable({ providedIn: 'root' })
 export class EstadoCompraService {
@@ -75,6 +97,25 @@ export class EstadoCompraService {
     if (!isPlatformBrowser(this.platformId)) return null;
     try {
       return sessionStorage.getItem(STORAGE_KEY_RECOMPENSA);
+    } catch {
+      return null;
+    }
+  }
+
+  guardarComprobanteInvitado(c: ComprobanteInvitado) {
+    if (!isPlatformBrowser(this.platformId)) return;
+    try {
+      sessionStorage.setItem(STORAGE_KEY_COMPROBANTE_INVITADO, JSON.stringify(c));
+    } catch (e) {
+      console.warn('Error al guardar el comprobante del invitado:', e);
+    }
+  }
+
+  leerComprobanteInvitado(compraId: string): ComprobanteInvitado | null {
+    if (!isPlatformBrowser(this.platformId)) return null;
+    try {
+      const c = JSON.parse(sessionStorage.getItem(STORAGE_KEY_COMPROBANTE_INVITADO) || 'null');
+      return c && c.id === compraId ? (c as ComprobanteInvitado) : null;
     } catch {
       return null;
     }

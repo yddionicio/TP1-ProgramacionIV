@@ -298,14 +298,16 @@ export class MapaButacasComponent implements OnInit, OnDestroy {
 
       // Si una butaca que yo tenía elegida pasa a estar ocupada por otra compra:
       // quitarla automáticamente de mi selección y avisar con un toast
-      const misSeleccionadas = this.estadoCompra.butacasSeleccionadas();
       const nuevasOcupadasSet = new Set(nuevasOcupadas);
-
-      for (const b of misSeleccionadas) {
-        if (nuevasOcupadasSet.has(b.id)) {
-          this.estadoCompra.quitarButaca(b.id);
-          this.toastService.error(`La butaca ${b.fila}${b.numero} fue comprada por otra persona.`);
-        }
+      const tomadas = this.estadoCompra.butacasSeleccionadas().filter((b) => nuevasOcupadasSet.has(b.id));
+      if (tomadas.length > 0) {
+        tomadas.forEach((b) => this.estadoCompra.quitarButaca(b.id));
+        const nombres = tomadas.map((b) => `${b.fila}${b.numero}`).join(', ');
+        this.toastService.error(
+          tomadas.length === 1
+            ? `Otra persona acaba de comprar la butaca ${nombres} y la quitamos de tu selección.`
+            : `Otra persona acaba de comprar las butacas ${nombres} y las quitamos de tu selección.`
+        );
       }
     } catch (e) {
       console.warn('Error al refrescar butacas ocupadas:', e);

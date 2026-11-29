@@ -82,9 +82,11 @@ export class CompraService {
   }
 
   /**
-   * Obtiene una compra por ID con todas sus relaciones para la pantalla de confirmación.
+   * Obtiene una compra del usuario autenticado por ID, con sus relaciones, para la confirmación.
+   * Se filtra por usuario_id aunque RLS ya lo limite: el staff puede leer todas las compras.
+   * Devuelve null si no existe o no es del usuario.
    */
-  async obtenerCompraPorId(compraId: string) {
+  async obtenerCompraPorId(compraId: string, usuarioId: string) {
     const { data, error } = await this.supabase.client
       .from('compras')
       .select(`
@@ -109,7 +111,8 @@ export class CompraService {
         )
       `)
       .eq('id', compraId)
-      .single();
+      .eq('usuario_id', usuarioId)
+      .maybeSingle();
 
     if (error) throw error;
     return data;
@@ -120,6 +123,7 @@ export class CompraService {
    * ordenadas cronológicamente descendente.
    */
   async listarComprasUsuario(usuarioId: string) {
+    // Siempre filtrado por el usuario autenticado (el staff puede leer todas por RLS).
     const { data, error } = await this.supabase.client
       .from('compras')
       .select(`
