@@ -162,6 +162,18 @@
                       <span>Mi perfil</span>
                     </a>
                   </li>
+                  <li>
+                    <a routerLink="/perfil" [queryParams]="{ tab: 'entradas' }" class="dropdown-item">
+                      <span class="material-symbols-outlined" aria-hidden="true">confirmation_number</span>
+                      <span>Mis entradas</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a routerLink="/perfil" [queryParams]="{ tab: 'peliculas' }" class="dropdown-item">
+                      <span class="material-symbols-outlined" aria-hidden="true">theaters</span>
+                      <span>Mis películas</span>
+                    </a>
+                  </li>
                   <li *appSoloRol="'administrador'">
                     <a routerLink="/admin" class="dropdown-item admin-item">
                       <span class="material-symbols-outlined" aria-hidden="true">admin_panel_settings</span>

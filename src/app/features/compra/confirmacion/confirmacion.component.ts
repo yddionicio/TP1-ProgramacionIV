@@ -10,27 +10,7 @@ import { EstadoCompraService } from '../../../core/services/estado-compra.servic
 import { ToastService } from '../../../core/services/toast.service';
 import { FechaLocalPipe } from '../../../core/pipes/fecha-local.pipe';
 import { PrecioArsPipe } from '../../../core/pipes/precio-ars.pipe';
-
-/** Datos del comprobante, iguales para el usuario registrado y para el invitado. */
-export interface ComprobanteVista {
-  id: string;
-  estado: string;
-  total: number;
-  descuento: number;
-  cuponAplicado: string | null;
-  creditoUsado: number;
-  puntosCanjeados: number;
-  codigoManual: string | null;
-  qrToken: string | null;
-  pelicula: string;
-  sala: string;
-  fechaHora: string;
-  restriccionEdad: number | null;
-  butacas: { fila: string; numero: number; tipo: string }[];
-  /** null = no se conocen (invitado que abrió la confirmación en otra pestaña). */
-  productos: { nombre: string; cantidad: number }[] | null;
-  esInvitado: boolean;
-}
+import { Comprobante, comprobanteDesdeCompra, datosDeCompra, nombreButaca } from '../../../core/utils/comprobante';
 
 @Component({
   selector: 'app-confirmacion',
@@ -49,7 +29,7 @@ export class ConfirmacionComponent implements OnInit {
   protected auth = inject(AutenticacionService);
 
   cargando = signal(true);
-  compra = signal<ComprobanteVista | null>(null);
+  compra = signal<Comprobante | null>(null);
   qrDataUrl = signal<string | null>(null);
   generandoPdf = signal(false);
   pdfDescargado = signal(false);
@@ -93,22 +73,9 @@ export class ConfirmacionComponent implements OnInit {
   }
 
   /** Usuario registrado: lee su compra (filtrada por usuario_id) con todas las relaciones. */
-  private async cargarCompraDeUsuario(compraId: string, usuarioId: string): Promise<ComprobanteVista | null> {
+  private async cargarCompraDeUsuario(compraId: string, usuarioId: string): Promise<Comprobante | null> {
     const c: any = await this.compraService.obtenerCompraPorId(compraId, usuarioId);
-    if (!c) return null;
-    return {
-      ...this.datosComunes(c),
-      pelicula: c.funciones?.peliculas?.nombre || '',
-      sala: c.funciones?.salas?.nombre || '',
-      fechaHora: c.funciones?.fecha_hora || '',
-      restriccionEdad: c.funciones?.peliculas?.restriccion_edad ?? null,
-      butacas: (c.entradas || []).map((e: any) => e.butacas).filter(Boolean),
-      productos: (c.compra_productos || []).map((cp: any) => ({
-        nombre: cp.productos?.nombre || cp.combos?.nombre || 'Producto',
-        cantidad: cp.cantidad,
-      })),
-      esInvitado: false,
-    };
+    return c ? comprobanteDesdeCompra(c) : null;
   }
 
   /**
@@ -116,7 +83,7 @@ export class ConfirmacionComponent implements OnInit {
    * Las butacas se leen de `entradas` (pública), la función de `funciones` y los productos de lo
    * que guardó el checkout en esta pestaña. Al recargar se vuelve a pedir con el id de la URL.
    */
-  private async cargarCompraDeInvitado(compraId: string): Promise<ComprobanteVista | null> {
+  private async cargarCompraDeInvitado(compraId: string): Promise<Comprobante | null> {
     const c = await this.compraService.obtenerComprobanteInvitado(compraId);
     if (!c) return null;
     const [funcion, entradas] = await Promise.all([
@@ -125,7 +92,11 @@ export class ConfirmacionComponent implements OnInit {
     ]);
     const f: any = funcion;
     return {
-      ...this.datosComunes(c),
+      ...datosDeCompra(c),
+      peliculaId: f?.pelicula_id ?? null,
+      imagenUrl: f?.peliculas?.imagen_url ?? null,
+      duracionMin: f?.peliculas?.duracion_min ?? null,
+      usada: entradas.some((e: any) => e.usada === true),
       pelicula: f?.peliculas?.nombre || '',
       sala: f?.salas?.nombre || '',
       fechaHora: f?.fecha_hora || '',
@@ -136,23 +107,7 @@ export class ConfirmacionComponent implements OnInit {
     };
   }
 
-  private datosComunes(c: any) {
-    return {
-      id: c.id,
-      estado: c.estado,
-      total: Number(c.total) || 0,
-      descuento: Number(c.descuento) || 0,
-      cuponAplicado: c.cupon_aplicado ?? null,
-      creditoUsado: Number(c.credito_usado) || 0,
-      puntosCanjeados: Number(c.puntos_canjeados) || 0,
-      codigoManual: c.codigo_manual ?? null,
-      qrToken: c.qr_token ?? null,
-    };
-  }
-
-  nombreButaca(b: { fila: string; numero: number; tipo: string }): string {
-    return `Fila ${b.fila}-${b.numero}${b.tipo === 'vip' ? ' (VIP)' : b.tipo === 'accesible' ? ' (accesible)' : ''}`;
-  }
+  readonly nombreButaca = nombreButaca;
 
   async descargarPdf(): Promise<void> {
     const c = this.compra();
@@ -160,17 +115,7 @@ export class ConfirmacionComponent implements OnInit {
 
     this.generandoPdf.set(true);
     try {
-      await this.pdfService.generar({
-        pelicula: c.pelicula || 'Función CineApp',
-        sala: c.sala || 'Sala',
-        fechaHora: c.fechaHora,
-        butacas: c.butacas.map((b) => this.nombreButaca(b)),
-        productos: (c.productos || []).map((p) => `${p.cantidad}x ${p.nombre}`),
-        qrToken: c.qrToken,
-        codigoManual: c.codigoManual ?? undefined,
-        total: c.total,
-        restriccionEdad: c.restriccionEdad,
-      });
+      await this.pdfService.generarComprobante(c);
       this.pdfDescargado.set(true);
       this.toast.exito('Descargamos tu entrada en PDF.');
     } catch (e) {

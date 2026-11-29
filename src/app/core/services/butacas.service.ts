@@ -60,7 +60,7 @@ export class ButacasService {
   }
 
   /**
-   * Suscribe en tiempo real a INSERT y DELETE en la tabla `entradas`. Como `entradas` no tiene
+   * Suscribe en tiempo real a INSERT, UPDATE y DELETE en la tabla `entradas`. Como `entradas` no tiene
    * funcion_id no se puede filtrar: cualquier evento solo dispara una nueva llamada a
    * butacas_ocupadas (debounce de 300 ms).
    * Aviso discreto 'reconectando' si el canal cae.
@@ -86,6 +86,9 @@ export class ButacasService {
     };
     canal.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'entradas' }, disparar);
     canal.on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'entradas' }, disparar);
+    // cancelar_compra hace un UPDATE (sin cambios) sobre las entradas de la compra cancelada:
+    // así el mapa de otras sesiones libera esas butacas al instante, sin esperar el refresco periódico.
+    canal.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'entradas' }, disparar);
 
     canal.subscribe((status: string) => {
       if (status === 'SUBSCRIBED') {

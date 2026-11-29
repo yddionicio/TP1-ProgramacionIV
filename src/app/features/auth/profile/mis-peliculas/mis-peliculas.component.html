@@ -1,0 +1,86 @@
+<section class="mis-peliculas" aria-labelledby="titulo-mis-peliculas">
+  <div class="encabezado">
+    <h2 id="titulo-mis-peliculas" class="titulo">Mis películas</h2>
+    <p class="sub">Las películas que viste en el cine. Calificalas para ayudar a otras personas a elegir.</p>
+  </div>
+
+  @if (cargando()) {
+    <div class="estado" role="status">
+      <span class="material-symbols-outlined girando" aria-hidden="true">sync</span>
+      <span>Cargando tus películas...</span>
+    </div>
+  } @else if (error()) {
+    <div class="estado error" role="alert">
+      <span class="material-symbols-outlined" aria-hidden="true">error</span>
+      <p>{{ error() }}</p>
+    </div>
+  } @else if (vistas().length === 0) {
+    <div class="estado vacio">
+      <span class="material-symbols-outlined" aria-hidden="true">theaters</span>
+      <h3>Todavía no viste ninguna película</h3>
+      <p>Cuando termine una función de la que compraste entradas, la película aparece acá para calificarla.</p>
+      <a routerLink="/peliculas" class="btn-primario">Ver cartelera</a>
+    </div>
+  } @else {
+    <ul class="grilla" role="list">
+      @for (p of vistas(); track p.peliculaId) {
+        <li class="tarjeta">
+          <a class="poster-link" [routerLink]="['/peliculas', p.peliculaId]" [attr.aria-label]="'Ver la ficha de ' + p.nombre">
+            <img class="poster" [src]="p.imagenUrl || ''" [appImgFallback]="p.nombre" [alt]="'Póster de ' + p.nombre" loading="lazy" />
+          </a>
+          <div class="info">
+            <h3 class="nombre">{{ p.nombre }}</h3>
+            <p class="fecha">
+              La viste el {{ p.fechaVista | fechaLocal: 'larga' }}
+              @if (p.veces > 1) {
+                <span> ({{ p.veces }} compras)</span>
+              }
+            </p>
+
+            @if (resenas().get(p.peliculaId); as r) {
+              <div class="mi-calificacion">
+                <span class="estrellas" [attr.aria-label]="'Tu calificación: ' + r.puntuacion + ' de 5'" role="img">
+                  @for (llena of estrellas(r.puntuacion); track $index) {
+                    <span class="material-symbols-outlined estrella" [class.llena]="llena" aria-hidden="true">star</span>
+                  }
+                </span>
+                @if (r.comentario) {
+                  <p class="comentario">"{{ r.comentario }}"</p>
+                }
+                <button type="button" class="btn-secundario" (click)="abrirResena(p)">Editar mi reseña</button>
+              </div>
+            } @else if (cargandoResenas()) {
+              <span class="cargando-resena">Buscando tu calificación...</span>
+            } @else {
+              <button type="button" class="btn-primario" (click)="abrirResena(p)">
+                <span class="material-symbols-outlined" aria-hidden="true">rate_review</span>
+                <span>Escribir mi reseña</span>
+              </button>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+@if (peliculaAResenar(); as p) {
+  <div class="dialogo-fondo" (click)="cerrarResena()">
+    <div
+      #panelResena
+      class="dialogo-panel"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-resena"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="dialogo-cabecera">
+        <h2 id="titulo-resena" class="dialogo-titulo">Tu reseña de {{ p.nombre }}</h2>
+        <button type="button" class="btn-cerrar" aria-label="Cerrar" [disabled]="guardandoResena()" (click)="cerrarResena()">
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <app-review-form [estaAutenticado]="true" [enviando]="guardandoResena()" (enviar)="guardarResena($event)" />
+    </div>
+  </div>
+}

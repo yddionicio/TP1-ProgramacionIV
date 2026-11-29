@@ -1,0 +1,221 @@
+.mis-peliculas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+}
+
+.titulo {
+  margin: 0;
+  font-family: var(--fuente-titulo);
+  font-size: 1.3rem;
+  color: var(--color-texto);
+}
+
+.sub {
+  margin: var(--espacio-1) 0 0;
+  font-size: 0.9rem;
+  color: var(--color-texto-atenuado);
+}
+
+.estado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espacio-2);
+  padding: var(--espacio-5) var(--espacio-3);
+  text-align: center;
+  color: var(--color-texto-atenuado);
+  background: var(--color-superficie);
+  border: 1px dashed var(--color-borde-fuerte);
+  border-radius: var(--radio-lg);
+
+  h3 {
+    margin: 0;
+    color: var(--color-texto);
+  }
+
+  p {
+    margin: 0;
+  }
+
+  .material-symbols-outlined {
+    font-size: 36px;
+  }
+
+  &.error {
+    color: var(--color-peligro);
+  }
+}
+
+.grilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: var(--espacio-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tarjeta {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: var(--espacio-3);
+  padding: var(--espacio-3);
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde-fuerte);
+  border-radius: var(--radio-lg);
+}
+
+.poster {
+  width: 96px;
+  height: 144px;
+  object-fit: cover;
+  border-radius: var(--radio-md);
+  background: var(--color-superficie-alt);
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espacio-2);
+  min-width: 0;
+}
+
+.nombre {
+  margin: 0;
+  font-family: var(--fuente-titulo);
+  font-size: 1.05rem;
+  color: var(--color-texto);
+  overflow-wrap: anywhere;
+}
+
+.fecha {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-texto-atenuado);
+}
+
+.mi-calificacion {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espacio-1);
+}
+
+.estrella {
+  font-size: 20px;
+  color: var(--color-texto-apagado);
+
+  &.llena {
+    color: var(--color-terciario);
+    font-variation-settings: 'FILL' 1;
+  }
+}
+
+.comentario {
+  margin: 0;
+  font-size: 0.85rem;
+  font-style: italic;
+  color: var(--color-texto);
+  overflow-wrap: anywhere;
+}
+
+.cargando-resena {
+  font-size: 0.82rem;
+  color: var(--color-texto-atenuado);
+}
+
+.btn-primario,
+.btn-secundario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-1);
+  min-height: 40px;
+  padding: 0 var(--espacio-3);
+  border-radius: var(--radio-md);
+  font-family: var(--fuente-texto);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn-primario {
+  color: var(--color-primario-contraste);
+  background: var(--color-primario);
+  border: 1px solid var(--color-primario);
+}
+
+.btn-secundario {
+  color: var(--color-texto);
+  background: var(--color-superficie-alt);
+  border: 1px solid var(--color-borde-fuerte);
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 2px;
+}
+
+.dialogo-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--espacio-3);
+  background: rgba(11, 14, 20, 0.75);
+}
+
+.dialogo-panel {
+  width: 100%;
+  max-width: 480px;
+  max-height: calc(100vh - 2 * var(--espacio-3));
+  overflow-y: auto;
+  padding: var(--espacio-3);
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde-fuerte);
+  border-radius: var(--radio-lg);
+  box-shadow: var(--sombra-lg);
+}
+
+.dialogo-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-2);
+  margin-bottom: var(--espacio-2);
+}
+
+.dialogo-titulo {
+  margin: 0;
+  font-family: var(--fuente-titulo);
+  font-size: 1.1rem;
+  color: var(--color-texto);
+}
+
+.btn-cerrar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  color: var(--color-texto);
+  background: transparent;
+  border: 1px solid var(--color-borde-fuerte);
+  border-radius: var(--radio-md);
+  cursor: pointer;
+}
+
+.girando {
+  animation: girar 1s linear infinite;
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}

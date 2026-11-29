@@ -1,0 +1,170 @@
+<section class="mis-entradas" aria-labelledby="titulo-mis-entradas">
+  <div class="encabezado">
+    <h2 id="titulo-mis-entradas" class="titulo">Mis entradas</h2>
+    <p class="sub">Tus compras con su código QR, el código de retiro y el comprobante en PDF.</p>
+  </div>
+
+  <div class="filtros" role="group" aria-label="Filtrar entradas">
+    @for (f of filtros; track f.id) {
+      <button
+        type="button"
+        class="chip-filtro"
+        [class.activo]="filtro() === f.id"
+        [attr.aria-pressed]="filtro() === f.id"
+        (click)="filtro.set(f.id)"
+      >
+        {{ f.etiqueta }} <span class="contador">{{ cantidad(f.id) }}</span>
+      </button>
+    }
+  </div>
+
+  @if (cargando()) {
+    <div class="estado" role="status">
+      <span class="material-symbols-outlined girando" aria-hidden="true">sync</span>
+      <span>Cargando tus entradas...</span>
+    </div>
+  } @else if (error()) {
+    <div class="estado error" role="alert">
+      <span class="material-symbols-outlined" aria-hidden="true">error</span>
+      <p>{{ error() }}</p>
+      <button type="button" class="btn-secundario" (click)="recargar.emit()">Reintentar</button>
+    </div>
+  } @else if (visibles().length === 0) {
+    <div class="estado vacio">
+      <span class="material-symbols-outlined" aria-hidden="true">confirmation_number</span>
+      @switch (filtro()) {
+        @case ('proximas') {
+          <h3>No tenés funciones próximas</h3>
+          <p>Cuando compres una entrada la vas a ver acá con su QR.</p>
+          <a routerLink="/peliculas" class="btn-primario">Ver cartelera</a>
+        }
+        @case ('pasadas') {
+          <h3>Todavía no tenés funciones pasadas</h3>
+          <p>Las entradas de funciones que ya empezaron aparecen acá.</p>
+        }
+        @default {
+          <h3>No cancelaste ninguna compra</h3>
+          <p>Si cancelás una compra hasta 2 horas antes de la función, el total vuelve como crédito.</p>
+        }
+      }
+    </div>
+  } @else {
+    <ul class="lista" role="list">
+      @for (c of visibles(); track c.id) {
+        <li class="ticket" [class.cancelada]="c.estado === 'cancelada'">
+          <header class="ticket-cabecera">
+            <span class="badge" [class.confirmada]="c.estado === 'confirmada'" [class.cancelada]="c.estado === 'cancelada'">
+              @if (c.estado === 'cancelada') {
+                Cancelada
+              } @else if (c.usada) {
+                Utilizada
+              } @else if (filtro() === 'pasadas') {
+                Función pasada
+              } @else {
+                Confirmada
+              }
+            </span>
+            @if (c.creadoEn) {
+              <span class="comprada">Comprada el {{ c.creadoEn | fechaLocal: 'corta' }}</span>
+            }
+          </header>
+
+          <div class="ticket-cuerpo">
+            <div class="ticket-datos">
+              <h3 class="pelicula">{{ c.pelicula }}</h3>
+              <p class="funcion">
+                <span>{{ c.sala }}</span>
+                <span aria-hidden="true">•</span>
+                <span>{{ c.fechaHora | fechaLocal: 'completa' }} hs</span>
+              </p>
+
+              @if ((c.restriccionEdad ?? 0) > 0) {
+                <p class="aviso-edad">Película +{{ c.restriccionEdad }}: debe asistir acompañado de un adulto.</p>
+              }
+
+              <div class="bloque">
+                <span class="etiqueta">Butacas</span>
+                <div class="chips">
+                  @for (b of c.butacas; track $index) {
+                    <span class="chip-butaca" [class.vip]="b.tipo === 'vip'">{{ nombreButaca(b) }}</span>
+                  }
+                </div>
+              </div>
+
+              @if (c.productos && c.productos.length > 0) {
+                <div class="bloque">
+                  <span class="etiqueta">Candy bar</span>
+                  <ul class="productos">
+                    @for (p of c.productos; track $index) {
+                      <li>{{ p.cantidad }}x {{ p.nombre }}</li>
+                    }
+                  </ul>
+                </div>
+              }
+
+              <dl class="importes">
+                <div><dt>Total</dt><dd class="total">{{ c.total | precioArs }}</dd></div>
+                @if (c.descuento > 0) {
+                  <div><dt>Descuento ({{ c.cuponAplicado || 'promoción' }})</dt><dd>-{{ c.descuento | precioArs }}</dd></div>
+                }
+                @if (c.creditoUsado > 0) {
+                  <div><dt>Crédito usado</dt><dd>-{{ c.creditoUsado | precioArs }}</dd></div>
+                }
+              </dl>
+            </div>
+
+            @if (c.estado === 'confirmada') {
+              <div class="ticket-acceso">
+                @if (qrs().get(c.id); as qr) {
+                  <img class="qr" [src]="qr" width="140" height="140" [alt]="'Código QR de la compra de ' + c.pelicula" />
+                }
+                @if (c.codigoManual) {
+                  <span class="codigo-etiqueta">Código de retiro</span>
+                  <code class="codigo">{{ c.codigoManual }}</code>
+                }
+                <button type="button" class="btn-pdf" [disabled]="descargandoPdfId() === c.id" (click)="descargarPdf(c)">
+                  <span class="material-symbols-outlined" aria-hidden="true">{{ descargandoPdfId() === c.id ? 'sync' : 'picture_as_pdf' }}</span>
+                  <span>{{ descargandoPdfId() === c.id ? 'Generando...' : 'Descargar PDF' }}</span>
+                </button>
+              </div>
+            } @else {
+              <p class="nota-cancelada">Compra cancelada: el QR y el código ya no son válidos.</p>
+            }
+          </div>
+
+          @if (puedeCancelar(c)) {
+            <footer class="ticket-pie">
+              <span class="nota">Podés cancelar hasta 2 horas antes. Te devolvemos el total como crédito, no como dinero.</span>
+              <button type="button" class="btn-cancelar" (click)="compraACancelar.set(c)">
+                <span class="material-symbols-outlined" aria-hidden="true">event_busy</span>
+                <span>Cancelar compra</span>
+              </button>
+            </footer>
+          } @else if (motivoNoCancelable(c); as motivo) {
+            <footer class="ticket-pie">
+              <span class="nota">{{ motivo }}</span>
+            </footer>
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+@if (compraACancelar(); as c) {
+  <app-dialogo-confirmacion
+    titulo="¿Cancelar esta compra?"
+    icono="event_busy"
+    iconoConfirmar="event_busy"
+    textoConfirmar="Sí, cancelar compra"
+    textoCancelar="No, conservarla"
+    textoProcesando="Cancelando..."
+    [procesando]="cancelando()"
+    (cancelar)="compraACancelar.set(null)"
+    (confirmar)="confirmarCancelacion()"
+  >
+    Vas a cancelar <strong>{{ c.pelicula }}</strong> ({{ c.sala }}, {{ c.fechaHora | fechaLocal: 'completa' }} hs).
+    Te devolvemos <strong>{{ c.total | precioArs }}</strong> como <strong>crédito en tu cuenta</strong>, no como dinero,
+    y las butacas quedan libres para otras personas.
+  </app-dialogo-confirmacion>
+}

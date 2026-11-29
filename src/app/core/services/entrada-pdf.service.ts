@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import * as QRCode from 'qrcode';
 import pdfMake from 'pdfmake/build/pdfmake';
 import pdfFonts from 'pdfmake/build/vfs_fonts';
+import { Comprobante, nombreButaca } from '../utils/comprobante';
 (pdfMake as any).vfs = (pdfFonts as any).vfs;
 
 export interface DatosEntradaPdf {
@@ -87,6 +88,22 @@ export class EntradaPdfService {
         nota: { fontSize: 9, italics: true, alignment: 'center', color: '#666666', margin: [0, 10, 0, 0] },
       },
     };
+  }
+
+  /** PDF de un comprobante (confirmación y "Mis entradas" usan este mismo método). */
+  async generarComprobante(c: Comprobante) {
+    if (!c.qrToken) throw new Error('La compra no tiene código QR.');
+    await this.generar({
+      pelicula: c.pelicula || 'Función CineApp',
+      sala: c.sala || 'Sala',
+      fechaHora: c.fechaHora,
+      butacas: c.butacas.map((b) => nombreButaca(b)),
+      productos: (c.productos || []).map((p) => `${p.cantidad}x ${p.nombre}`),
+      qrToken: c.qrToken,
+      codigoManual: c.codigoManual ?? undefined,
+      total: c.total,
+      restriccionEdad: c.restriccionEdad,
+    });
   }
 
   async generar(datos: DatosEntradaPdf) {

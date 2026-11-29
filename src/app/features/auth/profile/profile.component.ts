@@ -2,29 +2,20 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router, ActivatedRoute, RouterModule } from '@angular/router';
-import * as QRCode from 'qrcode';
 
 import { AutenticacionService } from '../../../core/services/auth.service';
 import { RecompensasService, Recompensa, MovimientoPuntos } from '../../../core/services/recompensas.service';
 import { CompraService } from '../../../core/services/compra.service';
-import { EntradaPdfService } from '../../../core/services/entrada-pdf.service';
-import { ReviewsService } from '../../../core/services/reviews.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { EstadoCompraService } from '../../../core/services/estado-compra.service';
 import { FechaLocalPipe } from '../../../core/pipes/fecha-local.pipe';
 import { PrecioArsPipe } from '../../../core/pipes/precio-ars.pipe';
+import { Comprobante, comprobanteDesdeCompra } from '../../../core/utils/comprobante';
+import { MisEntradasComponent } from './mis-entradas/mis-entradas.component';
+import { MisPeliculasComponent } from './mis-peliculas/mis-peliculas.component';
 
-export interface PeliculaVista {
-  compraId: string;
-  peliculaId: string;
-  nombre: string;
-  imagenUrl: string;
-  duracionMin: number;
-  fechaVisto: string;
-  sala: string;
-  calificacion?: number | null;
-  comentario?: string | null;
-}
+type Pestana = 'datos' | 'entradas' | 'peliculas' | 'puntos';
+const PESTANAS_VALIDAS: Pestana[] = ['datos', 'entradas', 'peliculas', 'puntos'];
 
 @Component({
   selector: 'app-profile',
@@ -36,6 +27,8 @@ export interface PeliculaVista {
     RouterModule,
     FechaLocalPipe,
     PrecioArsPipe,
+    MisEntradasComponent,
+    MisPeliculasComponent,
   ],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
@@ -44,8 +37,6 @@ export class ProfileComponent implements OnInit {
   private auth = inject(AutenticacionService);
   private recompensasService = inject(RecompensasService);
   private compraService = inject(CompraService);
-  private pdfService = inject(EntradaPdfService);
-  private reviewsService = inject(ReviewsService);
   private fb = inject(FormBuilder);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
@@ -56,19 +47,23 @@ export class ProfileComponent implements OnInit {
 
   cargando = signal(true);
   guardando = signal(false);
-  cancelando = signal(false);
-  descargandoPdfId = signal<string | null>(null);
 
   mensajeExito = signal<string | null>(null);
   mensajeError = signal<string | null>(null);
 
-  // Pestañas visibles en la Fase 1. 'entradas' y 'peliculas' se habilitan en la Fase 5:
-  // su markup queda en el template pero no hay forma de navegar a ellas todavía.
   readonly pestanas = [
     { id: 'datos', etiqueta: 'Mis datos', icono: 'badge' },
+    { id: 'entradas', etiqueta: 'Mis entradas', icono: 'confirmation_number' },
+    { id: 'peliculas', etiqueta: 'Mis películas', icono: 'theaters' },
     { id: 'puntos', etiqueta: 'Puntos y crédito', icono: 'card_membership' },
   ] as const;
-  tabActiva = signal<'datos' | 'puntos' | 'entradas' | 'peliculas'>('datos');
+  tabActiva = signal<Pestana>('datos');
+
+  // Compras del usuario (Mis entradas y Mis películas) y hora del servidor para los plazos
+  comprobantes = signal<Comprobante[]>([]);
+  ahoraServidor = signal<number>(Date.now());
+  cargandoCompras = signal(true);
+  errorCompras = signal<string | null>(null);
 
   // Catálogos compartidos con el registro (mismos valores que guarda la base)
   readonly gruposSanguineos = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
@@ -101,23 +96,8 @@ export class ProfileComponent implements OnInit {
   nombresRecompensas = computed(() => new Map(this.recompensas().map((r) => [r.id, r.nombre])));
 
   // Datos
-  compras = signal<any[]>([]);
-  peliculasVistas = signal<PeliculaVista[]>([]);
   recompensas = signal<Recompensa[]>([]);
   movimientos = signal<MovimientoPuntos[]>([]);
-
-  // Modal Cancelación de Compra
-  compraACancelar = signal<any | null>(null);
-
-  // Modal QR en Pantalla
-  modalQrCompra = signal<any | null>(null);
-  modalQrDataUrl = signal<string | null>(null);
-
-  // Modal Calificar Película
-  peliculaACalificar = signal<PeliculaVista | null>(null);
-  estrellasPuntuacion = signal<number>(5);
-  comentarioResena = signal<string>('');
-  guardandoResena = signal<boolean>(false);
 
   // Formulario de edición de datos personales
   editando = signal(false);
@@ -171,9 +151,8 @@ export class ProfileComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     // Escuchar parámetros de query para activar pestañas específicas
     this.route.queryParams.subscribe((params) => {
-      const t = params['tab'];
-      if (t === 'puntos' || t === 'fidelizacion') this.tabActiva.set('puntos');
-      else this.tabActiva.set('datos');
+      const t = params['tab'] === 'fidelizacion' ? 'puntos' : params['tab'];
+      this.tabActiva.set(PESTANAS_VALIDAS.includes(t) ? t : 'datos');
     });
 
     const user = await this.auth.esperarPerfil();
@@ -182,8 +161,8 @@ export class ProfileComponent implements OnInit {
       return;
     }
 
-    await this.cargarTodo(user.id);
     this.poblarFormulario();
+    await Promise.all([this.cargarTodo(user.id), this.cargarCompras()]);
   }
 
   async cargarTodo(usuarioId: string): Promise<void> {
@@ -203,7 +182,6 @@ export class ProfileComponent implements OnInit {
       this.detalleMovimientos.set(movimientos.detalle ?? null);
       this.movimientos.set(movimientos.datos);
 
-      // "Mis entradas" y "Mis películas" (compras, reseñas) se cargan recién en la Fase 5.
     } catch (err: any) {
       console.error('Error al cargar puntos y recompensas:', err);
       this.errorPuntos.set(err?.message || 'No pudimos cargar tus puntos. Intentá de nuevo.');
@@ -212,8 +190,32 @@ export class ProfileComponent implements OnInit {
     }
   }
 
+  /**
+   * Compras del usuario autenticado (filtradas por usuario_id) y hora del servidor (hora_servidor),
+   * que se usa para separar próximas/pasadas y para el plazo de cancelación.
+   */
+  async cargarCompras(): Promise<void> {
+    const u = this.auth.usuarioActual();
+    if (!u) return;
+    this.cargandoCompras.set(true);
+    this.errorCompras.set(null);
+    try {
+      const [compras, hora] = await Promise.all([
+        this.compraService.listarComprasUsuario(u.id),
+        this.compraService.obtenerHoraServidor(),
+      ]);
+      this.ahoraServidor.set(hora.getTime());
+      this.comprobantes.set(compras.map((c: any) => comprobanteDesdeCompra(c)));
+    } catch (e) {
+      console.error('Error al cargar las compras del perfil:', e);
+      this.errorCompras.set('No pudimos cargar tus compras. Revisá tu conexión y probá de nuevo.');
+    } finally {
+      this.cargandoCompras.set(false);
+    }
+  }
+
   /** Cambia de pestaña y lo refleja en la URL (?tab=) sin agregar entradas al historial. */
-  cambiarTab(id: 'datos' | 'puntos'): void {
+  cambiarTab(id: Pestana): void {
     this.tabActiva.set(id);
     this.router.navigate([], {
       relativeTo: this.route,
@@ -226,7 +228,7 @@ export class ProfileComponent implements OnInit {
   /** Flechas izquierda/derecha, Home y End entre pestañas (patrón tablist de WAI-ARIA). */
   navegarTabs(evento: KeyboardEvent): void {
     const ids = this.pestanas.map((p) => p.id);
-    const actual = ids.indexOf(this.tabActiva() as 'datos' | 'puntos');
+    const actual = ids.indexOf(this.tabActiva());
     let sig = -1;
     if (evento.key === 'ArrowRight') sig = (actual + 1) % ids.length;
     else if (evento.key === 'ArrowLeft') sig = (actual - 1 + ids.length) % ids.length;
@@ -252,52 +254,6 @@ export class ProfileComponent implements OnInit {
     this.toast.info('Quitaste la recompensa elegida.');
   }
 
-  async procesarPeliculasVistas(userCompras: any[], usuarioId: string): Promise<void> {
-    const ahora = Date.now();
-    const vistasMap = new Map<string, PeliculaVista>();
-
-    for (const c of userCompras) {
-      if (c.estado !== 'confirmada' || !c.funciones) continue;
-
-      const duracion = c.funciones.peliculas?.duracion_min || 120;
-      const inicio = new Date(c.funciones.fecha_hora).getTime();
-      const finFuncion = inicio + duracion * 60 * 1000;
-
-      // Si la función ya terminó
-      if (finFuncion <= ahora && c.funciones.peliculas) {
-        const peli = c.funciones.peliculas;
-        if (!vistasMap.has(peli.id)) {
-          vistasMap.set(peli.id, {
-            compraId: c.id,
-            peliculaId: peli.id,
-            nombre: peli.nombre,
-            imagenUrl: peli.imagen_url || 'https://placehold.co/400x600/14141C/2FD6E8?text=Pelicula',
-            duracionMin: duracion,
-            fechaVisto: c.funciones.fecha_hora,
-            sala: c.funciones.salas?.nombre || 'Sala 1',
-            calificacion: null,
-            comentario: null,
-          });
-        }
-      }
-    }
-
-    const listaVistas = Array.from(vistasMap.values());
-
-    // Cargar calificaciones de cada película vista
-    await Promise.all(
-      listaVistas.map(async (item) => {
-        const resena = await this.reviewsService.obtenerResenaDeUsuario(item.peliculaId, usuarioId);
-        if (resena) {
-          item.calificacion = resena.puntuacion;
-          item.comentario = resena.comentario;
-        }
-      })
-    );
-
-    this.peliculasVistas.set(listaVistas);
-  }
-
   poblarFormulario(): void {
     const u = this.usuario();
     if (!u) return;
@@ -317,153 +273,6 @@ export class ProfileComponent implements OnInit {
         this.mesNac.set(Number(partes[1]));
         this.diaNac.set(Number(partes[2]));
       }
-    }
-  }
-
-  // Comprobación de regla de negocio para cancelación
-  puedeCancelar(compra: any): { permitido: boolean; motivo?: string } {
-    if (compra.estado === 'cancelada') {
-      return { permitido: false, motivo: 'Esta compra ya fue cancelada.' };
-    }
-    if (compra.estado === 'utilizada') {
-      return { permitido: false, motivo: 'Esta entrada ya fue validada en el ingreso.' };
-    }
-    const fechaHora = new Date(compra.funciones?.fecha_hora);
-    if (isNaN(fechaHora.getTime())) {
-      return { permitido: false, motivo: 'Fecha no disponible.' };
-    }
-    const diffMs = fechaHora.getTime() - Date.now();
-    if (diffMs <= 0) {
-      return { permitido: false, motivo: 'La función ya se llevó a cabo.' };
-    }
-    const diffHoras = diffMs / (1000 * 60 * 60);
-    if (diffHoras < 2) {
-      return { permitido: false, motivo: 'Solo se puede cancelar con más de 2 horas de anticipación.' };
-    }
-    return { permitido: true };
-  }
-
-  // Modal Cancelar Compra
-  abrirModalCancelar(compra: any): void {
-    const check = this.puedeCancelar(compra);
-    if (!check.permitido) return;
-    this.compraACancelar.set(compra);
-    this.mensajeError.set(null);
-  }
-
-  cerrarModalCancelar(): void {
-    this.compraACancelar.set(null);
-  }
-
-  async confirmarCancelacion(): Promise<void> {
-    const c = this.compraACancelar();
-    if (!c) return;
-
-    this.cancelando.set(true);
-    this.mensajeError.set(null);
-    try {
-      const montoAcreditado = await this.compraService.cancelarCompra(c.id);
-
-      // Refrescar perfil del usuario para actualizar crédito
-      const u = this.usuario();
-      if (u) {
-        await this.auth.cargarPerfil(u.id);
-        await this.cargarTodo(u.id);
-      }
-
-      this.cerrarModalCancelar();
-      this.mostrarExito(
-        `¡Compra cancelada con éxito! Se acreditaron $${montoAcreditado.toLocaleString('es-AR')} en tu crédito de cuenta.`
-      );
-    } catch (err: any) {
-      this.mensajeError.set(err.message || 'Error al procesar la cancelación.');
-    } finally {
-      this.cancelando.set(false);
-    }
-  }
-
-  // Modal Ver QR en Pantalla
-  async verQrEnPantalla(compra: any): Promise<void> {
-    this.modalQrCompra.set(compra);
-    const token = compra.qr_token || compra.id;
-    try {
-      const url = await QRCode.toDataURL(token, { width: 260, margin: 1 });
-      this.modalQrDataUrl.set(url);
-    } catch (e) {
-      console.warn('Error al generar QR:', e);
-    }
-  }
-
-  cerrarModalQr(): void {
-    this.modalQrCompra.set(null);
-    this.modalQrDataUrl.set(null);
-  }
-
-  // Descarga de PDF
-  async descargarPdfEntrada(compra: any): Promise<void> {
-    this.descargandoPdfId.set(compra.id);
-    try {
-      const butacasLista = (compra.entradas || []).map(
-        (e: any) => `Fila ${e.butacas?.fila}-${e.butacas?.numero} ${e.butacas?.tipo === 'vip' ? '(VIP)' : ''}`
-      );
-      const productosLista = (compra.compra_productos || []).map(
-        (cp: any) => `${cp.cantidad}x ${cp.productos?.nombre || cp.combos?.nombre}`
-      );
-
-      await this.pdfService.generar({
-        pelicula: compra.funciones?.peliculas?.nombre || 'Entrada CineApp',
-        sala: compra.funciones?.salas?.nombre || 'Sala 1',
-        fechaHora: compra.funciones?.fecha_hora || new Date().toISOString(),
-        butacas: butacasLista,
-        productos: productosLista,
-        qrToken: compra.qr_token || compra.id,
-        codigoManual: compra.codigo_manual,
-        total: compra.total,
-      });
-    } catch (err: any) {
-      this.mensajeError.set('Error al descargar el PDF de la entrada.');
-    } finally {
-      this.descargandoPdfId.set(null);
-    }
-  }
-
-  // Calificar Película
-  abrirModalCalificar(peli: PeliculaVista): void {
-    this.peliculaACalificar.set(peli);
-    this.estrellasPuntuacion.set(peli.calificacion || 5);
-    this.comentarioResena.set(peli.comentario || '');
-  }
-
-  cerrarModalCalificar(): void {
-    this.peliculaACalificar.set(null);
-  }
-
-  seleccionarEstrellas(puntos: number): void {
-    this.estrellasPuntuacion.set(puntos);
-  }
-
-  async guardarCalificacion(): Promise<void> {
-    const peli = this.peliculaACalificar();
-    if (!peli) return;
-
-    this.guardandoResena.set(true);
-    try {
-      await this.reviewsService.agregar({
-        pelicula_id: peli.peliculaId,
-        puntuacion: this.estrellasPuntuacion(),
-        comentario: this.comentarioResena().trim(),
-      });
-
-      // Actualizar estado local
-      peli.calificacion = this.estrellasPuntuacion();
-      peli.comentario = this.comentarioResena().trim();
-
-      this.cerrarModalCalificar();
-      this.mostrarExito(`¡Tu calificación para "${peli.nombre}" fue guardada!`);
-    } catch (err: any) {
-      this.mensajeError.set(err.message || 'Error al guardar la calificación.');
-    } finally {
-      this.guardandoResena.set(false);
     }
   }
 

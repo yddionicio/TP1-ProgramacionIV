@@ -28,6 +28,7 @@ export class DialogoConfirmacionComponent implements OnDestroy {
   titulo = input.required<string>();
   icono = input<string>('warning');
   textoConfirmar = input<string>('Eliminar');
+  iconoConfirmar = input<string>('delete');
   textoCancelar = input<string>('Cancelar');
   textoProcesando = input<string>('Procesando...');
   procesando = input<boolean>(false);

@@ -46,6 +46,18 @@ export class CompraService {
   }
 
   /**
+   * Hora actual del servidor (public.hora_servidor()). Se usa para los plazos (p. ej. cancelar hasta
+   * 2 horas antes) en lugar del reloj del navegador, que puede estar mal configurado.
+   */
+  async obtenerHoraServidor(): Promise<Date> {
+    const { data, error } = await this.supabase.client.rpc('hora_servidor');
+    if (error) throw error;
+    const fecha = new Date(data as string);
+    if (isNaN(fecha.getTime())) throw new Error('La hora del servidor no es válida.');
+    return fecha;
+  }
+
+  /**
    * Invoca la función RPC cancelar_compra.
    * Solo hasta 2 horas antes de la función. Devuelve el monto acreditado en la cuenta.
    */
@@ -99,6 +111,7 @@ export class CompraService {
         ),
         entradas(
           butaca_id,
+          usada,
           butacas(fila, numero, tipo)
         ),
         compra_productos(
@@ -136,7 +149,7 @@ export class CompraService {
   async listarButacasDeCompra(compraId: string) {
     const { data, error } = await this.supabase.client
       .from('entradas')
-      .select('butaca_id, butacas(fila, numero, tipo)')
+      .select('butaca_id, usada, butacas(fila, numero, tipo)')
       .eq('compra_id', compraId);
     if (error) throw error;
     return data ?? [];
@@ -162,6 +175,7 @@ export class CompraService {
         ),
         entradas(
           butaca_id,
+          usada,
           butacas(fila, numero, tipo)
         ),
         compra_productos(
@@ -176,10 +190,7 @@ export class CompraService {
       .eq('usuario_id', usuarioId)
       .order('creado_en', { ascending: false });
 
-    if (error) {
-      console.warn('Error al listar compras del usuario:', error);
-      return [];
-    }
+    if (error) throw error;
     return data || [];
   }
 }

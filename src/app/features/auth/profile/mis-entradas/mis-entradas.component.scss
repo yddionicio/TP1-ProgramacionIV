@@ -1,0 +1,361 @@
+.mis-entradas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+}
+
+.titulo {
+  margin: 0;
+  font-family: var(--fuente-titulo);
+  font-size: 1.3rem;
+  color: var(--color-texto);
+}
+
+.sub {
+  margin: var(--espacio-1) 0 0;
+  font-size: 0.9rem;
+  color: var(--color-texto-atenuado);
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-2);
+}
+
+.chip-filtro {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-1);
+  min-height: 40px;
+  padding: 0 var(--espacio-3);
+  border-radius: var(--radio-pill);
+  border: 1px solid var(--color-borde-fuerte);
+  background: var(--color-superficie-alt);
+  color: var(--color-texto-atenuado);
+  font-family: var(--fuente-texto);
+  font-weight: 700;
+  cursor: pointer;
+
+  .contador {
+    min-width: 22px;
+    padding: 0 6px;
+    border-radius: var(--radio-pill);
+    background: var(--color-superficie-elevada);
+    color: var(--color-texto);
+    font-size: 0.8rem;
+  }
+
+  &.activo {
+    color: var(--color-primario-contraste);
+    background: var(--color-primario);
+    border-color: var(--color-primario);
+
+    .contador {
+      background: rgba(11, 14, 20, 0.2);
+      color: var(--color-primario-contraste);
+    }
+  }
+}
+
+.estado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espacio-2);
+  padding: var(--espacio-5) var(--espacio-3);
+  text-align: center;
+  color: var(--color-texto-atenuado);
+  background: var(--color-superficie);
+  border: 1px dashed var(--color-borde-fuerte);
+  border-radius: var(--radio-lg);
+
+  h3 {
+    margin: 0;
+    color: var(--color-texto);
+  }
+
+  p {
+    margin: 0;
+  }
+
+  .material-symbols-outlined {
+    font-size: 36px;
+  }
+
+  &.error {
+    color: var(--color-peligro);
+    border-color: var(--color-secundario-brillo);
+  }
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ticket {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+  padding: var(--espacio-3);
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde-fuerte);
+  border-radius: var(--radio-lg);
+  min-width: 0;
+
+  &.cancelada {
+    opacity: 0.85;
+    border-style: dashed;
+  }
+}
+
+.ticket-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-2);
+}
+
+.badge {
+  padding: 2px 10px;
+  border-radius: var(--radio-pill);
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--color-texto-atenuado);
+  background: var(--color-superficie-alt);
+
+  &.confirmada {
+    color: var(--color-primario);
+    background: var(--color-primario-suave);
+  }
+
+  &.cancelada {
+    color: var(--color-peligro);
+    background: var(--color-secundario-suave);
+  }
+}
+
+.comprada {
+  font-size: 0.8rem;
+  color: var(--color-texto-atenuado);
+}
+
+.ticket-cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--espacio-3);
+
+  @media (max-width: 640px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.ticket-datos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-2);
+  min-width: 0;
+}
+
+.pelicula {
+  margin: 0;
+  font-family: var(--fuente-titulo);
+  font-size: 1.15rem;
+  color: var(--color-texto);
+  overflow-wrap: anywhere;
+}
+
+.funcion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-1);
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--color-texto-atenuado);
+}
+
+.aviso-edad {
+  margin: 0;
+  padding: 6px 10px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--color-aviso);
+  background: var(--color-terciario-suave);
+  border-radius: var(--radio-md);
+}
+
+.bloque {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-1);
+}
+
+.etiqueta {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-texto-apagado);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-1);
+}
+
+.chip-butaca {
+  padding: 2px 10px;
+  border-radius: var(--radio-pill);
+  font-size: 0.82rem;
+  color: var(--color-primario);
+  border: 1px solid var(--color-primario-brillo);
+
+  &.vip {
+    color: var(--color-terciario);
+    border-color: rgba(255, 184, 0, 0.45);
+  }
+}
+
+.productos {
+  margin: 0;
+  padding-left: var(--espacio-3);
+  font-size: 0.88rem;
+  color: var(--color-texto);
+}
+
+.importes {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--espacio-2);
+    font-size: 0.88rem;
+    color: var(--color-texto-atenuado);
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  .total {
+    font-weight: 800;
+    color: var(--color-primario);
+  }
+}
+
+.ticket-acceso {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espacio-1);
+
+  .qr {
+    width: 140px;
+    height: 140px;
+    padding: 6px;
+    background: #ffffff;
+    border-radius: var(--radio-md);
+  }
+
+  .codigo-etiqueta {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    color: var(--color-texto-apagado);
+  }
+
+  .codigo {
+    font-size: 1rem;
+    font-weight: 800;
+    color: var(--color-terciario);
+  }
+}
+
+.nota-cancelada {
+  margin: 0;
+  align-self: center;
+  font-size: 0.85rem;
+  color: var(--color-texto-atenuado);
+}
+
+.ticket-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-2);
+  padding-top: var(--espacio-2);
+  border-top: 1px solid var(--color-borde);
+
+  .nota {
+    font-size: 0.82rem;
+    color: var(--color-texto-atenuado);
+  }
+}
+
+.btn-pdf,
+.btn-cancelar,
+.btn-secundario,
+.btn-primario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-1);
+  min-height: 40px;
+  padding: 0 var(--espacio-3);
+  border-radius: var(--radio-md);
+  font-family: var(--fuente-texto);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.btn-pdf,
+.btn-primario {
+  color: var(--color-primario-contraste);
+  background: var(--color-primario);
+  border: 1px solid var(--color-primario);
+}
+
+.btn-secundario {
+  color: var(--color-texto);
+  background: var(--color-superficie-alt);
+  border: 1px solid var(--color-borde-fuerte);
+}
+
+.btn-cancelar {
+  color: var(--color-peligro);
+  background: transparent;
+  border: 1px solid var(--color-secundario-brillo);
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 2px;
+}
+
+.girando {
+  animation: girar 1s linear infinite;
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
