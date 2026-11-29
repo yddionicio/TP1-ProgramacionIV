@@ -230,7 +230,8 @@ export class RegisterComponent {
       const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
       this.router.navigateByUrl(returnUrl || '/peliculas');
     } catch (e: any) {
-      this.mensajeError.set(traducirErrorAuth(e));
+      // Fallos de perfil ('perfil_lectura' | 'perfil_red'): el servicio ya cerró la sesión y avisó con un toast.
+      if (!String(e?.code || '').startsWith('perfil_')) this.mensajeError.set(traducirErrorAuth(e));
     } finally {
       this.cargando.set(false);
     }

@@ -2190,3 +2190,29 @@
   outline: 2px solid var(--color-primario);
   outline-offset: 2px;
 }
+
+/* ---- Fase 1: evitar desborde horizontal en 375 px (emails largos, etiquetas "Solo lectura") ---- */
+.datos-grid-lectura {
+  grid-template-columns: minmax(0, 1fr);
+
+  @media (min-width: 640px) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .dato-item {
+    min-width: 0;
+  }
+
+  .dato-valor {
+    overflow-wrap: anywhere;
+  }
+}
+
+.label-lock-row {
+  flex-wrap: wrap;
+  gap: var(--espacio-1);
+}
+
+.usuario-email {
+  overflow-wrap: anywhere;
+}

@@ -19,8 +19,11 @@ export function traducirErrorAuth(e: any): string {
   if (code === 'config_confirmacion_email') {
     return 'La confirmación de email está activada en Supabase; debe estar desactivada';
   }
-  if (code === 'perfil_faltante') {
-    return MENSAJE_PERFIL_FALTANTE;
+  if (code === 'perfil_lectura') {
+    return MENSAJES_FALLO_PERFIL.lectura;
+  }
+  if (code === 'perfil_red') {
+    return MENSAJES_FALLO_PERFIL.red;
   }
   if (code === 'timeout') {
     return 'La conexión tardó demasiado. Intentá de nuevo.';
@@ -73,9 +76,26 @@ export function traducirErrorAuth(e: any): string {
   return 'Ocurrió un error inesperado. Por favor, intentá de nuevo.';
 }
 
-/** Mensaje para el usuario cuando hay sesión de Supabase Auth pero no hay fila legible en `usuarios`. */
-export const MENSAJE_PERFIL_FALTANTE =
-  'Tu cuenta existe pero no tiene perfil en la base de datos (tabla usuarios). Es un problema de configuración del sistema: avisale al administrador.';
+/**
+ * Por qué no se pudo cargar el perfil de `usuarios` habiendo sesión:
+ * - 'lectura': la base respondió, pero sin fila o con un error propio (RLS, permisos, columna).
+ * - 'red': la consulta no llegó a la base (sin conexión, timeout, CORS, DNS).
+ */
+export type FalloPerfil = 'lectura' | 'red';
+
+export const MENSAJES_FALLO_PERFIL: Record<FalloPerfil, string> = {
+  lectura:
+    'No se pudo leer tu perfil, así que cerramos la sesión. Si vuelve a pasar, avisale al personal del cine.',
+  red: 'No pudimos conectarnos para cargar tu perfil, así que cerramos la sesión. Revisá tu conexión e ingresá de nuevo.',
+};
+
+/** Error de PostgREST sin código de la base = la consulta no llegó (falla de red). */
+function esErrorDeRed(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  if (error.code) return false;
+  const m = (error.message || '').toLowerCase();
+  return m.includes('fetch') || m.includes('network') || m.includes('load failed') || m.includes('timeout') || !m;
+}
 
 export function conTimeout<T>(promesa: Promise<T>, ms = 20000): Promise<T> {
   let timer: any;
@@ -107,8 +127,8 @@ export class AutenticacionService {
   private resolverInicial!: () => void;
   private sesionInicialLista = new Promise<void>((r) => (this.resolverInicial = r));
 
-  /** true si la última carga respondió sin error pero sin fila (no existe o RLS no la deja leer). */
-  private perfilFaltante = false;
+  /** Motivo por el que falló la última carga de perfil (null si salió bien). */
+  private ultimoFallo: FalloPerfil | null = null;
 
   /** Login o registro en curso: ellos mismos cargan el perfil y reportan errores. */
   private operacionExplicita = false;
@@ -149,10 +169,7 @@ export class AutenticacionService {
 
       this.cargandoPerfil.set(true);
       const perfil = await this.cargarPerfil(userId, 3);
-      if (!perfil && this.perfilFaltante) {
-        await this.descartarSesionSinPerfil();
-        this.toast.error(MENSAJE_PERFIL_FALTANTE);
-      }
+      if (!perfil) await this.descartarSesionSinPerfil();
     } catch (e) {
       console.error('Error al procesar el cambio de sesión:', e);
     } finally {
@@ -210,7 +227,7 @@ export class AutenticacionService {
     this.cargandoPerfil.set(true);
     try {
       const perfil = await this.cargarPerfil(data.user.id, 5);
-      if (!perfil) await this.lanzarPerfilFaltante();
+      if (!perfil) await this.lanzarFalloPerfil();
       return perfil;
     } finally {
       this.cargandoPerfil.set(false);
@@ -224,10 +241,7 @@ export class AutenticacionService {
       const { data, error } = await this.supabase.client.auth.signInWithPassword({ email, password });
       if (error) throw error;
       const perfil = data.user ? await this.cargarPerfil(data.user.id, 3) : null;
-      if (!perfil) {
-        if (this.perfilFaltante) await this.lanzarPerfilFaltante();
-        throw new Error('Iniciaste sesión, pero no pudimos cargar tu perfil. Intentá de nuevo.');
-      }
+      if (!perfil) await this.lanzarFalloPerfil();
       return perfil;
     } finally {
       this.operacionExplicita = false;
@@ -256,24 +270,30 @@ export class AutenticacionService {
   }
 
   /**
-   * Hay sesión en Supabase Auth pero la fila de `usuarios` no existe o RLS no permite leerla
-   * (revisar el trigger al_crear_usuario_auth sobre auth.users y la política SELECT de usuarios).
-   * Se cierra la sesión local para que la app no quede "logueada sin perfil": el navbar mostraría
-   * "Ingresar" y ese enlace rebotaría por soloInvitadosGuard.
+   * Hay sesión en Supabase Auth pero el perfil de `usuarios` no se pudo cargar.
+   * Se cierra la sesión LOCAL para que la app no quede "logueada sin perfil" (el navbar mostraría
+   * "Ingresar" y ese enlace rebotaría por soloInvitadosGuard), y se avisa con un toast que distingue
+   * un problema de lectura de la base de una falla de red.
    */
-  private async descartarSesionSinPerfil() {
+  private async descartarSesionSinPerfil(): Promise<FalloPerfil> {
+    const fallo = this.ultimoFallo ?? 'lectura';
     console.error(
-      'Sesión sin perfil: no se pudo leer la fila de usuarios del usuario autenticado. ' +
-        'Revisar en Supabase el trigger al_crear_usuario_auth (auth.users -> usuarios) y la política SELECT de usuarios.'
+      fallo === 'red'
+        ? 'Sesión sin perfil por falla de red al consultar usuarios.'
+        : 'Sesión sin perfil: la base no devolvió la fila de usuarios del usuario autenticado ' +
+            '(revisar el trigger que crea el perfil y la política SELECT de usuarios).'
     );
     await this.supabase.client.auth.signOut({ scope: 'local' });
     this.usuarioActual.set(null);
+    this.toast.error(MENSAJES_FALLO_PERFIL[fallo]);
+    return fallo;
   }
 
-  private async lanzarPerfilFaltante(): Promise<never> {
-    await this.descartarSesionSinPerfil();
-    const err = new Error(MENSAJE_PERFIL_FALTANTE);
-    (err as any).code = 'perfil_faltante';
+  /** Para login y registro: descarta la sesión, avisa con toast y corta el flujo con un error tipado. */
+  private async lanzarFalloPerfil(): Promise<never> {
+    const fallo = await this.descartarSesionSinPerfil();
+    const err = new Error(MENSAJES_FALLO_PERFIL[fallo]);
+    (err as any).code = 'perfil_' + fallo;
     throw err;
   }
 
@@ -290,7 +310,7 @@ export class AutenticacionService {
     if (this.cargaEnCurso?.id === usuarioId) return this.cargaEnCurso.promesa;
 
     const promesa = (async () => {
-      let huboError = false;
+      let fallo: FalloPerfil = 'lectura';
       for (let i = 0; i < reintentos; i++) {
         const { data, error } = await this.supabase.client
           .from('usuarios')
@@ -299,18 +319,22 @@ export class AutenticacionService {
           .maybeSingle();
 
         if (error) {
-          huboError = true;
+          fallo = esErrorDeRed(error) ? 'red' : 'lectura';
           console.error('Error al cargar el perfil de usuarios:', error);
+          // postgrest-js ya reintenta las fallas de red (1 s, 2 s, 4 s): no sumar reintentos propios.
+          if (fallo === 'red') break;
+        } else {
+          fallo = 'lectura';
         }
         if (data) {
-          this.perfilFaltante = false;
+          this.ultimoFallo = null;
           this.usuarioActual.set(data as PerfilUsuario);
           return data as PerfilUsuario;
         }
         if (i < reintentos - 1) await new Promise((r) => setTimeout(r, 400));
       }
-      this.perfilFaltante = !huboError;
-      console.error(`No se encontró la fila de usuarios para el id ${usuarioId}.`);
+      this.ultimoFallo = fallo;
+      if (fallo === 'lectura') console.error(`La base no devolvió la fila de usuarios para el id ${usuarioId}.`);
       return null;
     })();
 

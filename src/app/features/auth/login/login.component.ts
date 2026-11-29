@@ -60,7 +60,8 @@ export class LoginComponent {
         this.router.navigate(['/peliculas']);
       }
     } catch (e: any) {
-      this.mensajeError.set(e?.message?.startsWith('Iniciaste sesión') ? e.message : traducirErrorAuth(e));
+      // Fallos de perfil ('perfil_lectura' | 'perfil_red'): el servicio ya cerró la sesión y avisó con un toast.
+      if (!String(e?.code || '').startsWith('perfil_')) this.mensajeError.set(traducirErrorAuth(e));
     } finally {
       this.cargando.set(false);
     }
