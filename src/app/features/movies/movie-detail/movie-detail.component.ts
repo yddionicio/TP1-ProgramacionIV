@@ -13,6 +13,8 @@ import { DuracionPipe } from '../../../core/pipes/duracion.pipe';
 import { PrecioArsPipe } from '../../../core/pipes/precio-ars.pipe';
 
 import { ToastService } from '../../../core/services/toast.service';
+import { CompraService } from '../../../core/services/compra.service';
+import { ResenaPublica } from '../../../core/models/review.model';
 @Component({
   selector: 'app-movie-detail',
   standalone: true,
@@ -28,11 +30,15 @@ export class MovieDetailComponent implements OnInit {
   private carteleraService = inject(CarteleraService);
   private alertasService = inject(AlertasEstrenoService);
   private reviewsService = inject(ReviewsService);
+  private compraService = inject(CompraService);
   auth = inject(AutenticacionService);
 
   cargando = signal(true);
   pelicula = signal<Movie | null>(null);
-  resenas = signal<any[]>([]);
+  resenas = signal<ResenaPublica[]>([]);
+  /** null mientras se calcula; true si tiene una compra confirmada de una función ya comenzada. */
+  puedeResenar = signal<boolean | null>(null);
+  hayUsuario = signal(false);
   puntuacion = signal<PuntuacionPelicula | null>(null);
   enviandoResena = signal(false);
   alertaSuscrita = signal(false);
@@ -85,8 +91,19 @@ export class MovieDetailComponent implements OnInit {
         this.puntuacion.set(puntosMap.get(id)!);
       }
 
+      // ¿Puede reseñar? (misma condición que la política de resenas; la base valida al publicar)
+      const user = await this.auth.esperarPerfil();
+      this.hayUsuario.set(!!user);
+      if (user) {
+        try {
+          this.puedeResenar.set(await this.compraService.puedeResenar(id, user.id));
+        } catch (e) {
+          console.warn('No se pudo comprobar si podés reseñar:', e);
+          this.puedeResenar.set(false);
+        }
+      }
+
       // Alertas
-      const user = this.auth.usuarioActual();
       if (user) {
         const suscrito = await this.alertasService.consultarSuscripcion(id, user.id);
         this.alertaSuscrita.set(suscrito);
@@ -99,8 +116,12 @@ export class MovieDetailComponent implements OnInit {
   }
 
   async cargarResenas(peliculaId: string) {
-    const lista = await this.reviewsService.listarPorPelicula(peliculaId);
-    this.resenas.set(lista);
+    try {
+      this.resenas.set(await this.reviewsService.listarPorPelicula(peliculaId));
+    } catch (e) {
+      console.error('No se pudieron cargar las reseñas:', e);
+      this.resenas.set([]);
+    }
   }
 
   async publicarResena(datos: { puntuacion: number; comentario: string }) {
@@ -116,6 +137,7 @@ export class MovieDetailComponent implements OnInit {
       });
 
       this.notificacionExito.set('¡Tu reseña fue publicada con éxito!');
+      this.toast.exito('Publicamos tu reseña.');
       await this.cargarResenas(peli.id);
 
       const puntosMap = await this.carteleraService.obtenerPuntuaciones();
@@ -125,7 +147,8 @@ export class MovieDetailComponent implements OnInit {
 
       setTimeout(() => this.notificacionExito.set(''), 5000);
     } catch (e: any) {
-      this.toast.error(e.message || 'Error al guardar la reseña.');
+      // 42501 llega ya traducido ("Solo pueden reseñar quienes ya vieron la película."); el resto, con su mensaje real
+      this.toast.error(e?.message || 'No pudimos guardar tu reseña.');
     } finally {
       this.enviandoResena.set(false);
     }

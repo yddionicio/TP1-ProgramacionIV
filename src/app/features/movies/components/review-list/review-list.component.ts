@@ -1,6 +1,6 @@
-import { Component, Input, computed } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { Review } from '../../../../core/models/review.model';
+import { ResenaPublica } from '../../../../core/models/review.model';
 
 @Component({
   selector: 'app-review-list',
@@ -10,10 +10,18 @@ import { Review } from '../../../../core/models/review.model';
   styleUrl: './review-list.component.scss',
 })
 export class ReviewList {
-  @Input({ required: true }) resenas: any[] = [];
+  // Input con signal: en zoneless, un computed sobre un @Input común no se recalcula al cambiar.
+  resenas = input.required<ResenaPublica[]>();
 
   promedio = computed(() => {
-    if (!this.resenas || this.resenas.length === 0) return 0;
-    return this.resenas.reduce((acc, r) => acc + (r.puntuacion || 0), 0) / this.resenas.length;
+    const lista = this.resenas();
+    if (lista.length === 0) return 0;
+    return lista.reduce((acc, r) => acc + (r.puntuacion || 0), 0) / lista.length;
   });
+
+  /** "Maria G." a partir de la vista resenas_publicas. */
+  autor(r: ResenaPublica): string {
+    if (!r.autor_nombre) return 'Espectador';
+    return r.autor_inicial ? `${r.autor_nombre} ${r.autor_inicial}.` : r.autor_nombre;
+  }
 }

@@ -5,16 +5,16 @@
       <h3>Reseñas de la comunidad</h3>
     </div>
 
-    @if (resenas.length > 0) {
+    @if (resenas().length > 0) {
       <div class="rating-resumen-pill">
         <span class="material-symbols-outlined star-icon filled">star</span>
         <span class="promedio-texto">{{ promedio().toFixed(1) }}</span>
-        <span class="total-resenas">({{ resenas.length }} {{ resenas.length === 1 ? 'reseña' : 'reseñas' }})</span>
+        <span class="total-resenas">({{ resenas().length }} {{ resenas().length === 1 ? 'reseña' : 'reseñas' }})</span>
       </div>
     }
   </div>
 
-  @if (resenas.length === 0) {
+  @if (resenas().length === 0) {
     <div class="sin-resenas-caja">
       <span class="material-symbols-outlined icono-sin-resenas">forum</span>
       <p class="sin-resenas-titulo">Sin reseñas todavía</p>
@@ -22,13 +22,13 @@
     </div>
   } @else {
     <div class="resenas-lista">
-      @for (r of resenas; track r.id) {
+      @for (r of resenas(); track r.id) {
         <article class="resena-item-card">
           <div class="resena-top-fila">
             <div class="usuario-info">
               <span class="material-symbols-outlined avatar-icon">account_circle</span>
               <span class="usuario-nombre">
-                {{ r.usuarios?.nombre ? (r.usuarios.nombre + ' ' + (r.usuarios.apellido || '')) : 'Espectador' }}
+                {{ autor(r) }}
               </span>
             </div>
 

@@ -120,7 +120,7 @@ export class MisPeliculasComponent {
       this.cerrarResena();
     } catch (e: any) {
       console.error('Error al guardar la reseña desde Mis películas:', e);
-      this.toast.error('No pudimos guardar tu reseña. Probá de nuevo.');
+      this.toast.error(e?.message || 'No pudimos guardar tu reseña.');
       this.guardandoResena.set(false);
     }
   }

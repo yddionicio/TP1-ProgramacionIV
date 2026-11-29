@@ -147,18 +147,28 @@
             <div class="resumen-puntaje-card">
               <span class="material-symbols-outlined star-icon filled">star</span>
               <span class="promedio-num">{{ pt.promedio.toFixed(1) }}</span>
-              <span class="total-votos-txt">de {{ pt.cantidad }} calificaciones</span>
+              <span class="total-votos-txt">&nbsp;de {{ pt.cantidad }} {{ pt.cantidad === 1 ? 'calificación' : 'calificaciones' }}</span>
             </div>
           }
         </div>
 
         <div class="resenas-columnas">
           <div class="resenas-form-col">
-            <app-review-form
-              [enviando]="enviandoResena()"
-              [estaAutenticado]="!!auth.usuarioActual()"
-              (enviar)="publicarResena($event)"
-            />
+            @if (!hayUsuario() || puedeResenar()) {
+              <app-review-form
+                [enviando]="enviandoResena()"
+                [estaAutenticado]="hayUsuario()"
+                (enviar)="publicarResena($event)"
+              />
+            } @else if (puedeResenar() === false) {
+              <div class="aviso-resena-bloqueada" role="note">
+                <span class="material-symbols-outlined" aria-hidden="true">rate_review</span>
+                <p>
+                  Podés reseñar esta película después de verla: hace falta una compra confirmada de una función que ya
+                  haya comenzado.
+                </p>
+              </div>
+            }
           </div>
 
           <div class="resenas-lista-col">

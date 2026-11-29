@@ -1,92 +1,68 @@
 import { Injectable, inject } from '@angular/core';
 import { SupabaseService } from './supabase.service';
-import { Review } from '../models/review.model';
+import { Review, ResenaPublica } from '../models/review.model';
+
+/** Mensaje cuando la política de `resenas` rechaza la escritura (42501). */
+export const MENSAJE_SIN_PERMISO_RESENA = 'Solo pueden reseñar quienes ya vieron la película.';
 
 @Injectable({ providedIn: 'root' })
 export class ReviewsService {
   private supabase = inject(SupabaseService);
 
-  async listarPorPelicula(peliculaId: string): Promise<Review[]> {
-    // Intentar primero con 'resenas', si falla probar 'reviews'
-    try {
-      const { data, error } = await this.supabase.client
-        .from('resenas')
-        .select('*, usuarios(nombre, apellido)')
-        .eq('pelicula_id', peliculaId)
-        .order('creado_en', { ascending: false });
-      if (!error && data) return data as any[];
-    } catch (_) {}
-
+  /**
+   * Reseñas de una película con el autor ("Maria G."), desde la vista `resenas_publicas`
+   * (lectura pública: con y sin sesión). `usuarios` solo deja leer el propio perfil.
+   */
+  async listarPorPelicula(peliculaId: string): Promise<ResenaPublica[]> {
     const { data, error } = await this.supabase.client
-      .from('reviews')
-      .select('*, usuarios(nombre, apellido)')
+      .from('resenas_publicas')
+      .select('*')
       .eq('pelicula_id', peliculaId)
       .order('creado_en', { ascending: false });
-    if (error) return [];
-    return data as any[];
+    if (error) throw error;
+    return (data ?? []) as ResenaPublica[];
   }
 
+  /** Reseña propia de una película, o null si todavía no la escribió. */
   async obtenerResenaDeUsuario(peliculaId: string, usuarioId: string): Promise<Review | null> {
-    try {
-      const { data, error } = await this.supabase.client
-        .from('resenas')
-        .select('*')
-        .eq('pelicula_id', peliculaId)
-        .eq('usuario_id', usuarioId)
-        .maybeSingle();
-      if (!error && data) return data as Review;
-    } catch (_) {}
-
-    try {
-      const { data, error } = await this.supabase.client
-        .from('reviews')
-        .select('*')
-        .eq('pelicula_id', peliculaId)
-        .eq('usuario_id', usuarioId)
-        .maybeSingle();
-      if (!error && data) return data as Review;
-    } catch (_) {}
-
-    return null;
+    const { data, error } = await this.supabase.client
+      .from('resenas')
+      .select('*')
+      .eq('pelicula_id', peliculaId)
+      .eq('usuario_id', usuarioId)
+      .maybeSingle();
+    if (error) throw error;
+    return (data as Review) ?? null;
   }
 
-  async agregar(review: { pelicula_id: string; puntuacion: number; comentario: string }) {
+  /**
+   * Publica o edita (upsert por pelicula_id + usuario_id) la reseña del usuario autenticado.
+   * La base decide quién puede (compra confirmada de una función ya comenzada): si la política
+   * la rechaza (42501) se lanza un error con un mensaje claro; cualquier otro error, con su mensaje real.
+   */
+  async agregar(review: { pelicula_id: string; puntuacion: number; comentario: string }): Promise<Review> {
     const usuario = (await this.supabase.client.auth.getUser()).data.user;
-    if (!usuario) throw new Error('Debés iniciar sesión para dejar una reseña.');
+    if (!usuario) throw new Error('Iniciá sesión para dejar una reseña.');
 
-    const payload = {
-      pelicula_id: review.pelicula_id,
-      usuario_id: usuario.id,
-      puntuacion: review.puntuacion,
-      comentario: review.comentario,
-    };
-
-    // Intentar 'resenas'
-    try {
-      const { data, error } = await this.supabase.client
-        .from('resenas')
-        .upsert(payload, { onConflict: 'usuario_id,pelicula_id' })
-        .select()
-        .single();
-      if (!error && data) return data;
-    } catch (_) {}
-
-    // Fallback a 'reviews'
     const { data, error } = await this.supabase.client
-      .from('reviews')
-      .upsert(payload, { onConflict: 'usuario_id,pelicula_id' })
+      .from('resenas')
+      .upsert(
+        {
+          pelicula_id: review.pelicula_id,
+          usuario_id: usuario.id,
+          puntuacion: review.puntuacion,
+          comentario: review.comentario,
+        },
+        { onConflict: 'pelicula_id,usuario_id' }
+      )
       .select()
       .single();
+
     if (error) {
-      // Si upsert con onConflict falla por restricción de clave, intentar insert directo
-      const { data: insData, error: insErr } = await this.supabase.client
-        .from('reviews')
-        .insert(payload)
-        .select()
-        .single();
-      if (insErr) throw insErr;
-      return insData;
+      const err = new Error(error.code === '42501' ? MENSAJE_SIN_PERMISO_RESENA : error.message);
+      (err as any).code = error.code;
+      throw err;
     }
-    return data;
+    return data as Review;
   }
 }

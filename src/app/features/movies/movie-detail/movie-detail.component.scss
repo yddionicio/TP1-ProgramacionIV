@@ -277,3 +277,25 @@
 .skeleton-card {
   height: 420px;
 }
+
+// Quien todavía no vio la película: explicación en lugar del formulario de reseña
+.aviso-resena-bloqueada {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espacio-2);
+  padding: var(--espacio-3);
+  background: var(--color-superficie);
+  border: 1px dashed var(--color-borde-fuerte);
+  border-radius: var(--radio-lg);
+  color: var(--color-texto-atenuado);
+
+  p {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  .material-symbols-outlined {
+    color: var(--color-primario);
+  }
+}

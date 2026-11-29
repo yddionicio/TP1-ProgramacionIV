@@ -58,6 +58,25 @@ export class CompraService {
   }
 
   /**
+   * true si el usuario autenticado tiene una compra confirmada de una función de esa película que
+   * ya comenzó (según hora_servidor). Es la misma condición que exige la política de `resenas`;
+   * acá solo decide si se muestra el formulario: la base sigue siendo la que valida al publicar.
+   */
+  async puedeResenar(peliculaId: string, usuarioId: string): Promise<boolean> {
+    const ahora = await this.obtenerHoraServidor();
+    const { data, error } = await this.supabase.client
+      .from('compras')
+      .select('id, funciones!inner(pelicula_id, fecha_hora)')
+      .eq('usuario_id', usuarioId)
+      .eq('estado', 'confirmada')
+      .eq('funciones.pelicula_id', peliculaId)
+      .lte('funciones.fecha_hora', ahora.toISOString())
+      .limit(1);
+    if (error) throw error;
+    return (data ?? []).length > 0;
+  }
+
+  /**
    * Invoca la función RPC cancelar_compra.
    * Solo hasta 2 horas antes de la función. Devuelve el monto acreditado en la cuenta.
    */
