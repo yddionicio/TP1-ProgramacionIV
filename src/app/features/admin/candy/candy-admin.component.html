@@ -365,24 +365,13 @@
 
   <!-- Confirmación Eliminación -->
   @if (itemAEliminar(); as item) {
-    <div class="modal-backdrop" (click)="itemAEliminar.set(null)">
-      <div class="modal-dialog dialogo-chico" (click)="$event.stopPropagation()">
-        <div class="alerta-icono rojo">
-          <span class="material-symbols-outlined">delete</span>
-        </div>
-        <h3 class="alerta-titulo">¿Eliminar {{ item.tipo }}?</h3>
-        <p class="alerta-mensaje">
-          Estás por eliminar <strong>"{{ item.nombre }}"</strong> del catálogo de candy.
-        </p>
-        <div class="alerta-botones">
-          <button type="button" class="btn-cancelar" (click)="itemAEliminar.set(null)">
-            Cancelar
-          </button>
-          <button type="button" class="btn-peligro" (click)="ejecutarEliminar()">
-            Eliminar
-          </button>
-        </div>
-      </div>
-    </div>
+    <app-dialogo-confirmacion
+      [titulo]="'¿Eliminar ' + item.tipo + '?'"
+      icono="delete"
+      (cancelar)="itemAEliminar.set(null)"
+      (confirmar)="ejecutarEliminar()"
+    >
+      Estás por eliminar <strong>"{{ item.nombre }}"</strong> del catálogo de candy.
+    </app-dialogo-confirmacion>
   }
 </div>

@@ -1,0 +1,33 @@
+<div class="dialogo-fondo" (click)="pedirCancelar()">
+  <div
+    #panel
+    class="dialogo-panel"
+    role="alertdialog"
+    aria-modal="true"
+    [attr.aria-labelledby]="idTitulo"
+    [attr.aria-describedby]="idDescripcion"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="dialogo-icono" aria-hidden="true">
+      <span class="material-symbols-outlined">{{ icono() }}</span>
+    </div>
+    <h2 class="dialogo-titulo" [id]="idTitulo">{{ titulo() }}</h2>
+    <div class="dialogo-mensaje" [id]="idDescripcion">
+      <ng-content />
+    </div>
+    <div class="dialogo-botones">
+      <button #botonCancelar type="button" class="btn-dialogo-cancelar" [disabled]="procesando()" (click)="pedirCancelar()">
+        {{ textoCancelar() }}
+      </button>
+      <button type="button" class="btn-dialogo-confirmar" [disabled]="procesando()" (click)="confirmar.emit()">
+        @if (procesando()) {
+          <span class="material-symbols-outlined girando" aria-hidden="true">sync</span>
+          <span>{{ textoProcesando() }}</span>
+        } @else {
+          <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+          <span>{{ textoConfirmar() }}</span>
+        }
+      </button>
+    </div>
+  </div>
+</div>

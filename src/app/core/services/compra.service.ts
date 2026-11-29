@@ -119,6 +119,30 @@ export class CompraService {
   }
 
   /**
+   * Comprobante de una compra hecha SIN sesión, vía public.obtener_comprobante_invitado(p_compra_id).
+   * Devuelve el jsonb de la compra (id, total, estado, qr_token, creado_en, descuento, funcion_id,
+   * usuario_id, codigo_manual, credito_usado, cupon_aplicado, puntos_canjeados) o null si la compra
+   * no existe o tiene usuario. Es la única vía del invitado: no lee `compras`.
+   */
+  async obtenerComprobanteInvitado(compraId: string): Promise<any | null> {
+    const { data, error } = await this.supabase.client.rpc('obtener_comprobante_invitado', {
+      p_compra_id: compraId,
+    });
+    if (error) throw error;
+    return data ?? null;
+  }
+
+  /** Butacas de una compra (entradas se puede leer sin sesión y no tiene datos sensibles). */
+  async listarButacasDeCompra(compraId: string) {
+    const { data, error } = await this.supabase.client
+      .from('entradas')
+      .select('butaca_id, butacas(fila, numero, tipo)')
+      .eq('compra_id', compraId);
+    if (error) throw error;
+    return data ?? [];
+  }
+
+  /**
    * Obtiene todas las compras del usuario autenticado (confirmadas y canceladas)
    * ordenadas cronológicamente descendente.
    */

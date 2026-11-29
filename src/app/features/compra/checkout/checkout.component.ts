@@ -379,32 +379,11 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       });
 
       if (this.esAnonimo()) {
-        // El invitado no puede leer `compras`: la confirmación se arma con lo que ya tenemos.
-        const f = this.funcion();
-        this.estadoCompra.guardarComprobanteInvitado({
-          id: compraId,
-          esLocal: true,
-          total: this.totalPagar(),
-          descuento: this.descuentoCupon(),
-          cupon_aplicado: this.cupon()?.codigo || null,
-          credito_usado: 0,
-          puntos_canjeados: 0,
-          qr_token: null,
-          codigo_manual: null,
-          funciones: {
-            fecha_hora: f?.fecha_hora || '',
-            peliculas: { nombre: f?.peliculas?.nombre || '' },
-            salas: { nombre: f?.salas?.nombre || '' },
-          },
-          entradas: this.estadoCompra.butacasSeleccionadas().map((b) => ({
-            butaca_id: b.id,
-            butacas: { fila: b.fila, numero: b.numero, tipo: b.tipo },
-          })),
-          compra_productos: this.carrito().map((it) => ({
-            id: `${it.tipo}-${it.id}`,
-            cantidad: it.cantidad,
-            productos: { nombre: it.nombre },
-          })),
+        // El comprobante del invitado (obtener_comprobante_invitado) no trae los productos del candy
+        // y compra_productos no se puede leer sin sesión: se guardan acá para la confirmación y el PDF.
+        this.estadoCompra.guardarProductosInvitado({
+          compraId,
+          items: this.carrito().map((it) => ({ nombre: it.nombre, cantidad: it.cantidad })),
         });
       }
 

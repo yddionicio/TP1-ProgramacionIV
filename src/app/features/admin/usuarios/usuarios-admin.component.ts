@@ -5,6 +5,7 @@ import { AdminService } from '../../../core/services/admin.service';
 import { PerfilUsuario } from '../../../core/models/perfil-usuario.model';
 import { PrecioArsPipe } from '../../../core/pipes/precio-ars.pipe';
 
+import { ToastService } from '../../../core/services/toast.service';
 @Component({
   selector: 'app-usuarios-admin',
   standalone: true,
@@ -14,6 +15,7 @@ import { PrecioArsPipe } from '../../../core/pipes/precio-ars.pipe';
 })
 export class UsuariosAdminComponent implements OnInit {
   private adminService = inject(AdminService);
+  private toast = inject(ToastService);
 
   cargando = signal(true);
   cambiandoRol = signal(false);
@@ -100,7 +102,7 @@ export class UsuariosAdminComponent implements OnInit {
       this.cerrarModalRol();
     } catch (err) {
       console.error('Error al cambiar rol con RPC:', err);
-      alert('Error al asignar el nuevo rol en la base de datos.');
+      this.toast.error('Error al asignar el nuevo rol en la base de datos.');
     } finally {
       this.cambiandoRol.set(false);
     }

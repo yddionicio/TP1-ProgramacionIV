@@ -7,15 +7,18 @@ import {
   CuponItem,
 } from '../../../core/services/admin.service';
 
+import { ToastService } from '../../../core/services/toast.service';
+import { DialogoConfirmacionComponent } from '../../../core/componentes/dialogo-confirmacion/dialogo-confirmacion.component';
 @Component({
   selector: 'app-cupones-admin',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [DialogoConfirmacionComponent, CommonModule, FormsModule],
   templateUrl: './cupones-admin.component.html',
   styleUrl: './cupones-admin.component.scss',
 })
 export class CuponesAdminComponent implements OnInit {
   private adminService = inject(AdminService);
+  private toast = inject(ToastService);
 
   cargando = signal(true);
   guardandoConfig = signal(false);
@@ -75,7 +78,7 @@ export class CuponesAdminComponent implements OnInit {
       setTimeout(() => this.mensajeConfigExito.set(null), 3000);
     } catch (err) {
       console.error('Error al actualizar recargo VIP:', err);
-      alert('Error al guardar la configuración.');
+      this.toast.error('Error al guardar la configuración.');
     } finally {
       this.guardandoConfig.set(false);
     }
@@ -94,7 +97,7 @@ export class CuponesAdminComponent implements OnInit {
       cupon.activo = nuevoEstado;
     } catch (err) {
       console.error('Error al alternar estado del cupón:', err);
-      alert('No se pudo modificar el estado del cupón.');
+      this.toast.error('No se pudo modificar el estado del cupón.');
     }
   }
 
@@ -111,7 +114,7 @@ export class CuponesAdminComponent implements OnInit {
       cupon.porcentaje = nuevoPct;
     } catch (err) {
       console.error('Error al actualizar porcentaje de cupón:', err);
-      alert('Error al actualizar porcentaje.');
+      this.toast.error('Error al actualizar porcentaje.');
     }
   }
 
@@ -154,7 +157,7 @@ export class CuponesAdminComponent implements OnInit {
       this.cupones.set(cupons);
     } catch (err) {
       console.error('Error al guardar cupón:', err);
-      alert('Error al guardar el cupón. Comprobá que el código sea único.');
+      this.toast.error('Error al guardar el cupón. Comprobá que el código sea único.');
     } finally {
       this.guardandoCupon.set(false);
     }
@@ -174,7 +177,7 @@ export class CuponesAdminComponent implements OnInit {
       this.cupones.set(this.cupones().filter((item) => item.id !== c.id));
     } catch (err) {
       console.error('Error al eliminar cupón:', err);
-      alert('No se pudo eliminar el cupón.');
+      this.toast.error('No se pudo eliminar el cupón.');
     }
   }
 }

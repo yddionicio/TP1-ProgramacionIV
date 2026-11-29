@@ -4,15 +4,18 @@ import { FormsModule } from '@angular/forms';
 import { AdminService, PeliculaAdmin, Genero } from '../../../core/services/admin.service';
 import { PrecioArsPipe } from '../../../core/pipes/precio-ars.pipe';
 
+import { ToastService } from '../../../core/services/toast.service';
+import { DialogoConfirmacionComponent } from '../../../core/componentes/dialogo-confirmacion/dialogo-confirmacion.component';
 @Component({
   selector: 'app-peliculas',
   standalone: true,
-  imports: [CommonModule, FormsModule, PrecioArsPipe],
+  imports: [DialogoConfirmacionComponent, CommonModule, FormsModule, PrecioArsPipe],
   templateUrl: './peliculas.component.html',
   styleUrl: './peliculas.component.scss',
 })
 export class PeliculasComponent implements OnInit {
   private adminService = inject(AdminService);
+  private toast = inject(ToastService);
 
   cargando = signal(true);
   guardando = signal(false);
@@ -232,7 +235,7 @@ export class PeliculasComponent implements OnInit {
       await this.cargarDatos();
     } catch (err) {
       console.error('Error al guardar película:', err);
-      alert('Ocurrió un error al guardar la película. Revisá la consola.');
+      this.toast.error('Ocurrió un error al guardar la película. Revisá la consola.');
     } finally {
       this.guardando.set(false);
     }
@@ -252,7 +255,7 @@ export class PeliculasComponent implements OnInit {
       await this.cargarDatos();
     } catch (err) {
       console.error('Error al eliminar película:', err);
-      alert('No se pudo eliminar la película. Puede que tenga funciones o compras activas asociadas.');
+      this.toast.error('No se pudo eliminar la película. Puede que tenga funciones o compras activas asociadas.');
     }
   }
 }

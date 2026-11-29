@@ -4,10 +4,11 @@ import { FormsModule } from '@angular/forms';
 import { RecompensasService, Recompensa } from '../../../core/services/recompensas.service';
 import { CandyService } from '../../../core/services/candy.service';
 
+import { DialogoConfirmacionComponent } from '../../../core/componentes/dialogo-confirmacion/dialogo-confirmacion.component';
 @Component({
   selector: 'app-recompensas-admin',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [DialogoConfirmacionComponent, CommonModule, FormsModule],
   templateUrl: './recompensas-admin.component.html',
   styleUrl: './recompensas-admin.component.scss',
 })

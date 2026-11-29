@@ -306,31 +306,16 @@
 
   <!-- Modal Confirmar Eliminación -->
   @if (recompensaAEliminar(); as rec) {
-    <div class="modal-backdrop" (click)="cancelarEliminacion()">
-      <div class="modal-card modal-alerta" (click)="$event.stopPropagation()">
-        <div class="alerta-icono-grande">
-          <span class="material-symbols-outlined">warning</span>
-        </div>
-        <h3>¿Eliminar Recompensa?</h3>
-        <p class="alerta-mensaje">
-          Estás por eliminar <strong>"{{ rec.nombre }}"</strong> ({{ rec.puntos_costo }} puntos). Si ya existen movimientos de puntos asociados, se recomienda solo desactivarla.
-        </p>
-
-        <div class="modal-alerta-acciones">
-          <button type="button" class="btn-cancelar" (click)="cancelarEliminacion()" [disabled]="eliminando()">
-            Cancelar
-          </button>
-          <button type="button" class="btn-peligro" (click)="eliminar()" [disabled]="eliminando()">
-            @if (eliminando()) {
-              <span class="material-symbols-outlined girando">sync</span>
-              <span>Eliminando...</span>
-            } @else {
-              <span class="material-symbols-outlined">delete</span>
-              <span>Eliminar Definitivamente</span>
-            }
-          </button>
-        </div>
-      </div>
-    </div>
+    <app-dialogo-confirmacion
+      titulo="¿Eliminar recompensa?"
+      textoConfirmar="Eliminar definitivamente"
+      textoProcesando="Eliminando..."
+      [procesando]="eliminando()"
+      (cancelar)="cancelarEliminacion()"
+      (confirmar)="eliminar()"
+    >
+      Estás por eliminar <strong>"{{ rec.nombre }}"</strong> ({{ rec.puntos_costo }} puntos). Si ya existen movimientos
+      de puntos asociados, se recomienda solo desactivarla.
+    </app-dialogo-confirmacion>
   }
 </div>

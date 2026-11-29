@@ -24,6 +24,7 @@ import { Chart, registerables } from 'chart.js';
 (pdfMake as any).vfs = (pdfFonts as any).vfs;
 Chart.register(...registerables);
 
+import { ToastService } from '../../../core/services/toast.service';
 @Component({
   selector: 'app-reportes-admin',
   standalone: true,
@@ -33,6 +34,7 @@ Chart.register(...registerables);
 })
 export class ReportesAdminComponent implements OnInit, AfterViewInit {
   private adminService = inject(AdminService);
+  private toast = inject(ToastService);
 
   @ViewChild('chartFacturacion') chartFacturacionRef!: ElementRef<HTMLCanvasElement>;
   @ViewChild('chartPeliculas') chartPeliculasRef!: ElementRef<HTMLCanvasElement>;
@@ -242,7 +244,7 @@ export class ReportesAdminComponent implements OnInit, AfterViewInit {
       XLSX.writeFile(wb, `Reporte_CineApp_${hoy}.xlsx`);
     } catch (e) {
       console.error('Error al exportar a Excel:', e);
-      alert('Ocurrió un error al generar el archivo Excel.');
+      this.toast.error('Ocurrió un error al generar el archivo Excel.');
     } finally {
       this.exportando.set(false);
     }
@@ -321,7 +323,7 @@ export class ReportesAdminComponent implements OnInit, AfterViewInit {
       pdfMake.createPdf(docDefinition as any).download('Reporte_Ejecutivo_CineApp.pdf');
     } catch (e) {
       console.error('Error al exportar a PDF:', e);
-      alert('Ocurrió un error al generar el PDF.');
+      this.toast.error('Ocurrió un error al generar el PDF.');
     } finally {
       this.exportando.set(false);
     }

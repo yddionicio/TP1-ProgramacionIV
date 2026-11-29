@@ -1,23 +1,21 @@
 <div class="confirmacion-container">
   @if (cargando()) {
-    <div class="cargando-box">
-      <span class="material-symbols-outlined girando">sync</span>
+    <div class="cargando-box" role="status">
+      <span class="material-symbols-outlined girando" aria-hidden="true">sync</span>
       <span>Cargando comprobante de tu compra...</span>
     </div>
   } @else if (compra(); as c) {
-    <!-- Alerta Crítica para Compras Anónimas -->
-    @if (esAnonimo()) {
-      <div class="alerta-anonimo">
-        <span class="material-symbols-outlined icono-alerta">warning</span>
+    <!-- Invitado: sin cuenta no hay forma de volver a ver el comprobante -->
+    @if (c.esInvitado) {
+      <div class="alerta-anonimo" role="alert">
+        <span class="material-symbols-outlined icono-alerta" aria-hidden="true">warning</span>
         <div class="anonimo-textos">
-          <strong>¡Atención: Compra como invitado!</strong>
+          <strong>Descargá tu entrada ahora: no vas a poder recuperarla.</strong>
           <p>
-            @if (esComprobanteLocal()) {
-              Anotá o capturá el número de compra ahora: al no tener cuenta iniciada, no podrás recuperarlo después desde el historial.
-            } @else {
-              Descargá tu entrada ahora: al no tener cuenta iniciada, no podrás recuperar el ticket después desde el historial.
-            }
+            Compraste sin iniciar sesión. Descargá el PDF o anotá el código de retiro antes de salir de esta
+            pantalla: sin cuenta no hay forma de volver a verlos.
           </p>
+          <p class="anonimo-limites">Sin cuenta tampoco vas a poder cancelar esta compra ni acumular puntos.</p>
         </div>
       </div>
     }
@@ -25,124 +23,127 @@
     <!-- Tarjeta Principal de Confirmación -->
     <div class="card-ticket-confirmado">
       <div class="ticket-cabecera">
-        <div class="icono-check-circulo">
+        <div class="icono-check-circulo" aria-hidden="true">
           <span class="material-symbols-outlined">check_circle</span>
         </div>
         <h1 class="ticket-titulo">¡Tu compra está confirmada!</h1>
         <p class="ticket-subtitulo">
-          @if (esComprobanteLocal()) {
-            Presentá el número de compra en la boletería del complejo.
-          } @else {
-            Presentá este ticket con el código QR o código manual al ingresar al complejo.
-          }
+          Presentá el código QR o el código de retiro manual al ingresar al complejo.
         </p>
       </div>
 
       <!-- Bloque Película & Función -->
       <div class="bloque-pelicula-info">
         <div class="peli-detalles">
-          <h2 class="peli-nombre">{{ c.funciones?.peliculas?.nombre }}</h2>
+          <h2 class="peli-nombre">{{ c.pelicula }}</h2>
           <div class="peli-meta">
-            <span class="sala-tag">{{ c.funciones?.salas?.nombre }}</span>
-            <span>•</span>
-            <span class="fecha-hora">{{ c.funciones?.fecha_hora | fechaLocal: 'completa' }} hs</span>
+            <span class="sala-tag">{{ c.sala }}</span>
+            <span aria-hidden="true">•</span>
+            <span class="fecha-hora">{{ c.fechaHora | fechaLocal: 'completa' }} hs</span>
           </div>
         </div>
 
-        @if (c.codigo_manual) {
+        @if (c.codigoManual) {
           <div class="codigo-manual-box">
             <span class="codigo-label">Código de Retiro Manual</span>
-            <code class="codigo-valor">{{ c.codigo_manual }}</code>
-          </div>
-        } @else if (esComprobanteLocal()) {
-          <div class="codigo-manual-box">
-            <span class="codigo-label">Número de compra</span>
-            <code class="codigo-valor codigo-largo">{{ c.id }}</code>
+            <code class="codigo-valor">{{ c.codigoManual }}</code>
           </div>
         }
       </div>
+
+      @if (tieneRestriccionEdad()) {
+        <p class="aviso-edad-ticket" role="note">
+          <span class="material-symbols-outlined" aria-hidden="true">family_restroom</span>
+          <span>Película +{{ c.restriccionEdad }}: debe asistir acompañado de un adulto.</span>
+        </p>
+      }
+
+      <!-- Código QR -->
+      @if (qrDataUrl(); as qr) {
+        <div class="bloque-qr">
+          <img class="qr-imagen" [src]="qr" width="180" height="180" alt="Código QR de ingreso de tu compra" />
+          <span class="qr-nota">Mostralo en el control de acceso y en el candy bar.</span>
+        </div>
+      }
 
       <!-- Butacas Asignadas -->
       <div class="bloque-butacas-confirmadas">
         <span class="seccion-label">Butacas Asignadas:</span>
         <div class="butacas-grid-chips">
-          @for (e of c.entradas; track e.butaca_id) {
-            <span class="chip-butaca-ticket" [class.vip]="e.butacas?.tipo === 'vip'">
-              <span class="material-symbols-outlined">event_seat</span>
-              <span>Fila {{ e.butacas?.fila }}-{{ e.butacas?.numero }} {{ e.butacas?.tipo === 'vip' ? '(VIP)' : '' }}</span>
+          @for (b of c.butacas; track $index) {
+            <span class="chip-butaca-ticket" [class.vip]="b.tipo === 'vip'">
+              <span class="material-symbols-outlined" aria-hidden="true">event_seat</span>
+              <span>{{ nombreButaca(b) }}</span>
             </span>
           }
         </div>
       </div>
 
       <!-- Productos de Candy Bar si los hay -->
-      @if (c.compra_productos && c.compra_productos.length > 0) {
+      @if (c.productos && c.productos.length > 0) {
         <div class="bloque-candy-confirmado">
           <span class="seccion-label">Productos de Candy Bar a retirar:</span>
           <ul class="lista-candy-ticket">
-            @for (cp of c.compra_productos; track cp.id) {
+            @for (p of c.productos; track $index) {
               <li>
-                <strong>{{ cp.cantidad }}x</strong>
-                <span>{{ cp.productos?.nombre || cp.combos?.nombre }}</span>
+                <strong>{{ p.cantidad }}x</strong>
+                <span>{{ p.nombre }}</span>
               </li>
             }
           </ul>
         </div>
+      } @else if (c.productos === null) {
+        <p class="nota-productos">
+          Si compraste productos del candy, retiralos con este mismo código QR.
+        </p>
       }
 
       <!-- Resumen Financiero -->
       <div class="bloque-resumen-pago">
         <div class="fila-pago">
-          <span>{{ esComprobanteLocal() ? 'Total estimado de la orden' : 'Total de la Orden' }}</span>
+          <span>Total de la Orden</span>
           <strong class="total-monto">{{ c.total | precioArs }}</strong>
         </div>
 
         @if (c.descuento > 0) {
           <div class="fila-pago descuento">
-            <span>Descuento Aplicado ({{ c.cupon_aplicado || 'Promoción' }})</span>
+            <span>Descuento Aplicado ({{ c.cuponAplicado || 'Promoción' }})</span>
             <span>-{{ c.descuento | precioArs }}</span>
           </div>
         }
 
-        @if (c.credito_usado > 0) {
+        @if (c.creditoUsado > 0) {
           <div class="fila-pago credito">
             <span>Crédito de Cuenta Utilizado</span>
-            <span>-{{ c.credito_usado | precioArs }}</span>
+            <span>-{{ c.creditoUsado | precioArs }}</span>
           </div>
         }
 
-        @if (c.puntos_canjeados > 0) {
+        @if (c.puntosCanjeados > 0) {
           <div class="fila-pago puntos">
             <span>Puntos de Fidelización Canjeados</span>
-            <span>{{ c.puntos_canjeados }} pts</span>
+            <span>{{ c.puntosCanjeados }} pts</span>
           </div>
         }
       </div>
 
       <!-- Acciones de Descarga y Salida -->
-      @if (esComprobanteLocal()) {
-        <p class="aviso-comprobante-local" role="note">
-          Como compraste sin iniciar sesión, no podemos mostrarte el código QR ni el código de retiro.
-          Guardá el número de compra y presentalo en la boletería.
-        </p>
-      }
-
       <div class="acciones-ticket">
-        @if (c.qr_token) {
-        <button
-          type="button"
-          class="btn-descargar-pdf"
-          (click)="descargarPdf()"
-          [disabled]="generandoPdf()"
-        >
-          @if (generandoPdf()) {
-            <span class="material-symbols-outlined girando">sync</span>
-            <span>Generando comprobante...</span>
-          } @else {
-            <span class="material-symbols-outlined">picture_as_pdf</span>
-            <span>Descargar Entrada (PDF + QR)</span>
-          }
-        </button>
+        @if (c.qrToken) {
+          <button
+            type="button"
+            class="btn-descargar-pdf"
+            (click)="descargarPdf()"
+            [disabled]="generandoPdf()"
+          >
+            @if (generandoPdf()) {
+              <span class="material-symbols-outlined girando" aria-hidden="true">sync</span>
+              <span>Generando comprobante...</span>
+            } @else {
+              <span class="material-symbols-outlined" aria-hidden="true">picture_as_pdf</span>
+              <span>{{ pdfDescargado() ? 'Descargar de nuevo (PDF + QR)' : 'Descargar Entrada (PDF + QR)' }}</span>
+            }
+          </button>
         }
 
         <a routerLink="/peliculas" class="btn-volver-cine">
@@ -151,9 +152,9 @@
       </div>
     </div>
   } @else {
-    <div class="error-box">
-      <span class="material-symbols-outlined">sentiment_dissatisfied</span>
-      <h3>No pudimos encontrar los datos de esta compra.</h3>
+    <div class="error-box" role="alert">
+      <span class="material-symbols-outlined" aria-hidden="true">sentiment_dissatisfied</span>
+      <h3>{{ errorCarga() || 'No pudimos encontrar los datos de esta compra.' }}</h3>
       <a routerLink="/peliculas" class="btn-volver-cine">Ir a la Cartelera</a>
     </div>
   }

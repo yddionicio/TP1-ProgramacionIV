@@ -298,24 +298,13 @@
 
   <!-- Confirmación Eliminación -->
   @if (cuponAEliminar(); as c) {
-    <div class="modal-backdrop" (click)="cuponAEliminar.set(null)">
-      <div class="modal-dialog dialogo-chico" (click)="$event.stopPropagation()">
-        <div class="alerta-icono rojo">
-          <span class="material-symbols-outlined">delete</span>
-        </div>
-        <h3 class="alerta-titulo">¿Eliminar cupón?</h3>
-        <p class="alerta-mensaje">
-          Estás por eliminar el cupón <code>{{ c.codigo }}</code> ({{ c.porcentaje }}% OFF).
-        </p>
-        <div class="alerta-botones">
-          <button type="button" class="btn-cancelar" (click)="cuponAEliminar.set(null)">
-            Cancelar
-          </button>
-          <button type="button" class="btn-peligro" (click)="ejecutarEliminar()">
-            Eliminar
-          </button>
-        </div>
-      </div>
-    </div>
+    <app-dialogo-confirmacion
+      titulo="¿Eliminar cupón?"
+      icono="delete"
+      (cancelar)="cuponAEliminar.set(null)"
+      (confirmar)="ejecutarEliminar()"
+    >
+      Estás por eliminar el cupón <code>{{ c.codigo }}</code> ({{ c.porcentaje }}% OFF).
+    </app-dialogo-confirmacion>
   }
 </div>

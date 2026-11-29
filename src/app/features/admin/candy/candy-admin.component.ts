@@ -9,15 +9,18 @@ import {
 } from '../../../core/services/admin.service';
 import { PrecioArsPipe } from '../../../core/pipes/precio-ars.pipe';
 
+import { ToastService } from '../../../core/services/toast.service';
+import { DialogoConfirmacionComponent } from '../../../core/componentes/dialogo-confirmacion/dialogo-confirmacion.component';
 @Component({
   selector: 'app-candy-admin',
   standalone: true,
-  imports: [CommonModule, FormsModule, PrecioArsPipe],
+  imports: [DialogoConfirmacionComponent, CommonModule, FormsModule, PrecioArsPipe],
   templateUrl: './candy-admin.component.html',
   styleUrl: './candy-admin.component.scss',
 })
 export class CandyAdminComponent implements OnInit {
   private adminService = inject(AdminService);
+  private toast = inject(ToastService);
 
   cargando = signal(true);
   guardando = signal(false);
@@ -146,7 +149,7 @@ export class CandyAdminComponent implements OnInit {
       this.productos.set(prods);
     } catch (err) {
       console.error('Error al guardar producto:', err);
-      alert('Error al guardar el producto.');
+      this.toast.error('Error al guardar el producto.');
     } finally {
       this.guardando.set(false);
     }
@@ -190,7 +193,7 @@ export class CandyAdminComponent implements OnInit {
       this.combos.set(cmbs);
     } catch (err) {
       console.error('Error al guardar combo:', err);
-      alert('Error al guardar el combo.');
+      this.toast.error('Error al guardar el combo.');
     } finally {
       this.guardando.set(false);
     }
@@ -216,7 +219,7 @@ export class CandyAdminComponent implements OnInit {
       this.itemAEliminar.set(null);
     } catch (err) {
       console.error('Error al eliminar ítem:', err);
-      alert('No se pudo eliminar el ítem. Puede tener compras asociadas.');
+      this.toast.error('No se pudo eliminar el ítem. Puede tener compras asociadas.');
     }
   }
 }

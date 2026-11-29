@@ -12,6 +12,7 @@ import { ImgFallbackDirective } from '../../../core/directives/img-fallback.dire
 import { DuracionPipe } from '../../../core/pipes/duracion.pipe';
 import { PrecioArsPipe } from '../../../core/pipes/precio-ars.pipe';
 
+import { ToastService } from '../../../core/services/toast.service';
 @Component({
   selector: 'app-movie-detail',
   standalone: true,
@@ -21,6 +22,7 @@ import { PrecioArsPipe } from '../../../core/pipes/precio-ars.pipe';
 })
 export class MovieDetailComponent implements OnInit {
   private route = inject(ActivatedRoute);
+  private toast = inject(ToastService);
   private router = inject(Router);
   private moviesService = inject(MoviesService);
   private carteleraService = inject(CarteleraService);
@@ -123,7 +125,7 @@ export class MovieDetailComponent implements OnInit {
 
       setTimeout(() => this.notificacionExito.set(''), 5000);
     } catch (e: any) {
-      alert(e.message || 'Error al guardar la reseña.');
+      this.toast.error(e.message || 'Error al guardar la reseña.');
     } finally {
       this.enviandoResena.set(false);
     }

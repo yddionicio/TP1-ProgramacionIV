@@ -377,26 +377,14 @@
 
   <!-- Modal de Confirmación de Eliminación -->
   @if (peliculaAEliminar(); as peli) {
-    <div class="modal-backdrop" (click)="peliculaAEliminar.set(null)">
-      <div class="modal-dialog dialogo-chico" (click)="$event.stopPropagation()">
-        <div class="alerta-icono rojo">
-          <span class="material-symbols-outlined">warning</span>
-        </div>
-        <h3 class="alerta-titulo">¿Eliminar película?</h3>
-        <p class="alerta-mensaje">
-          Estás por eliminar <strong>"{{ peli.nombre }}"</strong> del catálogo. Esta acción no se puede deshacer.
-          Si tiene funciones con entradas vendidas, la base de datos bloqueará la operación.
-        </p>
-        <div class="alerta-botones">
-          <button type="button" class="btn-cancelar" (click)="peliculaAEliminar.set(null)">
-            Cancelar
-          </button>
-          <button type="button" class="btn-peligro" (click)="ejecutarEliminar()">
-            <span class="material-symbols-outlined">delete</span>
-            <span>Eliminar Definitivamente</span>
-          </button>
-        </div>
-      </div>
-    </div>
+    <app-dialogo-confirmacion
+      titulo="¿Eliminar película?"
+      textoConfirmar="Eliminar definitivamente"
+      (cancelar)="peliculaAEliminar.set(null)"
+      (confirmar)="ejecutarEliminar()"
+    >
+      Estás por eliminar <strong>"{{ peli.nombre }}"</strong> del catálogo. Esta acción no se puede deshacer.
+      Si tiene funciones con entradas vendidas, la base de datos bloqueará la operación.
+    </app-dialogo-confirmacion>
   }
 </div>

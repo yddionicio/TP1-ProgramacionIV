@@ -16,27 +16,16 @@ export interface ItemCarrito {
 const STORAGE_KEY_FUNCION = 'cineapp_compra_funcion_id';
 const STORAGE_KEY_BUTACAS = 'cineapp_compra_butacas';
 const STORAGE_KEY_RECOMPENSA = 'cineapp_recompensa_elegida';
-const STORAGE_KEY_COMPROBANTE_INVITADO = 'cineapp_comprobante_invitado';
+const STORAGE_KEY_PRODUCTOS_INVITADO = 'cineapp_productos_invitado';
 
 /**
- * Comprobante de una compra hecha sin sesión. El invitado no puede leer `compras`, así que la
- * confirmación se arma con el id que devuelve confirmar_compra y los datos que el front ya tenía.
- * Tiene la misma forma que la compra leída de la base para reutilizar la plantilla.
- * confirmar_compra no devuelve qr_token ni codigo_manual: quedan en null.
+ * Productos del candy de una compra hecha sin sesión. El comprobante del invitado sale de
+ * obtener_comprobante_invitado (sin productos) y compra_productos no se puede leer sin sesión,
+ * así que el checkout guarda acá lo que compró para mostrarlo y ponerlo en el PDF.
  */
-export interface ComprobanteInvitado {
-  id: string;
-  esLocal: true;
-  total: number;
-  descuento: number;
-  cupon_aplicado: string | null;
-  credito_usado: 0;
-  puntos_canjeados: 0;
-  qr_token: null;
-  codigo_manual: null;
-  funciones: { fecha_hora: string; peliculas: { nombre: string }; salas: { nombre: string } };
-  entradas: { butaca_id: string; butacas: { fila: string; numero: number; tipo: string } }[];
-  compra_productos: { id: string; cantidad: number; productos: { nombre: string } }[];
+export interface ProductosInvitado {
+  compraId: string;
+  items: { nombre: string; cantidad: number }[];
 }
 
 @Injectable({ providedIn: 'root' })
@@ -102,20 +91,21 @@ export class EstadoCompraService {
     }
   }
 
-  guardarComprobanteInvitado(c: ComprobanteInvitado) {
+  guardarProductosInvitado(p: ProductosInvitado) {
     if (!isPlatformBrowser(this.platformId)) return;
     try {
-      sessionStorage.setItem(STORAGE_KEY_COMPROBANTE_INVITADO, JSON.stringify(c));
+      sessionStorage.setItem(STORAGE_KEY_PRODUCTOS_INVITADO, JSON.stringify(p));
     } catch (e) {
-      console.warn('Error al guardar el comprobante del invitado:', e);
+      console.warn('Error al guardar los productos del invitado:', e);
     }
   }
 
-  leerComprobanteInvitado(compraId: string): ComprobanteInvitado | null {
+  /** null si no hay datos de esa compra en esta pestaña (p. ej. el link se abrió en otro lado). */
+  leerProductosInvitado(compraId: string): ProductosInvitado['items'] | null {
     if (!isPlatformBrowser(this.platformId)) return null;
     try {
-      const c = JSON.parse(sessionStorage.getItem(STORAGE_KEY_COMPROBANTE_INVITADO) || 'null');
-      return c && c.id === compraId ? (c as ComprobanteInvitado) : null;
+      const p = JSON.parse(sessionStorage.getItem(STORAGE_KEY_PRODUCTOS_INVITADO) || 'null');
+      return p && p.compraId === compraId ? p.items : null;
     } catch {
       return null;
     }

@@ -11,15 +11,18 @@ import {
 import { FechaLocalPipe } from '../../../core/pipes/fecha-local.pipe';
 import { PrecioArsPipe } from '../../../core/pipes/precio-ars.pipe';
 
+import { ToastService } from '../../../core/services/toast.service';
+import { DialogoConfirmacionComponent } from '../../../core/componentes/dialogo-confirmacion/dialogo-confirmacion.component';
 @Component({
   selector: 'app-funciones',
   standalone: true,
-  imports: [CommonModule, FormsModule, FechaLocalPipe, PrecioArsPipe],
+  imports: [DialogoConfirmacionComponent, CommonModule, FormsModule, FechaLocalPipe, PrecioArsPipe],
   templateUrl: './funciones.component.html',
   styleUrl: './funciones.component.scss',
 })
 export class FuncionesComponent implements OnInit {
   private adminService = inject(AdminService);
+  private toast = inject(ToastService);
 
   cargando = signal(true);
   ejecutandoRpc = signal(false);
@@ -191,7 +194,7 @@ export class FuncionesComponent implements OnInit {
       this.funciones.set(funcsActualizadas);
     } catch (err) {
       console.error('Error al programar funciones RPC:', err);
-      alert('Error al ejecutar la función RPC programar_funciones.');
+      this.toast.error('Error al ejecutar la función RPC programar_funciones.');
     } finally {
       this.ejecutandoRpc.set(false);
     }
@@ -211,7 +214,7 @@ export class FuncionesComponent implements OnInit {
       this.funciones.set(this.funciones().filter((item) => item.id !== f.id));
     } catch (err) {
       console.error('Error al eliminar función:', err);
-      alert('No se pudo eliminar la función. Puede que tenga entradas reservadas.');
+      this.toast.error('No se pudo eliminar la función. Puede que tenga entradas reservadas.');
     }
   }
 }
