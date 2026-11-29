@@ -1,12 +1,18 @@
 import { Injectable, inject } from '@angular/core';
 import { SupabaseService } from './supabase.service';
 import { PerfilUsuario } from '../models/perfil-usuario.model';
+import { esObjetoInexistente } from './recompensas.service';
+
+/** Vista de la base con los productos y combos vendidos (SQL propuesto en el reporte 5D). */
+export const VISTA_CANDY_VENDIDO = 'reporte_candy_vendido';
 
 export interface MetricasDashboard {
   facturacionHoy: number;
   entradasHoy: number;
   peliculaMasVistaMes: { nombre: string; entradas: number } | null;
   productoMasVendido: { nombre: string; unidades: number } | null;
+  /** false si la vista reporte_candy_vendido todavía no existe en la base. */
+  candyDisponible: boolean;
 }
 
 export interface Genero {
@@ -122,15 +128,26 @@ export interface FacturacionDiariaItem {
 export interface PeliculaVistaItem {
   pelicula_id: string;
   nombre: string;
-  semana?: number;
-  mes?: number;
+  /** Lunes de la semana de la función (YYYY-MM-DD). */
+  semana: string;
+  /** Primer día del mes de la función (YYYY-MM-01). */
+  mes: string;
   entradas: number;
 }
 
-export interface ProductoVendidoItem {
-  producto_id: string;
+/** Fila de reporte_candy_vendido: productos y combos de compras confirmadas. */
+export interface CandyVendidoItem {
+  tipo: 'producto' | 'combo';
+  item_id: string;
   nombre: string;
   unidades: number;
+  facturacion: number;
+}
+
+export interface ResultadoReporte<T> {
+  existe: boolean;
+  datos: T[];
+  detalle?: string;
 }
 
 export interface LogActividadItem {
@@ -175,6 +192,7 @@ export class AdminService {
       entradasHoy: 0,
       peliculaMasVistaMes: null,
       productoMasVendido: null,
+      candyDisponible: true,
     };
 
     try {
@@ -204,19 +222,11 @@ export class AdminService {
       const top = [...porPelicula.values()].sort((a, b) => b.entradas - a.entradas)[0];
       if (top) metricas.peliculaMasVistaMes = top;
 
-      const { data: prodTop } = await this.supabase.client
-        .from('reporte_productos_vendidos')
-        .select('nombre, unidades')
-        .order('unidades', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (prodTop) {
-        metricas.productoMasVendido = {
-          nombre: prodTop.nombre,
-          unidades: Number(prodTop.unidades) || 0,
-        };
-      }
+      // Top candy: productos y combos (vista reporte_candy_vendido; si no existe se avisa en el dashboard)
+      const candy = await this.obtenerReporteCandy();
+      metricas.candyDisponible = candy.existe;
+      const topCandy = candy.datos[0];
+      if (topCandy) metricas.productoMasVendido = { nombre: topCandy.nombre, unidades: Number(topCandy.unidades) || 0 };
     } catch (e) {
       console.error('Error al obtener métricas del dashboard:', e);
     }
@@ -636,19 +646,27 @@ export class AdminService {
     return (data || []) as PeliculaVistaItem[];
   }
 
-  async obtenerReporteProductos(): Promise<ProductoVendidoItem[]> {
+  /**
+   * Productos y combos vendidos en compras confirmadas, de más a menos vendido. Si la vista
+   * reporte_candy_vendido todavía no existe en la base, devuelve existe=false (no se emula en el navegador).
+   */
+  async obtenerReporteCandy(): Promise<ResultadoReporte<CandyVendidoItem>> {
     const { data, error } = await this.supabase.client
-      .from('reporte_productos_vendidos')
-      .select('*')
+      .from(VISTA_CANDY_VENDIDO)
+      .select('tipo, item_id, nombre, unidades, facturacion')
       .order('unidades', { ascending: false });
-
-    if (error) throw error;
-    return (data || []) as ProductoVendidoItem[];
+    if (error) {
+      if (esObjetoInexistente(error)) return { existe: false, datos: [], detalle: `${error.code}: ${error.message}` };
+      throw error;
+    }
+    return { existe: true, datos: (data ?? []) as CandyVendidoItem[] };
   }
 
   async obtenerLogActividad(filtros?: {
     entidad?: string;
     accion?: string;
+    /** ISO: solo eventos desde esa fecha y hora. */
+    desde?: string;
     limite?: number;
     offset?: number;
   }): Promise<{ datos: LogActividadItem[]; total: number }> {
@@ -663,6 +681,9 @@ export class AdminService {
     if (filtros?.accion) {
       query = query.eq('accion', filtros.accion);
     }
+    if (filtros?.desde) {
+      query = query.gte('creado_en', filtros.desde);
+    }
 
     const limite = filtros?.limite || 20;
     const offset = filtros?.offset || 0;
@@ -675,5 +696,18 @@ export class AdminService {
       datos: (data || []) as unknown as LogActividadItem[],
       total: count || 0,
     };
+  }
+
+  /** Acciones y entidades que aparecen en el log (para armar los filtros con valores reales). */
+  async listarValoresLog(): Promise<{ acciones: string[]; entidades: string[] }> {
+    const { data, error } = await this.supabase.client
+      .from('log_actividad')
+      .select('accion, entidad')
+      .order('creado_en', { ascending: false })
+      .limit(2000);
+    if (error) throw error;
+    const acciones = [...new Set((data ?? []).map((r: any) => r.accion as string))].sort();
+    const entidades = [...new Set((data ?? []).map((r: any) => r.entidad as string))].sort();
+    return { acciones, entidades };
   }
 }

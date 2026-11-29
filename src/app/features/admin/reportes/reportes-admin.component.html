@@ -3,67 +3,56 @@
   <header class="seccion-header">
     <div class="header-titulos">
       <div class="badge-seccion">
-        <span class="material-symbols-outlined">analytics</span>
+        <span class="material-symbols-outlined" aria-hidden="true">analytics</span>
         <span>Inteligencia de Negocio</span>
       </div>
       <h1 class="titulo-principal">Reportes y Estadísticas</h1>
       <p class="subtitulo">
-        Auditoría de ingresos, rendimiento de taquilla por película y balance gastronómico del candy bar.
+        Facturación por día, películas más vistas por semana y por mes, y lo más vendido del candy bar.
       </p>
     </div>
 
-    <!-- Botones de Exportación -->
     <div class="header-acciones">
-      <button
-        type="button"
-        class="btn-exportar excel"
-        (click)="exportarExcel()"
-        [disabled]="exportando() || cargando()"
-        title="Descargar libro de cálculo Excel"
-      >
-        <span class="material-symbols-outlined">table_view</span>
+      <button type="button" class="btn-exportar excel" (click)="exportarExcel()" [disabled]="exportando() || cargando() || !!error()">
+        <span class="material-symbols-outlined" aria-hidden="true">table_view</span>
         <span>Exportar Excel (.xlsx)</span>
       </button>
-
-      <button
-        type="button"
-        class="btn-exportar pdf"
-        (click)="exportarPdf()"
-        [disabled]="exportando() || cargando()"
-        title="Generar resumen ejecutivo en PDF"
-      >
-        <span class="material-symbols-outlined">picture_as_pdf</span>
+      <button type="button" class="btn-exportar pdf" (click)="exportarPdf()" [disabled]="exportando() || cargando() || !!error()">
+        <span class="material-symbols-outlined" aria-hidden="true">picture_as_pdf</span>
         <span>Descargar PDF</span>
       </button>
     </div>
   </header>
 
   @if (cargando()) {
-    <div class="cargando-box">
-      <span class="material-symbols-outlined girando">sync</span>
+    <div class="cargando-box" role="status">
+      <span class="material-symbols-outlined girando" aria-hidden="true">sync</span>
       <span>Calculando reportes y métricas...</span>
+    </div>
+  } @else if (error()) {
+    <div class="estado-error" role="alert">
+      <span class="material-symbols-outlined" aria-hidden="true">error</span>
+      <p>{{ error() }}</p>
+      <button type="button" class="btn-reintentar" (click)="cargarDatos()">Reintentar</button>
     </div>
   } @else {
     <!-- KPIs Generales -->
-    <section class="kpis-reporte-grid">
+    <section class="kpis-reporte-grid" aria-label="Resumen del período registrado">
       <div class="kpi-rep-card cyan">
         <span class="kpi-rep-label">Recaudación Total</span>
         <div class="kpi-rep-valor cyan">{{ totalFacturacion() | precioArs }}</div>
         <span class="kpi-rep-sub">En el período registrado</span>
       </div>
-
       <div class="kpi-rep-card ambar">
         <span class="kpi-rep-label">Entradas Emitidas</span>
         <div class="kpi-rep-valor ambar">{{ totalEntradas() }}</div>
         <span class="kpi-rep-sub">Butacas ocupadas</span>
       </div>
-
       <div class="kpi-rep-card verde">
         <span class="kpi-rep-label">Órdenes / Compras</span>
         <div class="kpi-rep-valor verde">{{ totalCompras() }}</div>
-        <span class="kpi-rep-sub">Transacciones procesadas</span>
+        <span class="kpi-rep-sub">Compras confirmadas</span>
       </div>
-
       <div class="kpi-rep-card rosa">
         <span class="kpi-rep-label">Ticket Promedio</span>
         <div class="kpi-rep-valor rosa">{{ ticketPromedio() | precioArs }}</div>
@@ -71,102 +60,138 @@
       </div>
     </section>
 
-    <!-- Gráficos Interactivos (Chart.js) -->
-    <section class="graficos-grid">
-      <!-- Gráfico 1: Facturación Diaria -->
-      <div class="grafico-card">
-        <div class="grafico-header">
-          <div class="grafico-titulo-box">
-            <span class="material-symbols-outlined icono-g cyan">trending_up</span>
-            <h3 class="grafico-titulo">Evolución de Facturación Diaria</h3>
-          </div>
-          <span class="grafico-sub">Últimos días de operación</span>
+    <!-- Películas más vistas por semana o por mes -->
+    <section class="grafico-card periodo-card" aria-labelledby="titulo-peliculas">
+      <div class="grafico-header periodo-header">
+        <div class="grafico-titulo-box">
+          <span class="material-symbols-outlined icono-g rosa" aria-hidden="true">leaderboard</span>
+          <h2 id="titulo-peliculas" class="grafico-titulo">Películas más vistas</h2>
         </div>
-        <div class="canvas-wrapper">
-          <canvas #chartFacturacion></canvas>
+        <div class="periodo-controles">
+          <div class="selector-tipo" role="group" aria-label="Agrupar por">
+            <button type="button" class="chip-periodo" [class.activo]="tipoPeriodo() === 'semana'" [attr.aria-pressed]="tipoPeriodo() === 'semana'" (click)="cambiarTipoPeriodo('semana')">Semana</button>
+            <button type="button" class="chip-periodo" [class.activo]="tipoPeriodo() === 'mes'" [attr.aria-pressed]="tipoPeriodo() === 'mes'" (click)="cambiarTipoPeriodo('mes')">Mes</button>
+          </div>
+          @if (periodos().length > 0) {
+            <label class="sr-only" for="periodo-elegido">{{ tipoPeriodo() === 'semana' ? 'Semana' : 'Mes' }}</label>
+            <select id="periodo-elegido" class="select-periodo" [ngModel]="periodoActivo()" (ngModelChange)="periodoElegido.set($event)">
+              @for (p of periodos(); track p) {
+                <option [value]="p">{{ etiquetaDe(p) }}</option>
+              }
+            </select>
+          }
         </div>
       </div>
 
-      <!-- Gráfico 2: Top Películas -->
-      <div class="grafico-card">
-        <div class="grafico-header">
-          <div class="grafico-titulo-box">
-            <span class="material-symbols-outlined icono-g rosa">leaderboard</span>
-            <h3 class="grafico-titulo">Top Películas Más Vistas</h3>
+      @if (peliculasPeriodo().length === 0) {
+        <div class="estado-vacio-mini">Todavía no hay entradas vendidas para mostrar.</div>
+      } @else {
+        <p class="periodo-resumen">
+          <strong>{{ etiquetaPeriodo() }}</strong>: {{ totalEntradasPeriodo() }} entradas en {{ peliculasPeriodo().length }}
+          {{ peliculasPeriodo().length === 1 ? 'película' : 'películas' }}.
+        </p>
+        <div class="periodo-grid">
+          <div class="canvas-wrapper">
+            <canvas #chartPeliculas aria-label="Gráfico de películas más vistas del período" role="img"></canvas>
           </div>
-          <span class="grafico-sub">Entradas por título</span>
+          <div class="tabla-scroll">
+            <table class="tabla-datos">
+              <thead>
+                <tr><th>#</th><th>Película</th><th class="th-numero">Entradas</th></tr>
+              </thead>
+              <tbody>
+                @for (p of peliculasPeriodo(); track p.pelicula_id; let i = $index) {
+                  <tr>
+                    <td>{{ i + 1 }}</td>
+                    <td>{{ p.nombre }}</td>
+                    <td class="td-numero font-bold">{{ p.entradas }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
         </div>
-        <div class="canvas-wrapper">
-          <canvas #chartPeliculas></canvas>
-        </div>
-      </div>
+      }
     </section>
 
-    <!-- Tablas de Detalle -->
-    <section class="tablas-reporte-grid">
-      <!-- Tabla Facturación -->
-      <div class="tabla-panel">
-        <div class="panel-header">
-          <h3 class="panel-titulo">Facturación por Día</h3>
-          <span class="badge-contador">{{ facturacion().length }} días</span>
+    <!-- Facturación diaria y candy -->
+    <section class="graficos-grid">
+      <div class="grafico-card">
+        <div class="grafico-header">
+          <div class="grafico-titulo-box">
+            <span class="material-symbols-outlined icono-g cyan" aria-hidden="true">trending_up</span>
+            <h2 class="grafico-titulo">Facturación por día</h2>
+          </div>
+          <span class="badge-contador">{{ facturacion().length }} {{ facturacion().length === 1 ? 'día' : 'días' }}</span>
         </div>
-
-        <div class="tabla-scroll">
-          <table class="tabla-datos">
-            <thead>
-              <tr>
-                <th>Fecha</th>
-                <th>Compras</th>
-                <th>Entradas</th>
-                <th class="th-numero">Total ($)</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (f of facturacion(); track f.dia) {
-                <tr>
-                  <td><code class="fecha-code">{{ f.dia }}</code></td>
-                  <td>{{ f.compras }}</td>
-                  <td>{{ f.entradas_vendidas }}</td>
-                  <td class="td-numero font-bold cyan">{{ f.facturacion | precioArs }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
+        @if (facturacion().length === 0) {
+          <div class="estado-vacio-mini">Todavía no hay compras confirmadas.</div>
+        } @else {
+          <div class="canvas-wrapper">
+            <canvas #chartFacturacion aria-label="Gráfico de facturación por día" role="img"></canvas>
+          </div>
+          <div class="tabla-scroll">
+            <table class="tabla-datos">
+              <thead>
+                <tr><th>Fecha</th><th>Compras</th><th>Entradas</th><th class="th-numero">Total</th></tr>
+              </thead>
+              <tbody>
+                @for (f of facturacion(); track f.dia) {
+                  <tr>
+                    <td><code class="fecha-code">{{ f.dia }}</code></td>
+                    <td>{{ f.compras }}</td>
+                    <td>{{ f.entradas_vendidas }}</td>
+                    <td class="td-numero font-bold cyan">{{ f.facturacion | precioArs }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
       </div>
 
-      <!-- Tabla Productos Candy -->
-      <div class="tabla-panel">
-        <div class="panel-header">
-          <h3 class="panel-titulo">Ranking Candy Bar</h3>
-          <span class="badge-contador">{{ productos().length }} ítems</span>
+      <div class="grafico-card">
+        <div class="grafico-header">
+          <div class="grafico-titulo-box">
+            <span class="material-symbols-outlined icono-g ambar" aria-hidden="true">fastfood</span>
+            <h2 class="grafico-titulo">Lo más vendido del candy</h2>
+          </div>
+          @if (candyDisponible()) {
+            <span class="badge-contador">{{ candy().length }} ítems</span>
+          }
         </div>
-
-        <div class="tabla-scroll">
-          <table class="tabla-datos">
-            <thead>
-              <tr>
-                <th>Producto</th>
-                <th class="th-numero">Unidades Vendidas</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (prod of productos(); track prod.producto_id) {
-                <tr>
-                  <td>
-                    <div class="celda-prod">
-                      <span class="material-symbols-outlined icono-snack">fastfood</span>
-                      <span>{{ prod.nombre }}</span>
-                    </div>
-                  </td>
-                  <td class="td-numero">
-                    <span class="unidades-badge">{{ prod.unidades }} un.</span>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
+        @if (!candyDisponible()) {
+          <div class="estado-pendiente" role="note">
+            <strong>Pendiente de base.</strong> Falta la vista <code>reporte_candy_vendido</code> (productos y combos
+            vendidos). El SQL está en el reporte de la fase 5D.
+            @if (candyDetalle()) {
+              <span class="detalle-tecnico">{{ candyDetalle() }}</span>
+            }
+          </div>
+        } @else if (candy().length === 0) {
+          <div class="estado-vacio-mini">Todavía no se vendieron productos ni combos.</div>
+        } @else {
+          <div class="canvas-wrapper">
+            <canvas #chartCandy aria-label="Gráfico de productos y combos más vendidos" role="img"></canvas>
+          </div>
+          <div class="tabla-scroll">
+            <table class="tabla-datos">
+              <thead>
+                <tr><th>Ítem</th><th>Tipo</th><th class="th-numero">Unidades</th><th class="th-numero">Facturación</th></tr>
+              </thead>
+              <tbody>
+                @for (c of candy(); track c.tipo + c.item_id) {
+                  <tr>
+                    <td>{{ c.nombre }}</td>
+                    <td><span class="tipo-badge" [class.combo]="c.tipo === 'combo'">{{ c.tipo === 'combo' ? 'Combo' : 'Producto' }}</span></td>
+                    <td class="td-numero font-bold">{{ c.unidades }}</td>
+                    <td class="td-numero">{{ c.facturacion | precioArs }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
       </div>
     </section>
   }

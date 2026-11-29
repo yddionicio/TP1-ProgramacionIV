@@ -111,15 +111,22 @@
         <div class="skeleton skeleton-valor"></div>
         <div class="skeleton skeleton-sub"></div>
       } @else {
-        <div class="kpi-texto-destacado" [title]="metricas()?.productoMasVendido?.nombre ?? 'Sin datos'">
-          {{ metricas()?.productoMasVendido?.nombre ?? 'Sin ventas aún' }}
-        </div>
-        <div class="kpi-detalle">
-          <span class="kpi-badge-entradas verde">
-            {{ metricas()?.productoMasVendido?.unidades ?? 0 }} unidades
-          </span>
-          <span class="texto-tenue">vendidas</span>
-        </div>
+        @if (metricas()?.candyDisponible === false) {
+          <div class="kpi-texto-destacado">Pendiente de base</div>
+          <div class="kpi-detalle">
+            <span class="texto-tenue">Falta la vista reporte_candy_vendido (productos y combos).</span>
+          </div>
+        } @else {
+          <div class="kpi-texto-destacado" [title]="metricas()?.productoMasVendido?.nombre ?? 'Sin datos'">
+            {{ metricas()?.productoMasVendido?.nombre ?? 'Sin ventas aún' }}
+          </div>
+          <div class="kpi-detalle">
+            <span class="kpi-badge-entradas verde">
+              {{ metricas()?.productoMasVendido?.unidades ?? 0 }} unidades
+            </span>
+            <span class="texto-tenue">vendidas (productos y combos)</span>
+          </div>
+        }
       }
     </div>
   </section>

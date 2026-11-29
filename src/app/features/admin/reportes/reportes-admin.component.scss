@@ -352,3 +352,207 @@
   padding: 80px;
   color: var(--color-texto-secundario, #94a3b8);
 }
+
+// ===== 5D: período semana/mes, candy y estados =====
+.reportes-page {
+  min-width: 0;
+}
+
+.grafico-card {
+  min-width: 0;
+
+  .grafico-header {
+    flex-wrap: wrap;
+    gap: var(--espacio-2);
+
+    .grafico-titulo-box .icono-g.ambar {
+      color: var(--color-terciario);
+    }
+  }
+
+  .badge-contador {
+    font-size: 0.75rem;
+    background: var(--color-superficie-alt);
+    padding: 3px 8px;
+    border-radius: var(--radio-pill);
+    color: var(--color-texto-atenuado);
+  }
+
+  .tabla-scroll {
+    overflow-x: auto;
+  }
+}
+
+.periodo-card {
+  margin-bottom: var(--espacio-5, 20px);
+}
+
+.periodo-controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-2);
+}
+
+.selector-tipo {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--color-superficie-alt);
+  border-radius: var(--radio-pill);
+}
+
+.chip-periodo {
+  min-height: 36px;
+  padding: 0 var(--espacio-3);
+  border: none;
+  border-radius: var(--radio-pill);
+  background: transparent;
+  color: var(--color-texto-atenuado);
+  font-family: var(--fuente-texto);
+  font-weight: 700;
+  cursor: pointer;
+
+  &.activo {
+    background: var(--color-primario);
+    color: var(--color-primario-contraste);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primario);
+    outline-offset: 2px;
+  }
+}
+
+.select-periodo {
+  min-height: 38px;
+  max-width: 100%;
+  padding: 0 var(--espacio-3);
+  background: var(--color-superficie-alt);
+  color: var(--color-texto);
+  border: 1px solid var(--color-borde-fuerte);
+  border-radius: var(--radio-md);
+  font-family: var(--fuente-texto);
+}
+
+.periodo-resumen {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-texto-atenuado);
+
+  strong {
+    color: var(--color-texto);
+  }
+}
+
+.periodo-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: var(--espacio-4);
+  align-items: start;
+
+  @media (max-width: 900px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.tipo-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--radio-pill);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--color-primario);
+  background: var(--color-primario-suave);
+
+  &.combo {
+    color: var(--color-terciario);
+    background: var(--color-terciario-suave);
+  }
+}
+
+.estado-vacio-mini {
+  padding: var(--espacio-4);
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--color-texto-atenuado);
+  border: 1px dashed var(--color-borde-fuerte);
+  border-radius: var(--radio-md);
+}
+
+.estado-pendiente {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-1);
+  padding: var(--espacio-3);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--color-aviso);
+  background: var(--color-terciario-suave);
+  border: 1px solid rgba(255, 184, 0, 0.35);
+  border-radius: var(--radio-md);
+
+  code {
+    color: var(--color-texto);
+  }
+
+  .detalle-tecnico {
+    font-family: monospace;
+    font-size: 0.75rem;
+    color: var(--color-texto-atenuado);
+    overflow-wrap: anywhere;
+  }
+}
+
+.estado-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espacio-2);
+  padding: var(--espacio-5);
+  text-align: center;
+  color: var(--color-peligro);
+  border: 1px solid var(--color-secundario-brillo);
+  border-radius: var(--radio-lg);
+
+  p {
+    margin: 0;
+  }
+}
+
+.btn-reintentar {
+  min-height: 40px;
+  padding: 0 var(--espacio-4);
+  border-radius: var(--radio-md);
+  border: 1px solid var(--color-borde-fuerte);
+  background: var(--color-superficie-alt);
+  color: var(--color-texto);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .grafico-card .canvas-wrapper {
+    height: 240px;
+  }
+}
+
+@media (max-width: 480px) {
+  .tabla-datos {
+    font-size: 0.8rem;
+
+    thead tr th,
+    tbody tr td {
+      padding: 8px 6px;
+    }
+  }
+}

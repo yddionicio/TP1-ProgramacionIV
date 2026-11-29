@@ -24,36 +24,59 @@
   <div class="filtros-bar">
     <div class="filtros-grupo">
       <div class="filtro-item">
-        <label class="filtro-label">Entidad:</label>
+        <label class="filtro-label" for="filtro-accion">Acción:</label>
         <select
-          [ngModel]="filtroEntidad()"
-          (ngModelChange)="filtroEntidad.set($event); aplicarFiltro()"
-          class="filtro-select"
-        >
-          <option value="">Todas las entidades</option>
-          @for (e of entidadesDisponibles; track e) {
-            <option [value]="e">{{ e | uppercase }}</option>
-          }
-        </select>
-      </div>
-
-      <div class="filtro-item">
-        <label class="filtro-label">Acción:</label>
-        <select
+          id="filtro-accion"
           [ngModel]="filtroAccion()"
           (ngModelChange)="filtroAccion.set($event); aplicarFiltro()"
           class="filtro-select"
         >
           <option value="">Todas las acciones</option>
-          @for (a of accionesDisponibles; track a) {
-            <option [value]="a">{{ a }}</option>
+          @for (a of accionesDisponibles(); track a) {
+            <option [value]="a">{{ etiquetaAccion(a) }}</option>
           }
         </select>
       </div>
+
+      <div class="filtro-item">
+        <label class="filtro-label" for="filtro-entidad">Entidad:</label>
+        <select
+          id="filtro-entidad"
+          [ngModel]="filtroEntidad()"
+          (ngModelChange)="filtroEntidad.set($event); aplicarFiltro()"
+          class="filtro-select"
+        >
+          <option value="">Todas las entidades</option>
+          @for (e of entidadesDisponibles(); track e) {
+            <option [value]="e">{{ etiquetaEntidad(e) }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="filtro-item" role="group" aria-label="Fecha">
+        <span class="filtro-label">Fecha:</span>
+        <div class="chips-fecha">
+          @for (f of opcionesFecha; track f.id) {
+            <button
+              type="button"
+              class="chip-fecha"
+              [class.activo]="filtroFecha() === f.id"
+              [attr.aria-pressed]="filtroFecha() === f.id"
+              (click)="elegirFecha(f.id)"
+            >
+              {{ f.etiqueta }}
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (hayFiltros()) {
+        <button type="button" class="btn-limpiar-filtros" (click)="limpiarFiltros()">Limpiar filtros</button>
+      }
     </div>
 
-    <div class="contador-registros">
-      <span>{{ totalRegistros() }} eventos registrados</span>
+    <div class="contador-registros" aria-live="polite">
+      <span>{{ totalRegistros() }} {{ totalRegistros() === 1 ? 'evento' : 'eventos' }}</span>
     </div>
   </div>
 
@@ -62,6 +85,12 @@
     <div class="cargando-box">
       <span class="material-symbols-outlined girando">sync</span>
       <span>Cargando eventos de auditoría...</span>
+    </div>
+  } @else if (error()) {
+    <div class="estado-error" role="alert">
+      <span class="material-symbols-outlined" aria-hidden="true">error</span>
+      <p>{{ error() }}</p>
+      <button type="button" class="btn-limpiar-filtros" (click)="cargarLogs()">Reintentar</button>
     </div>
   } @else if (logs().length === 0) {
     <div class="estado-vacio">
@@ -93,7 +122,7 @@
                   <span class="material-symbols-outlined u-icono">person</span>
                   <div class="u-textos">
                     <strong class="u-nombre">
-                      {{ l.usuarios?.nombre ? (l.usuarios?.nombre + ' ' + l.usuarios?.apellido) : 'Sistema / Anónimo' }}
+                      {{ l.usuarios?.nombre ? (l.usuarios?.nombre + ' ' + l.usuarios?.apellido) : (l.usuario_id ? 'Usuario sin perfil' : 'Invitado o sistema') }}
                     </strong>
                     @if (l.usuarios?.email) {
                       <span class="u-email">{{ l.usuarios?.email }}</span>
@@ -102,12 +131,12 @@
                 </div>
               </td>
               <td>
-                <span class="badge-accion" [class]="l.accion.toLowerCase()">
-                  {{ l.accion }}
+                <span class="badge-accion" [class]="l.accion.toLowerCase()" [title]="l.accion">
+                  {{ etiquetaAccion(l.accion) }}
                 </span>
               </td>
               <td>
-                <span class="badge-entidad">{{ l.entidad }}</span>
+                <span class="badge-entidad">{{ etiquetaEntidad(l.entidad) }}</span>
               </td>
               <td>
                 <code class="id-entidad">{{ l.entidad_id ? l.entidad_id.substring(0, 8) + '...' : '—' }}</code>
@@ -169,7 +198,7 @@
             <div>
               <h2 class="modal-titulo">Detalle del Evento de Auditoría</h2>
               <span class="modal-sub">
-                ID: {{ logSeleccionado()?.id }} • Acción: {{ logSeleccionado()?.accion }}
+                ID: {{ logSeleccionado()?.id }} • Acción: {{ etiquetaAccion(logSeleccionado()?.accion ?? '') }}
               </span>
             </div>
           </div>
