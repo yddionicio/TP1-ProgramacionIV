@@ -1,12 +1,21 @@
-import { Component, OnInit, signal, inject } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
-import { DecimalPipe } from '@angular/common';
+import { Component, OnInit, OnDestroy, signal, computed, inject } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { AutenticacionService } from '../../../core/services/auth.service';
-import { CuponesService } from '../../../core/services/cupones.service';
+import { CuponesService, CuponData } from '../../../core/services/cupones.service';
 import { CandyService } from '../../../core/services/candy.service';
-import { SupabaseService } from '../../../core/services/supabase.service';
+import { FuncionesService } from '../../../core/services/funciones.service';
+import { ButacasService } from '../../../core/services/butacas.service';
+import { CompraService, ItemCompraRpc } from '../../../core/services/compra.service';
+import { RecompensasService, Recompensa } from '../../../core/services/recompensas.service';
+import { EstadoCompraService } from '../../../core/services/estado-compra.service';
+import { ToastService } from '../../../core/services/toast.service';
+import { Butaca } from '../../../core/models/butaca.model';
+import { Funcion } from '../../../core/models/funcion.model';
+import { PrecioArsPipe } from '../../../core/pipes/precio-ars.pipe';
 
-interface ItemCarrito {
+export interface ItemCarrito {
   tipo: 'producto' | 'combo';
   id: string;
   nombre: string;
@@ -17,118 +26,402 @@ interface ItemCarrito {
 @Component({
   selector: 'app-checkout',
   standalone: true,
-  imports: [DecimalPipe],
+  imports: [CommonModule, FormsModule, RouterLink, PrecioArsPipe],
   templateUrl: './checkout.component.html',
   styleUrl: './checkout.component.scss',
 })
-export class CheckoutComponent implements OnInit {
+export class CheckoutComponent implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
-  private auth = inject(AutenticacionService);
+  protected auth = inject(AutenticacionService);
+  private funcionesService = inject(FuncionesService);
+  private butacasService = inject(ButacasService);
   private cuponesService = inject(CuponesService);
   private candyService = inject(CandyService);
-  private supabase = inject(SupabaseService);
+  private compraService = inject(CompraService);
+  private recompensasService = inject(RecompensasService);
+  protected estadoCompra = inject(EstadoCompraService);
+  private toastService = inject(ToastService);
 
   funcionId = this.route.snapshot.paramMap.get('funcionId')!;
-  butacaIds = (this.route.snapshot.queryParamMap.get('butacas') ?? '').split(',').filter(Boolean);
 
+  cargando = signal(true);
+  procesando = signal(false);
+  errorMensaje = signal<string | null>(null);
+  errorEsDeButacas = signal(false);
+
+  funcion = signal<Funcion | null>(null);
+  butacasSeleccionadas = computed(() => this.estadoCompra.butacasSeleccionadas());
+  butacaIds = computed(() => this.estadoCompra.butacaIds());
+  recargoVipPct = signal(40);
+
+  // Candy Bar
   productos = signal<any[]>([]);
   combos = signal<any[]>([]);
   carrito = signal<ItemCarrito[]>([]);
-  descuento = signal(0);
-  cuponAplicado = signal('');
-  procesando = signal(false);
 
-  async ngOnInit() {
-    this.productos.set(await this.candyService.listarProductos());
-    this.combos.set(await this.candyService.listarCombos());
+  // Cupones
+  cupon = signal<CuponData | null>(null);
+  codigoCuponInput = '';
+  mensajeCuponError = signal<string | null>(null);
 
+  // Crédito de Cuenta
+  usarCredito = signal(false);
+
+  // Recompensas de Fidelización
+  recompensasDisponibles = signal<Recompensa[]>([]);
+  recompensaSeleccionada = signal<Recompensa | null>(null);
+
+  // Cálculos reactivos de precio
+  precioVigenteUnitario = computed(() => {
+    const f = this.funcion();
+    if (!f) return 3500;
+    return this.funcionesService.precioVigente(f as any);
+  });
+
+  esPreventa = computed(() => {
+    const f = this.funcion();
+    if (!f) return false;
+    return !!(f.precio_preventa && f.fin_preventa && new Date(f.fin_preventa) > new Date());
+  });
+
+  butacasVip = computed(() => {
+    return this.butacasSeleccionadas().filter((b) => b.tipo === 'vip');
+  });
+
+  butacasNormales = computed(() => {
+    return this.butacasSeleccionadas().filter((b) => b.tipo !== 'vip');
+  });
+
+  subtotalEntradas = computed(() => {
+    const unitario = this.precioVigenteUnitario();
+    const recargo = 1 + this.recargoVipPct() / 100;
+
+    const totalNormales = this.butacasNormales().length * unitario;
+    const precioVipUnitario = Math.round(unitario * recargo * 100) / 100;
+    const totalVip = this.butacasVip().length * precioVipUnitario;
+
+    return Math.round((totalNormales + totalVip) * 100) / 100;
+  });
+
+  subtotalCandy = computed(() => {
+    return this.carrito().reduce((acc, i) => acc + i.precio * i.cantidad, 0);
+  });
+
+  subtotalBruto = computed(() => {
+    return this.subtotalEntradas() + this.subtotalCandy();
+  });
+
+  // Descuento Recompensa
+  descuentoRecompensa = computed(() => {
+    const r = this.recompensaSeleccionada();
+    if (!r) return 0;
+
+    if (r.tipo === 'entrada') {
+      return this.precioVigenteUnitario();
+    } else if (r.tipo === 'producto') {
+      const item = this.carrito().find((c) => c.tipo === 'producto' && c.id === r.producto_id);
+      return item ? item.precio : 0;
+    }
+    return 0;
+  });
+
+  avisoProductoRecompensaFaltante = computed(() => {
+    const r = this.recompensaSeleccionada();
+    if (!r || r.tipo !== 'producto') return null;
+
+    const item = this.carrito().find((c) => c.tipo === 'producto' && c.id === r.producto_id);
+    if (!item) {
+      return `Para canjear "${r.nombre}" debés agregar este producto al carrito.`;
+    }
+    return null;
+  });
+
+  // Descuento Cupón
+  descuentoCupon = computed(() => {
+    const c = this.cupon();
+    if (!c) return 0;
+
+    const baseParaDescuento = Math.max(0, this.subtotalBruto() - this.descuentoRecompensa());
+    return Math.round(baseParaDescuento * (c.porcentaje / 100));
+  });
+
+  // Saldo post descuentos de cupón y recompensa
+  saldoAntesDeCredito = computed(() => {
+    const saldo = this.subtotalBruto() - this.descuentoRecompensa() - this.descuentoCupon();
+    return Math.max(0, saldo);
+  });
+
+  // Crédito efectivamente aplicado
+  creditoAplicado = computed(() => {
+    if (!this.usarCredito()) return 0;
     const usuario = this.auth.usuarioActual();
-    if (usuario) {
-      const d = await this.cuponesService.obtenerDescuentoPrimeraCompra(usuario.id);
-      if (d > 0) {
-        this.descuento.set(d);
-        this.cuponAplicado.set('BIENVENIDA20');
-      } else if (this.cuponesService.calcularEdad(usuario.fecha_nacimiento) >= 50) {
-        this.descuento.set(0.15);
-        this.cuponAplicado.set('MAYOR50');
-      }
+    const creditoDisponible = Number(usuario?.credito_cuenta || 0);
+    return Math.min(this.saldoAntesDeCredito(), creditoDisponible);
+  });
+
+  // Total Final Informativo
+  totalPagar = computed(() => {
+    return Math.max(0, this.saldoAntesDeCredito() - this.creditoAplicado());
+  });
+
+  totalDescuentos = computed(() => {
+    return this.descuentoRecompensa() + this.descuentoCupon() + this.creditoAplicado();
+  });
+
+  // Validación de Restricción de Edad
+  peliculaRestringida = computed(() => {
+    const edad = this.funcion()?.peliculas?.restriccion_edad;
+    return edad != null && edad > 0;
+  });
+
+  esAnonimo = computed(() => {
+    return !this.auth.usuarioActual();
+  });
+
+  async ngOnInit(): Promise<void> {
+    if (!this.funcionId) {
+      this.router.navigate(['/peliculas']);
+      return;
+    }
+
+    await this.cargarDatos();
+
+    if (this.estadoCompra.cantidadButacas() === 0) {
+      this.router.navigate(['/compra', this.funcionId, 'butacas']);
+      return;
     }
   }
 
-  agregarProducto(p: any) {
-    this.carrito.update(c => [
-      ...c,
-      { tipo: 'producto', id: p.id, nombre: p.nombre, precio: p.precio, cantidad: 1 },
-    ]);
-  }
+  ngOnDestroy(): void {}
 
-  agregarCombo(c: any) {
-    this.carrito.update(car => [
-      ...car,
-      { tipo: 'combo', id: c.id, nombre: c.nombre, precio: c.precio, cantidad: 1 },
-    ]);
-  }
-
-  quitarItem(index: number) {
-    this.carrito.update(c => c.filter((_, i) => i !== index));
-  }
-
-  subtotalEntradas() {
-    return this.butacaIds.length * 3500;
-  }
-
-  subtotalCandy() {
-    return this.carrito().reduce((acc, i) => acc + i.precio * i.cantidad, 0);
-  }
-
-  total() {
-    const bruto = this.subtotalEntradas() + this.subtotalCandy();
-    return bruto * (1 - this.descuento());
-  }
-
-  async confirmarCompra() {
-    this.procesando.set(true);
+  async cargarDatos(): Promise<void> {
+    this.cargando.set(true);
     try {
+      const [funcData, recargoPct, prods, cmbs, recomps] = await Promise.all([
+        this.funcionesService.obtenerPorId(this.funcionId),
+        this.compraService.obtenerRecargoVipPct(),
+        this.candyService.listarProductos(),
+        this.candyService.listarCombos(),
+        this.recompensasService.listarRecompensasActivas(),
+      ]);
+
+      this.funcion.set(funcData);
+      this.recargoVipPct.set(recargoPct);
+      this.productos.set(prods || []);
+      this.combos.set(cmbs || []);
+      this.recompensasDisponibles.set(recomps || []);
+
+      // Recompensa elegida desde "Puntos y crédito" del perfil: se preselecciona acá
+      const elegidaId = this.estadoCompra.recompensaElegidaId();
+      if (elegidaId) {
+        const elegida = (recomps || []).find((r) => r.id === elegidaId);
+        const puntos = this.auth.usuarioActual()?.puntos_fidelizacion || 0;
+        if (elegida && puntos >= elegida.puntos_costo) {
+          this.recompensaSeleccionada.set(elegida);
+        } else {
+          this.estadoCompra.limpiarRecompensaElegida();
+        }
+      }
+
+      if (funcData?.sala_id) {
+        const [todasButacas, ocupadasIds] = await Promise.all([
+          this.butacasService.listarPorSala(funcData.sala_id),
+          this.butacasService.listarButacasOcupadas(this.funcionId),
+        ]);
+        if (this.estadoCompra.cantidadButacas() === 0) {
+          const { descartadas } = await this.estadoCompra.rehidratar(this.funcionId, todasButacas, ocupadasIds);
+          if (descartadas.length > 0) {
+            const nombres = descartadas.map(b => `${b.fila}${b.numero}`).join(', ');
+            this.toastService.aviso(`Las butacas ${nombres} ya fueron compradas y se quitaron de tu selección.`);
+          }
+        } else {
+          // Revalidar que las que ya tenía elegidas sigan libres
+          const ocupadasSet = new Set(ocupadasIds);
+          const descarte: any[] = [];
+          for (const b of this.estadoCompra.butacasSeleccionadas()) {
+            if (ocupadasSet.has(b.id)) {
+              descarte.push(b);
+              this.estadoCompra.quitarButaca(b.id);
+            }
+          }
+          if (descarte.length > 0) {
+            const nombres = descarte.map(b => `${b.fila}${b.numero}`).join(', ');
+            this.toastService.error(`Las butacas ${nombres} fueron compradas por otra persona.`);
+          }
+        }
+      }
+
       const usuario = this.auth.usuarioActual();
+      if (usuario) {
+        const cuponAuto = await this.cuponesService.obtenerCuponAutomatico(
+          usuario.id,
+          usuario.fecha_nacimiento
+        );
+        if (cuponAuto) {
+          this.cupon.set(cuponAuto);
+        }
+      }
+    } catch (err) {
+      console.error('Error al inicializar checkout:', err);
+    } finally {
+      this.cargando.set(false);
+    }
+  }
 
-      const { data: compra, error } = await this.supabase.client
-        .from('compras')
-        .insert({
-          usuario_id: usuario?.id ?? null,
-          funcion_id: this.funcionId,
-          total: this.total(),
-          descuento: this.descuento(),
-          cupon_aplicado: this.cuponAplicado() || null,
-        })
-        .select()
-        .single();
-      if (error) throw error;
+  agregarProducto(p: any): void {
+    this.carrito.update((c) => {
+      const existente = c.find((i) => i.tipo === 'producto' && i.id === p.id);
+      if (existente) {
+        return c.map((i) =>
+          i.tipo === 'producto' && i.id === p.id ? { ...i, cantidad: i.cantidad + 1 } : i
+        );
+      }
+      return [
+        ...c,
+        { tipo: 'producto', id: p.id, nombre: p.nombre, precio: Number(p.precio), cantidad: 1 },
+      ];
+    });
+  }
 
-      for (const butacaId of this.butacaIds) {
-        await this.supabase.client.from('entradas').insert({ compra_id: compra.id, butaca_id: butacaId });
-        await this.supabase.client
-          .from('reservas_temporales')
-          .delete()
-          .eq('funcion_id', this.funcionId)
-          .eq('butaca_id', butacaId);
+  agregarCombo(cmb: any): void {
+    this.carrito.update((c) => {
+      const existente = c.find((i) => i.tipo === 'combo' && i.id === cmb.id);
+      if (existente) {
+        return c.map((i) =>
+          i.tipo === 'combo' && i.id === cmb.id ? { ...i, cantidad: i.cantidad + 1 } : i
+        );
+      }
+      return [
+        ...c,
+        { tipo: 'combo', id: cmb.id, nombre: cmb.nombre, precio: Number(cmb.precio), cantidad: 1 },
+      ];
+    });
+  }
+
+  modificarCantidad(index: number, delta: number): void {
+    this.carrito.update((c) => {
+      const item = c[index];
+      const nuevaCantidad = item.cantidad + delta;
+      if (nuevaCantidad <= 0) {
+        return c.filter((_, i) => i !== index);
+      }
+      return c.map((it, i) => (i === index ? { ...it, cantidad: nuevaCantidad } : it));
+    });
+  }
+
+  quitarItem(index: number): void {
+    this.carrito.update((c) => c.filter((_, i) => i !== index));
+  }
+
+  async aplicarCuponManual(): Promise<void> {
+    this.mensajeCuponError.set(null);
+    const codigo = this.codigoCuponInput.trim();
+    if (!codigo) return;
+
+    const cuponEncontrado = await this.cuponesService.buscarCuponPorCodigo(codigo);
+    if (!cuponEncontrado) {
+      this.mensajeCuponError.set('El cupón ingresado no existe o no se encuentra activo.');
+      return;
+    }
+
+    this.cupon.set(cuponEncontrado);
+    this.codigoCuponInput = '';
+  }
+
+  removerCupon(): void {
+    this.cupon.set(null);
+    this.mensajeCuponError.set(null);
+  }
+
+  seleccionarRecompensa(r: Recompensa | null): void {
+    this.recompensaSeleccionada.set(r);
+  }
+
+  async confirmarCompra(): Promise<void> {
+    this.errorMensaje.set(null);
+    this.errorEsDeButacas.set(false);
+
+    if (this.esAnonimo() && this.peliculaRestringida()) {
+      this.errorMensaje.set(
+        'Esta película cuenta con restricción de edad. Debés iniciar sesión para confirmar tu compra.'
+      );
+      return;
+    }
+
+    this.procesando.set(true);
+
+    try {
+      // 1. Revalidar contra la base que las butacas elegidas sigan libres antes del pago
+      const ocupadasActuales = await this.butacasService.listarButacasOcupadas(this.funcionId);
+      const ocupadasSet = new Set(ocupadasActuales);
+      const afectadas: any[] = [];
+
+      for (const b of this.estadoCompra.butacasSeleccionadas()) {
+        if (ocupadasSet.has(b.id)) {
+          afectadas.push(b);
+          this.estadoCompra.quitarButaca(b.id);
+        }
       }
 
-      for (const item of this.carrito()) {
-        await this.supabase.client.from('compra_productos').insert({
-          compra_id: compra.id,
-          producto_id: item.tipo === 'producto' ? item.id : null,
-          combo_id: item.tipo === 'combo' ? item.id : null,
-          cantidad: item.cantidad,
-          precio_unitario: item.precio,
-        });
+      if (afectadas.length > 0) {
+        const nombres = afectadas.map(b => `${b.fila}${b.numero}`).join(', ');
+        this.toastService.error(`Las butacas ${nombres} ya fueron compradas por otra persona.`);
+        this.router.navigate(['/compra', this.funcionId, 'butacas']);
+        return;
       }
 
-      this.router.navigate(['/compra/confirmacion', compra.id]);
+      if (this.estadoCompra.cantidadButacas() === 0) {
+        this.toastService.error('No tenés butacas seleccionadas.');
+        this.router.navigate(['/compra', this.funcionId, 'butacas']);
+        return;
+      }
+
+      const itemsRpc: ItemCompraRpc[] = this.carrito().map((it) => ({
+        tipo: it.tipo,
+        id: it.id,
+        cantidad: it.cantidad,
+      }));
+
+      const compraId = await this.compraService.confirmarCompra({
+        funcionId: this.funcionId,
+        butacaIds: this.estadoCompra.butacaIds(),
+        sesionId: this.estadoCompra.sesionId,
+        items: itemsRpc,
+        cuponCodigo: this.cupon()?.codigo || null,
+        usarCredito: this.usarCredito(),
+        recompensaId: this.recompensaSeleccionada()?.id || null,
+      });
+
+      this.estadoCompra.limpiarTodo();
+      if (this.recompensaSeleccionada()) this.estadoCompra.limpiarRecompensaElegida();
+      this.router.navigate(['/compra/confirmacion', compraId]);
     } catch (e: any) {
-      alert('Error al procesar la compra: ' + e.message);
+      console.error('Error al confirmar compra con RPC:', e);
+      const msg = e.message || 'Error inesperado al procesar la compra.';
+      const msgMin = msg.toLowerCase();
+
+      // Si confirmar_compra devuelve error de vendida o reservada:
+      // quitar las butacas afectadas, conservar carrito de dulcería, mostrar toast y volver al mapa
+      if (
+        msgMin.includes('ya fue vendida') ||
+        msgMin.includes('reservada') ||
+        msgMin.includes('no disponible') ||
+        msgMin.includes('ocupada')
+      ) {
+        this.toastService.error('Una o más butacas fueron compradas por otra persona. Por favor seleccioná otras.');
+        this.router.navigate(['/compra', this.funcionId, 'butacas']);
+        return;
+      }
+
+      // Cualquier otro error de la RPC se muestra tal cual, en español, sin alert()
+      this.errorMensaje.set(msg);
     } finally {
       this.procesando.set(false);
     }
+  }
+
+  volverAlMapa(): void {
+    this.router.navigate(['/compra', this.funcionId, 'butacas']);
   }
 }

@@ -1,0 +1,188 @@
+<div class="admin-wrapper">
+  <!-- Backdrop oscuro para mobile cuando el sidebar está abierto -->
+  @if (sidebarAbierto()) {
+    <div class="sidebar-backdrop" (click)="cerrarSidebar()"></div>
+  }
+
+  <!-- Sidebar Lateral Colapsable -->
+  <aside class="admin-sidebar" [class.abierto]="sidebarAbierto()">
+    <!-- Header del Sidebar -->
+    <div class="sidebar-header">
+      <a routerLink="/admin/dashboard" class="sidebar-brand" (click)="cerrarSidebar()">
+        <div class="brand-icon">
+          <span class="material-symbols-outlined">theaters</span>
+        </div>
+        <div class="brand-textos">
+          <span class="brand-nombre">CINE<span class="brand-cyan">APP</span></span>
+          <span class="brand-badge-admin">ADMIN</span>
+        </div>
+      </a>
+
+      <!-- Botón cerrar en mobile -->
+      <button type="button" class="btn-cerrar-sidebar" (click)="cerrarSidebar()" aria-label="Cerrar menú">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+
+    <!-- Navegación Lateral -->
+    <nav class="sidebar-nav" aria-label="Menú de administración">
+      <a
+        routerLink="/admin/dashboard"
+        routerLinkActive="activo"
+        [routerLinkActiveOptions]="{ exact: true }"
+        class="nav-item"
+        (click)="cerrarSidebar()"
+      >
+        <span class="material-symbols-outlined">dashboard</span>
+        <span>Dashboard</span>
+      </a>
+
+      <a
+        routerLink="/admin/peliculas"
+        routerLinkActive="activo"
+        class="nav-item"
+        (click)="cerrarSidebar()"
+      >
+        <span class="material-symbols-outlined">movie</span>
+        <span>Películas</span>
+      </a>
+
+      <a
+        routerLink="/admin/salas"
+        routerLinkActive="activo"
+        class="nav-item"
+        (click)="cerrarSidebar()"
+      >
+        <span class="material-symbols-outlined">event_seat</span>
+        <span>Salas y Butacas</span>
+      </a>
+
+      <a
+        routerLink="/admin/funciones"
+        routerLinkActive="activo"
+        class="nav-item"
+        (click)="cerrarSidebar()"
+      >
+        <span class="material-symbols-outlined">calendar_month</span>
+        <span>Funciones</span>
+      </a>
+
+      <a
+        routerLink="/admin/candy"
+        routerLinkActive="activo"
+        class="nav-item"
+        (click)="cerrarSidebar()"
+      >
+        <span class="material-symbols-outlined">fastfood</span>
+        <span>Candy Bar</span>
+      </a>
+
+      <a
+        routerLink="/admin/cupones"
+        routerLinkActive="activo"
+        class="nav-item"
+        (click)="cerrarSidebar()"
+      >
+        <span class="material-symbols-outlined">settings_suggest</span>
+        <span>Cupones y Config</span>
+      </a>
+
+      <a
+        routerLink="/admin/recompensas"
+        routerLinkActive="activo"
+        class="nav-item"
+        (click)="cerrarSidebar()"
+      >
+        <span class="material-symbols-outlined">stars</span>
+        <span>Recompensas</span>
+      </a>
+
+      <a
+        routerLink="/admin/usuarios"
+        routerLinkActive="activo"
+        class="nav-item"
+        (click)="cerrarSidebar()"
+      >
+        <span class="material-symbols-outlined">group</span>
+        <span>Usuarios y Roles</span>
+      </a>
+
+      <a
+        routerLink="/admin/reportes"
+        routerLinkActive="activo"
+        class="nav-item"
+        (click)="cerrarSidebar()"
+      >
+        <span class="material-symbols-outlined">analytics</span>
+        <span>Reportes</span>
+      </a>
+
+      <a
+        routerLink="/admin/log"
+        routerLinkActive="activo"
+        class="nav-item"
+        (click)="cerrarSidebar()"
+      >
+        <span class="material-symbols-outlined">receipt_long</span>
+        <span>Log de Actividad</span>
+      </a>
+    </nav>
+
+    <!-- Footer del Sidebar con usuario y enlaces de salida -->
+    <div class="sidebar-footer">
+      @if (auth.usuarioActual(); as u) {
+        <div class="usuario-resumen">
+          <span class="material-symbols-outlined u-avatar">admin_panel_settings</span>
+          <div class="u-info">
+            <span class="u-nombre">{{ u.nombre }} {{ u.apellido }}</span>
+            <span class="u-rol">Administrador</span>
+          </div>
+        </div>
+      }
+
+      <div class="sidebar-acciones-salida">
+        <a routerLink="/peliculas" class="btn-salida" title="Ir al cine público">
+          <span class="material-symbols-outlined">open_in_new</span>
+          <span>Ver Cine</span>
+        </a>
+
+        <button type="button" class="btn-salida peligro" (click)="cerrarSesion()" title="Cerrar sesión">
+          <span class="material-symbols-outlined">logout</span>
+          <span>Salir</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Área de Contenido Principal -->
+  <div class="admin-main-area">
+    <!-- Topbar del Admin con botón hamburguesa -->
+    <header class="admin-topbar">
+      <button
+        type="button"
+        class="btn-hamburguesa"
+        (click)="toggleSidebar()"
+        aria-label="Abrir menú de administración"
+      >
+        <span class="material-symbols-outlined">menu</span>
+      </button>
+
+      <div class="topbar-titulo">
+        <span class="material-symbols-outlined icono-panel">shield_person</span>
+        <span>Panel de Gestión Integral</span>
+      </div>
+
+      <div class="topbar-acciones">
+        <a routerLink="/peliculas" class="btn-cine-link">
+          <span class="material-symbols-outlined">theaters</span>
+          <span class="texto-link-cine">Ver Cartelera</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- Contenido de las pantallas admin -->
+    <main class="admin-contenido">
+      <router-outlet />
+    </main>
+  </div>
+</div>

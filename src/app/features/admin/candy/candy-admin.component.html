@@ -1,0 +1,388 @@
+<div class="candy-page">
+  <!-- Encabezado de la Sección -->
+  <header class="seccion-header">
+    <div class="header-titulos">
+      <div class="badge-seccion">
+        <span class="material-symbols-outlined">fastfood</span>
+        <span>Gastronomía y Snacks</span>
+      </div>
+      <h1 class="titulo-principal">Gestión de Candy Bar</h1>
+      <p class="subtitulo">
+        Controlá los productos individuales, pochoclos, bebidas y combos de ahorro del candy bar.
+      </p>
+    </div>
+
+    <div class="header-acciones">
+      @if (tabActivo() === 'productos') {
+        <button type="button" class="btn-cyan" (click)="abrirModalProducto()">
+          <span class="material-symbols-outlined">add</span>
+          <span>Nuevo Producto</span>
+        </button>
+      } @else {
+        <button type="button" class="btn-cyan" (click)="abrirModalCombo()">
+          <span class="material-symbols-outlined">add</span>
+          <span>Nuevo Combo</span>
+        </button>
+      }
+    </div>
+  </header>
+
+  <!-- Pestañas de Navegación -->
+  <div class="candy-tabs">
+    <button
+      type="button"
+      class="tab-btn"
+      [class.activo]="tabActivo() === 'productos'"
+      (click)="tabActivo.set('productos')"
+    >
+      <span class="material-symbols-outlined">lunch_dining</span>
+      <span>Productos y Snacks ({{ productos().length }})</span>
+    </button>
+
+    <button
+      type="button"
+      class="tab-btn"
+      [class.activo]="tabActivo() === 'combos'"
+      (click)="tabActivo.set('combos')"
+    >
+      <span class="material-symbols-outlined">takeout_dining</span>
+      <span>Combos Especiales ({{ combos().length }})</span>
+    </button>
+  </div>
+
+  <!-- Barra de Filtros y Búsqueda -->
+  <div class="filtros-bar">
+    <div class="buscador-box">
+      <span class="material-symbols-outlined">search</span>
+      <input
+        type="text"
+        placeholder="Buscar en el candy bar..."
+        [ngModel]="busqueda()"
+        (ngModelChange)="busqueda.set($event)"
+        class="input-buscador"
+      />
+      @if (busqueda()) {
+        <button type="button" class="btn-limpiar" (click)="busqueda.set('')">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      }
+    </div>
+
+    @if (tabActivo() === 'productos') {
+      <div class="categorias-chips">
+        <button
+          type="button"
+          class="chip-cat"
+          [class.activo]="filtroCategoriaId() === null"
+          (click)="filtroCategoriaId.set(null)"
+        >
+          Todas
+        </button>
+        @for (cat of categorias(); track cat.id) {
+          <button
+            type="button"
+            class="chip-cat"
+            [class.activo]="filtroCategoriaId() === cat.id"
+            (click)="filtroCategoriaId.set(cat.id)"
+          >
+            {{ cat.nombre }}
+          </button>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- Contenido: Productos -->
+  @if (cargando()) {
+    <div class="cargando-box">
+      <span class="material-symbols-outlined girando">sync</span>
+      <span>Cargando catálogo del candy bar...</span>
+    </div>
+  } @else if (tabActivo() === 'productos') {
+    @if (productosFiltrados().length === 0) {
+      <div class="estado-vacio">
+        <span class="material-symbols-outlined icono-vacio">no_food</span>
+        <h3>No se encontraron productos</h3>
+        <p>Probá cambiando la categoría o agregá un nuevo producto al candy bar.</p>
+        <button type="button" class="btn-cyan" (click)="abrirModalProducto()">
+          <span class="material-symbols-outlined">add</span>
+          <span>Crear Primer Producto</span>
+        </button>
+      </div>
+    } @else {
+      <div class="grid-candy">
+        @for (prod of productosFiltrados(); track prod.id) {
+          <div class="candy-card">
+            <div class="card-thumb">
+              <img
+                [src]="prod.imagen_url || 'https://placehold.co/300x300/14141C/00E5FF?text=Candy'"
+                [alt]="prod.nombre"
+                class="thumb-img"
+              />
+              @if (prod.categorias_producto?.nombre; as catNombre) {
+                <span class="badge-cat">{{ catNombre }}</span>
+              }
+            </div>
+
+            <div class="card-cuerpo">
+              <h3 class="prod-titulo">{{ prod.nombre }}</h3>
+              <p class="prod-desc">{{ prod.descripcion || 'Sin descripción.' }}</p>
+              <div class="prod-precio">{{ prod.precio | precioArs }}</div>
+            </div>
+
+            <div class="card-pie">
+              <button type="button" class="btn-accion editar" (click)="abrirModalProducto(prod)">
+                <span class="material-symbols-outlined">edit</span>
+                <span>Editar</span>
+              </button>
+              <button
+                type="button"
+                class="btn-accion eliminar"
+                (click)="confirmarEliminar('producto', prod.id!, prod.nombre)"
+              >
+                <span class="material-symbols-outlined">delete</span>
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  } @else {
+    <!-- Contenido: Combos -->
+    @if (combosFiltrados().length === 0) {
+      <div class="estado-vacio">
+        <span class="material-symbols-outlined icono-vacio">fastfood</span>
+        <h3>No hay combos registrados</h3>
+        <p>Los combos combinan pochoclos, bebidas y golosinas a un precio promocional.</p>
+        <button type="button" class="btn-cyan" (click)="abrirModalCombo()">
+          <span class="material-symbols-outlined">add</span>
+          <span>Crear Primer Combo</span>
+        </button>
+      </div>
+    } @else {
+      <div class="grid-candy">
+        @for (combo of combosFiltrados(); track combo.id) {
+          <div class="candy-card combo-destacado">
+            <div class="card-thumb">
+              <img
+                [src]="combo.imagen_url || 'https://placehold.co/300x300/14141C/FFB800?text=Combo'"
+                [alt]="combo.nombre"
+                class="thumb-img"
+              />
+              <span class="badge-combo">COMBO PROMOCIONAL</span>
+            </div>
+
+            <div class="card-cuerpo">
+              <h3 class="prod-titulo">{{ combo.nombre }}</h3>
+              <p class="prod-desc">{{ combo.descripcion || 'Sin detalle de contenido.' }}</p>
+              <div class="prod-precio ambar">{{ combo.precio | precioArs }}</div>
+            </div>
+
+            <div class="card-pie">
+              <button type="button" class="btn-accion editar" (click)="abrirModalCombo(combo)">
+                <span class="material-symbols-outlined">edit</span>
+                <span>Editar</span>
+              </button>
+              <button
+                type="button"
+                class="btn-accion eliminar"
+                (click)="confirmarEliminar('combo', combo.id!, combo.nombre)"
+              >
+                <span class="material-symbols-outlined">delete</span>
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  }
+
+  <!-- Modal Producto -->
+  @if (modalProductoAbierto()) {
+    <div class="modal-backdrop" (click)="cerrarModalProducto()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <div class="modal-titulo-box">
+            <span class="material-symbols-outlined icono-modal">lunch_dining</span>
+            <h2 class="modal-titulo">
+              {{ productoEnEdicion() ? 'Editar Producto' : 'Nuevo Producto de Candy' }}
+            </h2>
+          </div>
+          <button type="button" class="btn-cerrar-modal" (click)="cerrarModalProducto()">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </header>
+
+        <form class="modal-body" (submit)="$event.preventDefault(); guardarProducto()">
+          <div class="campo-grupo">
+            <label class="campo-label">Nombre del Producto *</label>
+            <input
+              type="text"
+              [(ngModel)]="formProdNombre"
+              name="prodNombre"
+              required
+              placeholder="Ej: Pochoclos Salados Grandes"
+              class="form-input"
+            />
+          </div>
+
+          <div class="campos-row-2">
+            <div class="campo-grupo">
+              <label class="campo-label">Categoría</label>
+              <select [(ngModel)]="formProdCategoriaId" name="prodCat" class="form-select">
+                <option [ngValue]="null">Sin categoría</option>
+                @for (c of categorias(); track c.id) {
+                  <option [ngValue]="c.id">{{ c.nombre }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="campo-grupo">
+              <label class="campo-label">Precio ($ ARS) *</label>
+              <input
+                type="number"
+                [(ngModel)]="formProdPrecio"
+                name="prodPrecio"
+                min="0"
+                step="100"
+                required
+                class="form-input"
+              />
+            </div>
+          </div>
+
+          <div class="campo-grupo">
+            <label class="campo-label">URL de Imagen</label>
+            <input
+              type="url"
+              [(ngModel)]="formProdImagenUrl"
+              name="prodImg"
+              placeholder="https://ejemplo.com/pochoclos.jpg"
+              class="form-input"
+            />
+          </div>
+
+          <div class="campo-grupo">
+            <label class="campo-label">Descripción</label>
+            <textarea
+              [(ngModel)]="formProdDescripcion"
+              name="prodDesc"
+              rows="2"
+              placeholder="Detalle o tamaño de la porción..."
+              class="form-textarea"
+            ></textarea>
+          </div>
+
+          <footer class="modal-footer">
+            <button type="button" class="btn-cancelar" (click)="cerrarModalProducto()" [disabled]="guardando()">
+              Cancelar
+            </button>
+            <button type="submit" class="btn-cyan" [disabled]="guardando() || !formProdNombre.trim()">
+              {{ guardando() ? 'Guardando...' : 'Guardar Producto' }}
+            </button>
+          </footer>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Modal Combo -->
+  @if (modalComboAbierto()) {
+    <div class="modal-backdrop" (click)="cerrarModalCombo()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <div class="modal-titulo-box">
+            <span class="material-symbols-outlined icono-modal ambar">takeout_dining</span>
+            <h2 class="modal-titulo">
+              {{ comboEnEdicion() ? 'Editar Combo' : 'Nuevo Combo Especial' }}
+            </h2>
+          </div>
+          <button type="button" class="btn-cerrar-modal" (click)="cerrarModalCombo()">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </header>
+
+        <form class="modal-body" (submit)="$event.preventDefault(); guardarCombo()">
+          <div class="campo-grupo">
+            <label class="campo-label">Nombre del Combo *</label>
+            <input
+              type="text"
+              [(ngModel)]="formComboNombre"
+              name="comboNombre"
+              required
+              placeholder="Ej: Combo Mega Pareja"
+              class="form-input"
+            />
+          </div>
+
+          <div class="campo-grupo">
+            <label class="campo-label">Precio ($ ARS) *</label>
+            <input
+              type="number"
+              [(ngModel)]="formComboPrecio"
+              name="comboPrecio"
+              min="0"
+              step="500"
+              required
+              class="form-input"
+            />
+          </div>
+
+          <div class="campo-grupo">
+            <label class="campo-label">URL de Imagen</label>
+            <input
+              type="url"
+              [(ngModel)]="formComboImagenUrl"
+              name="comboImg"
+              placeholder="https://ejemplo.com/combo.jpg"
+              class="form-input"
+            />
+          </div>
+
+          <div class="campo-grupo">
+            <label class="campo-label">Descripción de lo que incluye *</label>
+            <textarea
+              [(ngModel)]="formComboDescripcion"
+              name="comboDesc"
+              rows="3"
+              placeholder="Ej: 2 baldes de pochoclos grandes + 2 gaseosas 500ml + 1 golosina a elección."
+              class="form-textarea"
+            ></textarea>
+          </div>
+
+          <footer class="modal-footer">
+            <button type="button" class="btn-cancelar" (click)="cerrarModalCombo()" [disabled]="guardando()">
+              Cancelar
+            </button>
+            <button type="submit" class="btn-cyan" [disabled]="guardando() || !formComboNombre.trim()">
+              {{ guardando() ? 'Guardando...' : 'Guardar Combo' }}
+            </button>
+          </footer>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Confirmación Eliminación -->
+  @if (itemAEliminar(); as item) {
+    <div class="modal-backdrop" (click)="itemAEliminar.set(null)">
+      <div class="modal-dialog dialogo-chico" (click)="$event.stopPropagation()">
+        <div class="alerta-icono rojo">
+          <span class="material-symbols-outlined">delete</span>
+        </div>
+        <h3 class="alerta-titulo">¿Eliminar {{ item.tipo }}?</h3>
+        <p class="alerta-mensaje">
+          Estás por eliminar <strong>"{{ item.nombre }}"</strong> del catálogo de candy.
+        </p>
+        <div class="alerta-botones">
+          <button type="button" class="btn-cancelar" (click)="itemAEliminar.set(null)">
+            Cancelar
+          </button>
+          <button type="button" class="btn-peligro" (click)="ejecutarEliminar()">
+            Eliminar
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

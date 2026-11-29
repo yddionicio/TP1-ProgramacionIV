@@ -14,6 +14,10 @@ export const COMPRA_ROUTES: Routes = [
     loadComponent: () => import('./checkout/checkout.component').then(m => m.CheckoutComponent),
   },
   {
+    path: ':funcionId/checkout',
+    loadComponent: () => import('./checkout/checkout.component').then(m => m.CheckoutComponent),
+  },
+  {
     path: 'confirmacion/:compraId',
     loadComponent: () => import('./confirmacion/confirmacion.component').then(m => m.ConfirmacionComponent),
   },

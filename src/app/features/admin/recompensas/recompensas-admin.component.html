@@ -1,0 +1,336 @@
+<div class="recompensas-page">
+  <!-- Header de la Sección -->
+  <header class="seccion-header">
+    <div class="header-titulos">
+      <div class="badge-seccion">
+        <span class="material-symbols-outlined">stars</span>
+        <span>Programa de Fidelización</span>
+      </div>
+      <h1 class="titulo-principal">Catálogo de Recompensas</h1>
+      <p class="subtitulo">
+        Configurá las entradas y productos del Candy Bar que los clientes pueden canjear con sus puntos acumulados.
+      </p>
+    </div>
+
+    <div class="header-acciones">
+      <button type="button" class="btn-cyan" (click)="abrirModalNueva()">
+        <span class="material-symbols-outlined">add</span>
+        <span>Nueva Recompensa</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Mensajes Globales -->
+  @if (exitoMsg()) {
+    <div class="alerta-exito">
+      <span class="material-symbols-outlined">check_circle</span>
+      <span>{{ exitoMsg() }}</span>
+    </div>
+  }
+
+  @if (errorMsg()) {
+    <div class="alerta-error">
+      <span class="material-symbols-outlined">error</span>
+      <span>{{ errorMsg() }}</span>
+    </div>
+  }
+
+  @if (cargando()) {
+    <div class="cargando-box">
+      <span class="material-symbols-outlined girando">sync</span>
+      <span>Cargando catálogo de recompensas...</span>
+    </div>
+  } @else {
+    <!-- Barra de Filtros y Estadísticas -->
+    <div class="toolbar-recompensas">
+      <div class="chips-filtros">
+        <button
+          type="button"
+          class="chip-filtro"
+          [class.activo]="filtroTipo() === 'todos'"
+          (click)="filtroTipo.set('todos')"
+        >
+          Todas ({{ recompensas().length }})
+        </button>
+        <button
+          type="button"
+          class="chip-filtro"
+          [class.activo]="filtroTipo() === 'entrada'"
+          (click)="filtroTipo.set('entrada')"
+        >
+          <span class="material-symbols-outlined icon-chip">confirmation_number</span>
+          Entradas
+        </button>
+        <button
+          type="button"
+          class="chip-filtro"
+          [class.activo]="filtroTipo() === 'producto'"
+          (click)="filtroTipo.set('producto')"
+        >
+          <span class="material-symbols-outlined icon-chip">fastfood</span>
+          Productos Candy
+        </button>
+        <button
+          type="button"
+          class="chip-filtro"
+          [class.activo]="filtroTipo() === 'activas'"
+          (click)="filtroTipo.set('activas')"
+        >
+          <span class="material-symbols-outlined icon-chip">check_circle</span>
+          Solo Activas
+        </button>
+      </div>
+    </div>
+
+    <!-- Grilla de Tarjetas de Recompensas -->
+    @if (recompensasFiltradas().length === 0) {
+      <div class="vacio-box">
+        <span class="material-symbols-outlined icono-vacio">stars</span>
+        <h3>No se encontraron recompensas</h3>
+        <p>Creá una recompensa para que los usuarios puedan canjear sus puntos de fidelización.</p>
+        <button type="button" class="btn-cyan" (click)="abrirModalNueva()">
+          <span class="material-symbols-outlined">add</span>
+          Crear la primera
+        </button>
+      </div>
+    } @else {
+      <div class="grid-recompensas">
+        @for (rec of recompensasFiltradas(); track rec.id) {
+          <article class="card-recompensa" [class.inactiva]="!rec.activo">
+            <div class="card-top">
+              <div class="tipo-badge-box">
+                @if (rec.tipo === 'entrada') {
+                  <span class="badge-tipo entrada">
+                    <span class="material-symbols-outlined">confirmation_number</span>
+                    Entrada
+                  </span>
+                } @else {
+                  <span class="badge-tipo producto">
+                    <span class="material-symbols-outlined">fastfood</span>
+                    Candy Bar
+                  </span>
+                }
+
+                <span class="badge-estado" [class.activo]="rec.activo">
+                  {{ rec.activo ? 'Activa' : 'Inactiva' }}
+                </span>
+              </div>
+
+              <!-- Costo en Puntos -->
+              <div class="costo-puntos-tag">
+                <span class="material-symbols-outlined">stars</span>
+                <span class="puntos-valor">{{ rec.puntos_costo }}</span>
+                <span class="puntos-label">pts</span>
+              </div>
+            </div>
+
+            <div class="card-cuerpo">
+              <h3 class="rec-nombre">{{ rec.nombre }}</h3>
+
+              @if (rec.tipo === 'producto' && rec.productos) {
+                <div class="info-producto-asociado">
+                  <span class="material-symbols-outlined">inventory_2</span>
+                  <span>Vinculado a: <strong>{{ rec.productos.nombre }}</strong> (${{ rec.productos.precio }})</span>
+                </div>
+              } @else if (rec.tipo === 'entrada') {
+                <p class="rec-desc">Válida para una entrada en función estándar 2D/3D según disponibilidad.</p>
+              }
+            </div>
+
+            <div class="card-footer-acciones">
+              <button
+                type="button"
+                class="btn-toggle"
+                [class.activo]="rec.activo"
+                (click)="toggleActivo(rec)"
+                [title]="rec.activo ? 'Desactivar recompensa' : 'Activar recompensa'"
+              >
+                <span class="material-symbols-outlined">{{ rec.activo ? 'toggle_on' : 'toggle_off' }}</span>
+                <span>{{ rec.activo ? 'Desactivar' : 'Activar' }}</span>
+              </button>
+
+              <div class="btn-grupo-derecha">
+                <button
+                  type="button"
+                  class="btn-icon"
+                  title="Editar recompensa"
+                  (click)="abrirModalEditar(rec)"
+                >
+                  <span class="material-symbols-outlined">edit</span>
+                </button>
+                <button
+                  type="button"
+                  class="btn-icon peligro"
+                  title="Eliminar recompensa"
+                  (click)="confirmarEliminacion(rec)"
+                >
+                  <span class="material-symbols-outlined">delete</span>
+                </button>
+              </div>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  }
+
+  <!-- Modal Crear / Editar Recompensa -->
+  @if (modalAbierto()) {
+    <div class="modal-backdrop" (click)="cerrarModal()">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <div class="modal-titulos">
+            <span class="material-symbols-outlined icon-modal">stars</span>
+            <h2>{{ recompensaEnEdicion() ? 'Editar Recompensa' : 'Nueva Recompensa' }}</h2>
+          </div>
+          <button type="button" class="btn-cerrar" (click)="cerrarModal()">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </header>
+
+        <form class="modal-body" (ngSubmit)="guardar()">
+          <!-- Nombre -->
+          <div class="form-grupo">
+            <label class="form-label" for="nombre">Nombre de la recompensa *</label>
+            <input
+              id="nombre"
+              type="text"
+              name="nombre"
+              [(ngModel)]="formNombre"
+              placeholder="Ej: Entrada 2D General o Combo Popcorn Mediano"
+              required
+              class="input-control"
+            />
+          </div>
+
+          <!-- Tipo -->
+          <div class="form-grupo">
+            <label class="form-label">Tipo de Recompensa *</label>
+            <div class="selector-tipo-grid">
+              <label class="tipo-opcion" [class.seleccionado]="formTipo === 'entrada'">
+                <input
+                  type="radio"
+                  name="tipo"
+                  value="entrada"
+                  [(ngModel)]="formTipo"
+                />
+                <span class="material-symbols-outlined">confirmation_number</span>
+                <span class="opcion-texto">Entrada de Cine</span>
+              </label>
+
+              <label class="tipo-opcion" [class.seleccionado]="formTipo === 'producto'">
+                <input
+                  type="radio"
+                  name="tipo"
+                  value="producto"
+                  [(ngModel)]="formTipo"
+                />
+                <span class="material-symbols-outlined">fastfood</span>
+                <span class="opcion-texto">Producto Candy</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Si es tipo Producto: Selector de Producto Candy -->
+          @if (formTipo === 'producto') {
+            <div class="form-grupo">
+              <label class="form-label" for="producto">Producto del Candy Bar asociado *</label>
+              <select
+                id="producto"
+                name="productoId"
+                [(ngModel)]="formProductoId"
+                required
+                class="select-control"
+              >
+                <option [ngValue]="null">-- Seleccioná un producto --</option>
+                @for (prod of productosCandy(); track prod.id) {
+                  <option [ngValue]="prod.id">
+                    {{ prod.nombre }} (${{ prod.precio }})
+                  </option>
+                }
+              </select>
+              <span class="ayuda-texto">Al canjear este producto en el checkout, se descontará el 100% de su valor.</span>
+            </div>
+          }
+
+          <!-- Costo en Puntos -->
+          <div class="form-grupo">
+            <label class="form-label" for="puntos">Costo en Puntos de Fidelización *</label>
+            <div class="input-con-icono">
+              <span class="material-symbols-outlined input-icon cyan">stars</span>
+              <input
+                id="puntos"
+                type="number"
+                name="puntosCosto"
+                [(ngModel)]="formPuntosCosto"
+                min="1"
+                step="10"
+                required
+                class="input-control con-padding"
+              />
+            </div>
+            <span class="ayuda-texto">Regla: El cliente acumula 1 punto por cada $1 pagado en compras.</span>
+          </div>
+
+          <!-- Activo -->
+          <div class="form-grupo checkbox-row">
+            <label class="switch-label">
+              <input
+                type="checkbox"
+                name="activo"
+                [(ngModel)]="formActivo"
+              />
+              <span class="switch-slider"></span>
+              <span class="switch-texto">Recompensa activa y visible para canjear</span>
+            </label>
+          </div>
+
+          <footer class="modal-footer">
+            <button type="button" class="btn-cancelar" (click)="cerrarModal()" [disabled]="guardando()">
+              Cancelar
+            </button>
+            <button type="submit" class="btn-cyan" [disabled]="guardando()">
+              @if (guardando()) {
+                <span class="material-symbols-outlined girando">sync</span>
+                <span>Guardando...</span>
+              } @else {
+                <span class="material-symbols-outlined">save</span>
+                <span>{{ recompensaEnEdicion() ? 'Actualizar' : 'Crear Recompensa' }}</span>
+              }
+            </button>
+          </footer>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Modal Confirmar Eliminación -->
+  @if (recompensaAEliminar(); as rec) {
+    <div class="modal-backdrop" (click)="cancelarEliminacion()">
+      <div class="modal-card modal-alerta" (click)="$event.stopPropagation()">
+        <div class="alerta-icono-grande">
+          <span class="material-symbols-outlined">warning</span>
+        </div>
+        <h3>¿Eliminar Recompensa?</h3>
+        <p class="alerta-mensaje">
+          Estás por eliminar <strong>"{{ rec.nombre }}"</strong> ({{ rec.puntos_costo }} puntos). Si ya existen movimientos de puntos asociados, se recomienda solo desactivarla.
+        </p>
+
+        <div class="modal-alerta-acciones">
+          <button type="button" class="btn-cancelar" (click)="cancelarEliminacion()" [disabled]="eliminando()">
+            Cancelar
+          </button>
+          <button type="button" class="btn-peligro" (click)="eliminar()" [disabled]="eliminando()">
+            @if (eliminando()) {
+              <span class="material-symbols-outlined girando">sync</span>
+              <span>Eliminando...</span>
+            } @else {
+              <span class="material-symbols-outlined">delete</span>
+              <span>Eliminar Definitivamente</span>
+            }
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

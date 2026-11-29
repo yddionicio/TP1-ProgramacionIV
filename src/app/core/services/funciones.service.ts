@@ -9,7 +9,7 @@ export class FuncionesService {
   async listarPorPelicula(peliculaId: string) {
     const { data, error } = await this.supabase.client
       .from('funciones')
-      .select('*, peliculas(nombre, duracion_min, restriccion_edad)')
+      .select('*, peliculas(*), salas(*)')
       .eq('pelicula_id', peliculaId)
       .gte('fecha_hora', new Date().toISOString())
       .order('fecha_hora');
@@ -20,11 +20,11 @@ export class FuncionesService {
   async obtenerPorId(id: string) {
     const { data, error } = await this.supabase.client
       .from('funciones')
-      .select('*, peliculas(nombre, duracion_min, restriccion_edad)')
+      .select('*, peliculas(*), salas(*)')
       .eq('id', id)
       .single();
     if (error) throw error;
-    return data;
+    return data as any;
   }
 
   precioVigente(funcion: { precio_base: number; precio_preventa: number | null; fin_preventa: string | null }) {

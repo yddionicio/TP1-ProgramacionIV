@@ -1,7 +1,17 @@
 import { Routes } from '@angular/router';
+import { soloInvitadosGuard } from '../../core/guards/solo-invitados.guard';
 
 export const AUTH_ROUTES: Routes = [
-  { path: 'login', loadComponent: () => import('./login/login.component').then(m => m.LoginComponent) },
-  { path: 'register', loadComponent: () => import('./register/register.component').then(m => m.RegisterComponent) },
-  { path: 'profile', loadComponent: () => import('./profile/profile.component').then(m => m.ProfileComponent) },
+  {
+    path: 'login',
+    canActivate: [soloInvitadosGuard],
+    loadComponent: () => import('./login/login.component').then(m => m.LoginComponent),
+  },
+  {
+    path: 'register',
+    canActivate: [soloInvitadosGuard],
+    loadComponent: () => import('./register/register.component').then(m => m.RegisterComponent),
+  },
+  // Ruta histórica: el perfil vive ahora en /perfil (protegida con authGuard).
+  { path: 'profile', pathMatch: 'full', redirectTo: '/perfil' },
 ];

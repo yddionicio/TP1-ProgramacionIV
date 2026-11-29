@@ -1,47 +1,379 @@
-<form [formGroup]="form" (ngSubmit)="onSubmit()" class="card">
-  <h2>Crear cuenta</h2>
-
-  <div class="input-group">
-    <label>Nombre</label>
-    <input class="input" formControlName="nombre" placeholder="Nombre" />
+<app-auth-shell
+  titulo="Creá tu cuenta"
+  subtitulo="Accedé a tus entradas digitales y disfrutá de beneficios exclusivos."
+  [porcentajeDescuento]="PORCENTAJE_DESCUENTO"
+>
+  <!-- Indicador de Pasos (Paso 1 de 2 / Paso 2 de 2) -->
+  <div class="stepper-registro" role="progressbar" [attr.aria-valuenow]="pasoActual()" aria-valuemin="1" aria-valuemax="2">
+    <div class="stepper-encabezado">
+      <span class="paso-etiqueta">
+        Paso {{ pasoActual() }} de 2: <strong>{{ pasoActual() === 1 ? 'Cuenta' : 'Tu perfil' }}</strong>
+      </span>
+      <span class="paso-porcentaje">{{ pasoActual() === 1 ? '50%' : '100%' }}</span>
+    </div>
+    <div class="stepper-barra">
+      <div class="stepper-progreso" [class.paso-dos]="pasoActual() === 2"></div>
+    </div>
   </div>
 
-  <div class="input-group">
-    <label>Apellido</label>
-    <input class="input" formControlName="apellido" placeholder="Apellido" />
-  </div>
+  <form [formGroup]="form" (ngSubmit)="enviar()" class="auth-form-content" novalidate>
+    <!-- ===================================================== -->
+    <!-- PASO 1: CUENTA (Nombre, Apellido, Email, Contraseñas) -->
+    <!-- ===================================================== -->
+    @if (pasoActual() === 1) {
+      <div class="paso-contenedor">
+        <!-- Fila: Nombre y Apellido -->
+        <div class="input-grid-dos">
+          <div class="input-group">
+            <label for="reg-nombre">Nombre</label>
+            <div class="input-icon-wrapper">
+              <span class="material-symbols-outlined input-leading-icon">person</span>
+              <input
+                #nombreInput
+                id="reg-nombre"
+                type="text"
+                autocomplete="given-name"
+                class="input input-with-icon"
+                [class.input-error]="form.get('nombre')?.touched && form.get('nombre')?.invalid"
+                formControlName="nombre"
+                placeholder="Mateo"
+                aria-describedby="reg-nombre-error"
+                aria-required="true"
+              />
+            </div>
+            @if (form.get('nombre')?.touched && form.get('nombre')?.invalid) {
+              <span id="reg-nombre-error" class="error-text">Ingresá tu nombre (mínimo 2 letras).</span>
+            }
+          </div>
 
-  <div class="input-group">
-    <label>Email</label>
-    <input class="input" formControlName="email" placeholder="Email" />
-  </div>
+          <div class="input-group">
+            <label for="reg-apellido">Apellido</label>
+            <div class="input-icon-wrapper">
+              <span class="material-symbols-outlined input-leading-icon">person</span>
+              <input
+                id="reg-apellido"
+                type="text"
+                autocomplete="family-name"
+                class="input input-with-icon"
+                [class.input-error]="form.get('apellido')?.touched && form.get('apellido')?.invalid"
+                formControlName="apellido"
+                placeholder="González"
+                aria-describedby="reg-apellido-error"
+                aria-required="true"
+              />
+            </div>
+            @if (form.get('apellido')?.touched && form.get('apellido')?.invalid) {
+              <span id="reg-apellido-error" class="error-text">Ingresá tu apellido (mínimo 2 letras).</span>
+            }
+          </div>
+        </div>
 
-  <div class="input-group">
-    <label>Contraseña</label>
-    <input class="input" formControlName="password" type="password" placeholder="Contraseña" />
-     @if (form.get('password')?.hasError('minlength') && form.get('password')?.touched) {
-        <p class="error-text">La contraseña debe tener al menos 6 caracteres.</p>
-      }
-  </div>
+        <!-- Campo: Email -->
+        <div class="input-group">
+          <label for="reg-email">Correo electrónico</label>
+          <div class="input-icon-wrapper">
+            <span class="material-symbols-outlined input-leading-icon">mail</span>
+            <input
+              id="reg-email"
+              type="email"
+              inputmode="email"
+              autocomplete="email"
+              class="input input-with-icon"
+              [class.input-error]="form.get('email')?.touched && form.get('email')?.invalid"
+              formControlName="email"
+              placeholder="tu@correo.com"
+              aria-describedby="reg-email-error"
+              aria-required="true"
+            />
+          </div>
+          @if (form.get('email')?.touched && form.get('email')?.hasError('required')) {
+            <span id="reg-email-error" class="error-text">El correo electrónico es obligatorio.</span>
+          } @else if (form.get('email')?.touched && form.get('email')?.hasError('email')) {
+            <span id="reg-email-error" class="error-text">Ingresá un correo electrónico válido.</span>
+          }
+        </div>
 
-  <div class="input-group">
-    <label>Fecha de nacimiento</label>
-    <input class="input" formControlName="fechaNacimiento" type="date" />
-    @if (form.get('fechaNacimiento')?.hasError('menorDe13') && form.get('fechaNacimiento')?.touched) {
-      <p class="error-text">Debés tener al menos 13 años para registrarte.</p>
+        <!-- Campo: Contraseña (con medidor de 4 segmentos) -->
+        <div class="input-group">
+          <label for="reg-password">Contraseña (mínimo 8 caracteres, mayúscula y número)</label>
+          <div class="input-icon-wrapper">
+            <span class="material-symbols-outlined input-leading-icon">lock</span>
+            <input
+              #passInput
+              id="reg-password"
+              type="password"
+              autocomplete="new-password"
+              class="input input-with-icon input-with-trailing"
+              [class.input-error]="form.get('password')?.touched && form.get('password')?.invalid"
+              formControlName="password"
+              placeholder="••••••••••••"
+              aria-describedby="reg-password-error"
+              aria-required="true"
+            />
+            <button
+              type="button"
+              class="btn-toggle-password"
+              [appAlternarPassword]="passInput"
+              #altPass1="alternarPassword"
+              aria-label="Mostrar u ocultar contraseña"
+            >
+              <span class="material-symbols-outlined">
+                {{ altPass1.visible ? 'visibility_off' : 'visibility' }}
+              </span>
+            </button>
+          </div>
+
+          <!-- Medidor de Fuerza de 4 Segmentos -->
+          @let fuerza = form.get('password')?.value | fuerzaPassword;
+          <div class="medidor-fuerza" aria-label="Seguridad de contraseña">
+            <div class="fuerza-segmentos">
+              <span class="segmento" [class.activo]="fuerza >= 1" [class.debil]="fuerza === 1" [class.media]="fuerza === 2" [class.fuerte]="fuerza >= 3"></span>
+              <span class="segmento" [class.activo]="fuerza >= 2" [class.media]="fuerza === 2" [class.fuerte]="fuerza >= 3"></span>
+              <span class="segmento" [class.activo]="fuerza >= 3" [class.fuerte]="fuerza >= 3"></span>
+              <span class="segmento" [class.activo]="fuerza >= 4" [class.fuerte]="fuerza === 4"></span>
+            </div>
+            <span class="fuerza-texto">
+              @if (fuerza === 0) { Mínimo 8 caracteres }
+              @else if (fuerza === 1) { Débil }
+              @else if (fuerza === 2) { Regular }
+              @else if (fuerza === 3) { Buena }
+              @else { Excelente }
+            </span>
+          </div>
+
+          @if (form.get('password')?.touched && form.get('password')?.hasError('minlength')) {
+            <span id="reg-password-error" class="error-text">La contraseña debe tener al menos 8 caracteres.</span>
+          } @else if (form.get('password')?.touched && form.get('password')?.hasError('passwordDebil')) {
+            <span id="reg-password-error" class="error-text">La contraseña debe incluir al menos una mayúscula y un número.</span>
+          }
+        </div>
+
+        <!-- Campo: Confirmar Contraseña -->
+        <div class="input-group">
+          <label for="reg-confirm-password">Confirmar contraseña</label>
+          <div class="input-icon-wrapper">
+            <span class="material-symbols-outlined input-leading-icon">lock_reset</span>
+            <input
+              #confirmPassInput
+              id="reg-confirm-password"
+              type="password"
+              autocomplete="new-password"
+              class="input input-with-icon input-with-trailing"
+              [class.input-error]="form.get('confirmarPassword')?.touched && (form.get('confirmarPassword')?.invalid || form.hasError('noCoinciden'))"
+              formControlName="confirmarPassword"
+              placeholder="••••••••••••"
+              aria-describedby="reg-confirm-error"
+              aria-required="true"
+            />
+            <button
+              type="button"
+              class="btn-toggle-password"
+              [appAlternarPassword]="confirmPassInput"
+              #altPass2="alternarPassword"
+              aria-label="Mostrar u ocultar contraseña"
+            >
+              <span class="material-symbols-outlined">
+                {{ altPass2.visible ? 'visibility_off' : 'visibility' }}
+              </span>
+            </button>
+          </div>
+          @if (form.get('confirmarPassword')?.touched && form.hasError('noCoinciden')) {
+            <span id="reg-confirm-error" class="error-text">Las contraseñas no coinciden.</span>
+          }
+        </div>
+
+        <!-- Error arriba del botón del Paso 1 con role="alert" -->
+        @if (mensajeError(); as err) {
+          <div class="alerta alerta-error" role="alert" aria-live="assertive">
+            <span class="material-symbols-outlined">error</span>
+            <span>{{ err }}</span>
+          </div>
+        }
+
+        <!-- Botón Paso 1: Siguiente -->
+        <button
+          type="button"
+          class="btn btn-primary btn-submit-auth"
+          (click)="avanzarPaso()"
+        >
+          <span>Siguiente: Tu perfil</span>
+          <span class="material-symbols-outlined">arrow_forward</span>
+        </button>
+      </div>
     }
-  </div>
 
-  <div class="input-group">
-    <label>Grupo sanguíneo (opcional)</label>
-    <input class="input" formControlName="grupoSanguineo" />
-  </div>
+    <!-- ===================================================== -->
+    <!-- PASO 2: TU PERFIL (Fecha, Sangre, Ojos, Vacaciones)   -->
+    <!-- ===================================================== -->
+    @if (pasoActual() === 2) {
+      <div class="paso-contenedor">
+        <!-- Fecha de Nacimiento: 3 Selectores (día, mes, año) - Empiezan vacíos -->
+        <div class="input-group">
+          <label id="fecha-nac-label">Fecha de nacimiento</label>
+          <div class="selectores-fecha-grid" role="group" aria-labelledby="fecha-nac-label">
+            <select
+              #diaSelect
+              formControlName="diaNacimiento"
+              class="input input-select"
+              aria-label="Día de nacimiento"
+            >
+              <option value="" disabled selected>Día</option>
+              @for (d of dias; track d) {
+                <option [value]="d">{{ d }}</option>
+              }
+            </select>
 
-  <div class="input-group">
-    <label>Color de ojos (opcional)</label>
-    <input class="input" formControlName="colorOjos" />
-  </div>
+            <select
+              formControlName="mesNacimiento"
+              class="input input-select"
+              aria-label="Mes de nacimiento"
+            >
+              <option value="" disabled selected>Mes</option>
+              @for (m of meses; track m.valor) {
+                <option [value]="m.valor">{{ m.nombre }}</option>
+              }
+            </select>
 
-  <button type="submit" class="btn btn-primary" [disabled]="form.invalid">Registrarme</button>
-  @if (errorMsg) { <p class="error-text">{{ errorMsg }}</p> }
-</form>
+            <select
+              formControlName="anioNacimiento"
+              class="input input-select"
+              aria-label="Año de nacimiento"
+            >
+              <option value="" disabled selected>Año</option>
+              @for (a of anios; track a) {
+                <option [value]="a">{{ a }}</option>
+              }
+            </select>
+          </div>
+
+          @if (
+            (form.get('diaNacimiento')?.touched || form.get('mesNacimiento')?.touched || form.get('anioNacimiento')?.touched) &&
+            form.hasError('fechaIncompleta')
+          ) {
+            <span class="error-text">Seleccioná día, mes y año de nacimiento.</span>
+          } @else if (form.hasError('fechaInvalida')) {
+            <span class="error-text">La fecha ingresada no existe (verificá el día y mes).</span>
+          } @else if (form.hasError('fechaFutura')) {
+            <span class="error-text">La fecha de nacimiento no puede ser futura.</span>
+          } @else if (form.hasError('anioInvalido')) {
+            <span class="error-text">Ingresá un año válido.</span>
+          }
+        </div>
+
+        <!-- Grupo Sanguíneo y Vacaciones en 2 columnas -->
+        <div class="input-grid-dos">
+          <!-- Grupo Sanguíneo -->
+          <div class="input-group">
+            <label for="reg-sangre">Tipo de sangre</label>
+            <div class="input-icon-wrapper">
+              <span class="material-symbols-outlined input-leading-icon">bloodtype</span>
+              <select
+                id="reg-sangre"
+                formControlName="grupo_sanguineo"
+                class="input input-select input-with-icon"
+              >
+                @for (gs of gruposSanguineos; track gs) {
+                  <option [value]="gs">{{ gs }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <!-- Días de Vacaciones por año (− / +) -->
+          <div class="input-group">
+            <label for="reg-vacaciones">Días de vacaciones</label>
+            <div class="vacaciones-contador">
+              <button
+                type="button"
+                class="btn-contador"
+                (click)="cambiarVacaciones(-1)"
+                aria-label="Restar día de vacaciones"
+              >
+                <span class="material-symbols-outlined">remove</span>
+              </button>
+              <input
+                id="reg-vacaciones"
+                type="number"
+                inputmode="numeric"
+                formControlName="dias_vacaciones"
+                class="input input-vacaciones"
+                min="0"
+                max="365"
+              />
+              <button
+                type="button"
+                class="btn-contador"
+                (click)="cambiarVacaciones(1)"
+                aria-label="Sumar día de vacaciones"
+              >
+                <span class="material-symbols-outlined">add</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Color de Ojos (Chips interactivos) -->
+        <div class="input-group">
+          <label>Color de ojos</label>
+          <div class="chips-ojos-grid" role="radiogroup" aria-label="Color de ojos">
+            @for (co of coloresOjos; track co.valor) {
+              <button
+                type="button"
+                class="chip-ojo"
+                [class.activo]="form.get('color_ojos')?.value === co.valor"
+                (click)="seleccionarColorOjos(co.valor)"
+                role="radio"
+                [attr.aria-checked]="form.get('color_ojos')?.value === co.valor"
+              >
+                <span class="circulo-ojo {{ co.valor }}"></span>
+                <span>{{ co.label }}</span>
+              </button>
+            }
+          </div>
+        </div>
+
+        <!-- Mensaje de error arriba del botón en Paso 2 -->
+        @if (mensajeError(); as err) {
+          <div class="alerta alerta-error" role="alert" aria-live="assertive">
+            <span class="material-symbols-outlined">error</span>
+            <span>{{ err }}</span>
+          </div>
+        }
+
+        <!-- Botones de Acción Paso 2: Volver y Crear mi cuenta -->
+        <div class="acciones-paso-dos">
+          <button
+            type="button"
+            class="btn btn-secondary btn-volver-paso"
+            (click)="volverPaso()"
+            [disabled]="cargando()"
+          >
+            <span class="material-symbols-outlined">arrow_back</span>
+            <span>Volver</span>
+          </button>
+
+          <button
+            type="submit"
+            class="btn btn-primary btn-crear-cuenta"
+            [disabled]="cargando()"
+            [attr.aria-busy]="cargando()"
+          >
+            @if (cargando()) {
+              <span class="material-symbols-outlined animar-giro">progress_activity</span>
+              <span>Creando cuenta...</span>
+            } @else {
+              <span class="material-symbols-outlined">how_to_reg</span>
+              <span>Crear mi cuenta</span>
+            }
+          </button>
+        </div>
+      </div>
+    }
+
+    <!-- Link a Iniciar Sesión -->
+    <div class="auth-footer-link">
+      <span>¿Ya tenés una cuenta?</span>
+      <a routerLink="/auth/login" class="link-destacado">Iniciá sesión acá</a>
+    </div>
+  </form>
+</app-auth-shell>

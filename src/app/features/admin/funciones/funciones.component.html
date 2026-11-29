@@ -1,0 +1,345 @@
+<div class="funciones-page">
+  <!-- Header de la Sección -->
+  <header class="seccion-header">
+    <div class="header-titulos">
+      <div class="badge-seccion">
+        <span class="material-symbols-outlined">calendar_month</span>
+        <span>Cartelera y Horarios</span>
+      </div>
+      <h1 class="titulo-principal">Gestión de Funciones</h1>
+      <p class="subtitulo">
+        Programá funciones masivas para las 5 salas del complejo utilizando la regla transaccional de PostgreSQL.
+      </p>
+    </div>
+
+    <div class="header-acciones">
+      <button type="button" class="btn-cyan" (click)="abrirModalProgramar()">
+        <span class="material-symbols-outlined">auto_fix_high</span>
+        <span>Programar Tanda Masiva (RPC)</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Barra de Filtros -->
+  <div class="filtros-bar">
+    <div class="filtros-grupo">
+      <div class="filtro-item">
+        <label class="filtro-label">Película:</label>
+        <select
+          [ngModel]="filtroPeliculaId()"
+          (ngModelChange)="filtroPeliculaId.set($event)"
+          class="filtro-select"
+        >
+          <option value="">Todas las películas</option>
+          @for (p of peliculas(); track p.id) {
+            <option [value]="p.id">{{ p.nombre }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="filtro-item">
+        <label class="filtro-label">Sala:</label>
+        <select
+          [ngModel]="filtroSalaId()"
+          (ngModelChange)="filtroSalaId.set($event)"
+          class="filtro-select"
+        >
+          <option value="">Todas las salas</option>
+          @for (s of salas(); track s.id) {
+            <option [value]="s.id">{{ s.nombre }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <div class="contador-funciones">
+      <span>{{ funcionesFiltradas().length }} funciones programadas</span>
+    </div>
+  </div>
+
+  <!-- Tabla de Funciones -->
+  @if (cargando()) {
+    <div class="cargando-box">
+      <span class="material-symbols-outlined girando">sync</span>
+      <span>Cargando funciones del complejo...</span>
+    </div>
+  } @else if (funcionesFiltradas().length === 0) {
+    <div class="estado-vacio">
+      <span class="material-symbols-outlined icono-vacio">event_busy</span>
+      <h3>No hay funciones registradas</h3>
+      <p>Utilizá el asistente de programación masiva para crear horarios en las salas.</p>
+      <button type="button" class="btn-cyan" (click)="abrirModalProgramar()">
+        <span class="material-symbols-outlined">auto_fix_high</span>
+        <span>Programar Ahora</span>
+      </button>
+    </div>
+  } @else {
+    <div class="tabla-contenedor">
+      <table class="tabla-funciones">
+        <thead>
+          <tr>
+            <th>Película</th>
+            <th>Sala</th>
+            <th>Fecha y Hora</th>
+            <th>Precio Base</th>
+            <th>Preventa</th>
+            <th class="th-acciones">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (f of funcionesFiltradas(); track f.id) {
+            <tr>
+              <td>
+                <div class="celda-pelicula">
+                  <span class="material-symbols-outlined icono-peli">theaters</span>
+                  <div class="pelicula-datos">
+                    <strong class="nombre-peli">{{ f.peliculas?.nombre ?? 'Película' }}</strong>
+                    @if (f.peliculas?.duracion_min) {
+                      <span class="duracion-peli">{{ f.peliculas?.duracion_min }} min</span>
+                    }
+                  </div>
+                </div>
+              </td>
+              <td>
+                <span class="badge-sala">{{ f.salas?.nombre ?? 'Sala' }}</span>
+              </td>
+              <td>
+                <div class="celda-fecha">
+                  <span class="material-symbols-outlined">schedule</span>
+                  <span>{{ f.fecha_hora | fechaLocal: 'completa' }}</span>
+                </div>
+              </td>
+              <td>
+                <span class="precio-base-texto">{{ f.precio_base | precioArs }}</span>
+              </td>
+              <td>
+                @if (f.precio_preventa) {
+                  <span class="badge-preventa">{{ f.precio_preventa | precioArs }}</span>
+                } @else {
+                  <span class="sin-preventa">—</span>
+                }
+              </td>
+              <td class="td-acciones">
+                <button
+                  type="button"
+                  class="btn-eliminar-fn"
+                  (click)="confirmarEliminar(f)"
+                  title="Eliminar función"
+                >
+                  <span class="material-symbols-outlined">delete</span>
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <!-- Modal Programación Masiva (RPC) -->
+  @if (modalProgramarAbierto()) {
+    <div class="modal-backdrop" (click)="cerrarModalProgramar()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <div class="modal-titulo-box">
+            <span class="material-symbols-outlined icono-modal">auto_fix_high</span>
+            <div>
+              <h2 class="modal-titulo">Programar Funciones Masivas</h2>
+              <span class="modal-sub">RPC PostgreSQL `programar_funciones`</span>
+            </div>
+          </div>
+          <button type="button" class="btn-cerrar-modal" (click)="cerrarModalProgramar()">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </header>
+
+        <form class="modal-body" (submit)="$event.preventDefault(); ejecutarProgramacionRpc()">
+          <!-- Selección de Película -->
+          <div class="campo-grupo">
+            <label class="campo-label">Película a programar *</label>
+            <select [(ngModel)]="formPeliculaId" name="peliculaId" required class="form-select">
+              @for (p of peliculas(); track p.id) {
+                <option [value]="p.id">{{ p.nombre }} ({{ p.duracion_min }} min)</option>
+              }
+            </select>
+          </div>
+
+          <!-- Días de la Semana -->
+          <div class="campo-grupo">
+            <label class="campo-label">Días de la semana para la tanda *</label>
+            <div class="dias-semana-chips">
+              @for (d of diasSemanaDisponibles; track d.num) {
+                <button
+                  type="button"
+                  class="chip-dia"
+                  [class.activo]="formDiasSemanaSeleccionados.includes(d.num)"
+                  (click)="toggleDiaSemana(d.num)"
+                >
+                  <span class="material-symbols-outlined">done</span>
+                  <span>{{ d.label }}</span>
+                </button>
+              }
+            </div>
+          </div>
+
+          <!-- Horario de Inicio (Selects personalizados - SIN input type=time) -->
+          <div class="campo-grupo">
+            <label class="campo-label">Horario de Inicio de Función *</label>
+            <div class="hora-selectores">
+              <div class="hora-bloque">
+                <select [(ngModel)]="formHora" name="hora" class="form-select">
+                  @for (h of horasDisponibles; track h) {
+                    <option [value]="h">{{ h }} hs</option>
+                  }
+                </select>
+              </div>
+              <span class="dos-puntos">:</span>
+              <div class="hora-bloque">
+                <select [(ngModel)]="formMinutos" name="minutos" class="form-select">
+                  @for (m of minutosDisponibles; track m) {
+                    <option [value]="m">{{ m }} min</option>
+                  }
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Rango de Fechas (Selects personalizados - SIN date picker nativo) -->
+          <div class="rango-fechas-grid">
+            <div class="campo-grupo">
+              <label class="campo-label">Fecha Desde *</label>
+              <div class="triada-fecha">
+                <select [(ngModel)]="formDesdeDia" name="desdeDia" class="form-select">
+                  @for (d of dias; track d) {
+                    <option [ngValue]="d">{{ d }}</option>
+                  }
+                </select>
+                <select [(ngModel)]="formDesdeMes" name="desdeMes" class="form-select">
+                  @for (m of meses; track m.num) {
+                    <option [ngValue]="m.num">{{ m.nombre }}</option>
+                  }
+                </select>
+                <select [(ngModel)]="formDesdeAnio" name="desdeAnio" class="form-select">
+                  @for (a of anios; track a) {
+                    <option [ngValue]="a">{{ a }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+
+            <div class="campo-grupo">
+              <label class="campo-label">Fecha Hasta *</label>
+              <div class="triada-fecha">
+                <select [(ngModel)]="formHastaDia" name="hastaDia" class="form-select">
+                  @for (d of dias; track d) {
+                    <option [ngValue]="d">{{ d }}</option>
+                  }
+                </select>
+                <select [(ngModel)]="formHastaMes" name="hastaMes" class="form-select">
+                  @for (m of meses; track m.num) {
+                    <option [ngValue]="m.num">{{ m.nombre }}</option>
+                  }
+                </select>
+                <select [(ngModel)]="formHastaAnio" name="hastaAnio" class="form-select">
+                  @for (a of anios; track a) {
+                    <option [ngValue]="a">{{ a }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Precio Base -->
+          <div class="campo-grupo">
+            <label class="campo-label">Precio Base de Entrada ($ ARS) *</label>
+            <input
+              type="number"
+              [(ngModel)]="formPrecioBase"
+              name="precioBase"
+              min="1000"
+              step="500"
+              required
+              class="form-input"
+            />
+          </div>
+
+          <!-- Feedback de Resultado RPC -->
+          @if (resultadoRpc(); as res) {
+            <div class="resultado-rpc-box" [class.con-fallas]="res.no_creadas.length > 0">
+              <div class="res-encabezado">
+                <span class="material-symbols-outlined">
+                  {{ res.creadas > 0 ? 'check_circle' : 'warning' }}
+                </span>
+                <strong>
+                  {{ res.creadas }} función(es) generada(s) exitosamente.
+                </strong>
+              </div>
+
+              @if (res.no_creadas.length > 0) {
+                <div class="no-creadas-lista">
+                  <span class="titulo-no-creadas">
+                    {{ res.no_creadas.length }} fecha(s) no programada(s) por solapamiento o regla:
+                  </span>
+                  <ul>
+                    @for (nc of res.no_creadas; track nc.fecha) {
+                      <li>{{ nc.fecha }}: {{ nc.motivo }}</li>
+                    }
+                  </ul>
+                </div>
+              }
+            </div>
+          }
+
+          <footer class="modal-footer">
+            <button
+              type="button"
+              class="btn-cancelar"
+              (click)="cerrarModalProgramar()"
+              [disabled]="ejecutandoRpc()"
+            >
+              Cerrar
+            </button>
+            <button
+              type="submit"
+              class="btn-cyan"
+              [disabled]="ejecutandoRpc() || !formPeliculaId || formDiasSemanaSeleccionados.length === 0"
+            >
+              @if (ejecutandoRpc()) {
+                <span class="material-symbols-outlined girando">sync</span>
+                <span>Procesando en PostgreSQL...</span>
+              } @else {
+                <span class="material-symbols-outlined">bolt</span>
+                <span>Ejecutar Programación</span>
+              }
+            </button>
+          </footer>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Modal Confirmación Eliminación -->
+  @if (funcionAEliminar(); as f) {
+    <div class="modal-backdrop" (click)="funcionAEliminar.set(null)">
+      <div class="modal-dialog dialogo-chico" (click)="$event.stopPropagation()">
+        <div class="alerta-icono rojo">
+          <span class="material-symbols-outlined">event_busy</span>
+        </div>
+        <h3 class="alerta-titulo">¿Eliminar función?</h3>
+        <p class="alerta-mensaje">
+          Estás por cancelar la función de <strong>{{ f.peliculas?.nombre }}</strong> para el día
+          <strong>{{ f.fecha_hora | fechaLocal: 'completa' }}</strong>.
+        </p>
+        <div class="alerta-botones">
+          <button type="button" class="btn-cancelar" (click)="funcionAEliminar.set(null)">
+            Conservar
+          </button>
+          <button type="button" class="btn-peligro" (click)="ejecutarEliminar()">
+            <span class="material-symbols-outlined">delete</span>
+            <span>Eliminar</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

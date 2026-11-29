@@ -1,9 +1,50 @@
-<form [formGroup]="form" class="buscador">
-  <input class="input" formControlName="texto" placeholder="Buscar película..." />
-  <select class="input" formControlName="genero">
-    <option value="">Todos los géneros</option>
-    @for (g of generos; track g) {
-      <option [value]="g">{{ g }}</option>
+<div class="search-filter-container">
+  <!-- Barra de Búsqueda -->
+  <div class="search-bar-wrapper">
+    <span class="material-symbols-outlined search-icon">search</span>
+    <input
+      type="search"
+      [formControl]="buscadorControl"
+      class="search-input"
+      placeholder="Buscar película por título..."
+      aria-label="Buscar película por título"
+    />
+    @if (buscadorControl.value) {
+      <button
+        type="button"
+        class="btn-clear"
+        (click)="buscadorControl.setValue('')"
+        aria-label="Limpiar búsqueda"
+      >
+        <span class="material-symbols-outlined">close</span>
+      </button>
     }
-  </select>
-</form>
+  </div>
+
+  <!-- Chips de Género con Selección Múltiple -->
+  <div class="genres-chips-scroll" role="group" aria-label="Filtro por géneros">
+    <button
+      type="button"
+      class="chip-genero"
+      [class.activo]="generosSeleccionados().length === 0"
+      (click)="limpiarGeneros()"
+    >
+      <span class="material-symbols-outlined chip-icon">category</span>
+      Todos
+    </button>
+
+    @for (gen of listaGeneros; track gen) {
+      <button
+        type="button"
+        class="chip-genero"
+        [class.activo]="esGeneroActivo(gen)"
+        (click)="toggleGenero(gen)"
+      >
+        {{ gen }}
+        @if (esGeneroActivo(gen)) {
+          <span class="material-symbols-outlined chip-check">check</span>
+        }
+      </button>
+    }
+  </div>
+</div>

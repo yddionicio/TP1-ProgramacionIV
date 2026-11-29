@@ -1,32 +1,531 @@
-<h2>Elegí tus butacas</h2>
+<div class="pantalla-seleccion-butacas">
+  <!-- Stepper de Checkout (4 pasos) -->
+  <section class="checkout-stepper-header" data-purpose="checkout-stepper">
+    <nav class="pasos-compra" aria-label="Progreso de compra">
+      <div class="paso completado">
+        <span class="paso-icono">✓</span>
+        <span class="paso-etiqueta">1. Función</span>
+      </div>
+      <span class="paso-divisor">──</span>
+      <div class="paso activo" aria-current="step">
+        <span class="paso-icono">2</span>
+        <span class="paso-etiqueta">2. Butacas</span>
+      </div>
+      <span class="paso-divisor">──</span>
+      <div class="paso pendiente">
+        <span class="paso-icono">3</span>
+        <span class="paso-etiqueta">3. Dulcería</span>
+      </div>
+      <span class="paso-divisor">──</span>
+      <div class="paso pendiente">
+        <span class="paso-icono">4</span>
+        <span class="paso-etiqueta">4. Pago</span>
+      </div>
+    </nav>
+  </section>
 
-<div class="leyenda">
-  <span class="leyenda-item"><i class="muestra normal"></i> Normal</span>
-  <span class="leyenda-item"><i class="muestra accesible"></i> Accesible</span>
-  <span class="leyenda-item"><i class="muestra vip"></i> VIP</span>
-  <span class="leyenda-item"><i class="muestra ocupada"></i> Ocupada</span>
-  <span class="leyenda-item"><i class="muestra seleccionada"></i> Tu selección</span>
-</div>
+  <!-- Banner discreto de reconexión Realtime si se pierde la conexión -->
+  @if (estadoConexion() === 'reconectando') {
+    <div class="banner-reconectando" role="status">
+      <span class="spinner-mini" aria-hidden="true"></span>
+      <span>Conexión en tiempo real interrumpida. Reconectando con la sala...</span>
+    </div>
+  }
 
-<div class="mapa">
-  @for (fila of filas(); track fila) {
-    <div class="fila-butacas">
-      <span class="etiqueta-fila">{{ fila }}</span>
-      @for (b of butacasDeFila(fila); track b.id) {
-        <button
-          class="butaca"
-          [class]="b.tipo"
-          [class.ocupada]="!estaDisponible(b.id)"
-          [class.seleccionada]="seleccionadas().includes(b.id)"
-          [disabled]="!estaDisponible(b.id)"
-          (click)="toggleButaca(b)">
-          {{ b.numero }}
-        </button>
+  @if (error()) {
+    <div class="banner-error" role="alert">
+      <span>⚠️ {{ error() }}</span>
+    </div>
+  }
+
+  @if (cargando()) {
+    <div class="estado-cargando">
+      <div class="spinner"></div>
+      <p>Cargando sala y butacas...</p>
+    </div>
+  } @else {
+    <main class="contenedor-principal-grid">
+      <!-- COLUMNA IZQUIERDA: Tarjeta Principal del Mapa de la Sala -->
+      <section class="tarjeta-sala" aria-labelledby="titulo-sala">
+        <!-- Encabezado de la Sala y Controles de Zoom -->
+        <header class="sala-encabezado">
+          <div class="sala-encabezado-info">
+            <div class="sala-meta-badges">
+              <span class="badge-sala">{{ funcion()?.salas?.nombre || 'Sala' }}</span>
+              <span class="meta-capacidad">Capacidad: {{ capacidadTotal() }} butacas</span>
+            </div>
+            <h1 id="titulo-sala" class="sala-titulo">Elegí tus butacas</h1>
+            <p class="sala-subtitulo">Hacé clic sobre las butacas que deseás reservar para esta función.</p>
+          </div>
+
+          <!-- Controles de Zoom para salas grandes -->
+          <div class="controles-zoom" aria-label="Controles de zoom de la sala">
+            <span class="etiqueta-zoom">Vista de sala:</span>
+            <button
+              type="button"
+              class="btn-zoom"
+              (click)="reducirZoom()"
+              [disabled]="zoom() <= 0.6"
+              title="Reducir zoom"
+              aria-label="Reducir zoom">
+              −
+            </button>
+            <button
+              type="button"
+              class="btn-zoom"
+              (click)="aumentarZoom()"
+              [disabled]="zoom() >= 1.4"
+              title="Aumentar zoom"
+              aria-label="Aumentar zoom">
+              +
+            </button>
+            <button
+              type="button"
+              class="btn-zoom btn-centrar"
+              (click)="centrarSala()"
+              title="Restablecer tamaño normal"
+              aria-label="Centrar vista">
+              Centrar
+            </button>
+          </div>
+        </header>
+
+        <!-- Indicador de Pantalla Curva con Haz de Luz Láser -->
+        <div class="pantalla-proyeccion" aria-hidden="true">
+          <div class="haz-luz"></div>
+          <div class="arco-pantalla"></div>
+          <div class="etiqueta-pantalla">
+            <svg class="icono-proyector" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>PANTALLA CURVA</span>
+          </div>
+        </div>
+
+        <!-- Barra de Leyenda con Íconos y Precios Reales -->
+        <div class="barra-leyenda" aria-label="Leyenda de tipos de butacas">
+          <div class="item-leyenda">
+            <span class="muestra normal">1</span>
+            <span class="leyenda-texto">Normal</span>
+            <span class="leyenda-precio">({{ precioNormal() | precioArs }})</span>
+          </div>
+          <div class="item-leyenda">
+            <span class="muestra accesible">♿</span>
+            <span class="leyenda-texto">Accesible</span>
+            <span class="leyenda-precio">({{ precioAccesible() | precioArs }})</span>
+          </div>
+          <div class="item-leyenda">
+            <span class="muestra vip">★</span>
+            <span class="leyenda-texto">VIP Reclinable</span>
+            <span class="leyenda-precio">({{ precioVip() | precioArs }})</span>
+          </div>
+          <div class="item-leyenda">
+            <span class="muestra ocupada">✕</span>
+            <span class="leyenda-texto">Ocupada</span>
+          </div>
+          <div class="item-leyenda">
+            <span class="muestra seleccionada">✓</span>
+            <span class="leyenda-texto">Tu selección</span>
+          </div>
+        </div>
+
+        <!-- Matriz de la Sala con Scroll Horizontal Aislado y Zoom Escalar -->
+        <div class="zona-mapa-scroll">
+          <div
+            class="matriz-sala"
+            [style.transform]="'scale(' + zoom() + ')'"
+            [style.transform-origin]="'top center'">
+            <!-- Indicador superior de columnas y pasillos -->
+            <div class="fila-cabecera-columnas" aria-hidden="true">
+              <span class="col-letra-espacio"></span>
+              <div class="bloque-columnas bloque-izq">
+                <span>1</span><span>2</span><span>3</span><span>4</span>
+              </div>
+              <div class="pasillo-cabecera pasillo-izq">PASILLO IZQ</div>
+              <div class="bloque-columnas bloque-centro">
+                @for (num of numerosCentro; track num) {
+                  <span>{{ num }}</span>
+                }
+              </div>
+              <div class="pasillo-cabecera pasillo-der">PASILLO DER</div>
+              <div class="bloque-columnas bloque-der">
+                <span>25</span><span>26</span><span>27</span><span>28</span>
+              </div>
+              <span class="col-letra-espacio"></span>
+            </div>
+
+            <!-- Filas A a T (19 filas exactas) -->
+            @for (fila of filasProcesadas(); track fila.letra) {
+              <div class="fila-sala" [class.fila-accesible]="fila.esAccesible" [attr.data-fila]="fila.letra">
+                <span class="etiqueta-fila etiqueta-izq" [class.texto-accesible]="fila.esAccesible">{{ fila.letra }}</span>
+
+                <!-- Bloque Izquierdo -->
+                <div class="bloque-butacas bloque-izq">
+                  @for (b of fila.bloqueIzq; track b.id) {
+                    <button
+                      type="button"
+                      class="butaca"
+                      [class.normal]="b.tipo === 'normal'"
+                      [class.accesible]="b.tipo === 'accesible'"
+                      [class.vip]="b.tipo === 'vip'"
+                      [class.ocupada]="estaOcupada(b.id)"
+                      [class.seleccionada]="estaSeleccionada(b.id)"
+                      [disabled]="!estaDisponible(b.id) && !estaSeleccionada(b.id)"
+                      [attr.aria-pressed]="estaSeleccionada(b.id)"
+                      [attr.aria-label]="obtenerAriaLabel(fila.letra, b)"
+                      (click)="toggleButaca(b)">
+                      @if (estaSeleccionada(b.id)) {
+                        <span class="icono-butaca icono-seleccionada" aria-hidden="true">✓</span>
+                      } @else if (estaOcupada(b.id)) {
+                        <span class="icono-butaca icono-ocupada" aria-hidden="true">✕</span>
+                      } @else if (b.tipo === 'accesible') {
+                        <span class="icono-butaca" aria-hidden="true">♿</span>
+                      } @else if (b.tipo === 'vip') {
+                        <span class="icono-butaca" aria-hidden="true">★</span>
+                      } @else {
+                        <span class="num-butaca">{{ b.numero }}</span>
+                      }
+                    </button>
+                  }
+                </div>
+
+                <!-- Pasillo Izquierdo -->
+                <div class="espacio-pasillo pasillo-izq" aria-hidden="true"></div>
+
+                <!-- Bloque Centro -->
+                <div class="bloque-butacas bloque-centro">
+                  @for (b of fila.bloqueCentro; track b.id) {
+                    <button
+                      type="button"
+                      class="butaca"
+                      [class.normal]="b.tipo === 'normal'"
+                      [class.accesible]="b.tipo === 'accesible'"
+                      [class.vip]="b.tipo === 'vip'"
+                      [class.ocupada]="estaOcupada(b.id)"
+                      [class.seleccionada]="estaSeleccionada(b.id)"
+                      [disabled]="!estaDisponible(b.id) && !estaSeleccionada(b.id)"
+                      [attr.aria-pressed]="estaSeleccionada(b.id)"
+                      [attr.aria-label]="obtenerAriaLabel(fila.letra, b)"
+                      (click)="toggleButaca(b)">
+                      @if (estaSeleccionada(b.id)) {
+                        <span class="icono-butaca icono-seleccionada" aria-hidden="true">✓</span>
+                      } @else if (estaOcupada(b.id)) {
+                        <span class="icono-butaca icono-ocupada" aria-hidden="true">✕</span>
+                      } @else if (b.tipo === 'accesible') {
+                        <span class="icono-butaca" aria-hidden="true">♿</span>
+                      } @else if (b.tipo === 'vip') {
+                        <span class="icono-butaca" aria-hidden="true">★</span>
+                      } @else {
+                        <span class="num-butaca">{{ b.numero }}</span>
+                      }
+                    </button>
+                  }
+                </div>
+
+                <!-- Pasillo Derecho -->
+                <div class="espacio-pasillo pasillo-der" aria-hidden="true"></div>
+
+                <!-- Bloque Derecho -->
+                <div class="bloque-butacas bloque-der">
+                  @for (b of fila.bloqueDer; track b.id) {
+                    <button
+                      type="button"
+                      class="butaca"
+                      [class.normal]="b.tipo === 'normal'"
+                      [class.accesible]="b.tipo === 'accesible'"
+                      [class.vip]="b.tipo === 'vip'"
+                      [class.ocupada]="estaOcupada(b.id)"
+                      [class.seleccionada]="estaSeleccionada(b.id)"
+                      [disabled]="!estaDisponible(b.id) && !estaSeleccionada(b.id)"
+                      [attr.aria-pressed]="estaSeleccionada(b.id)"
+                      [attr.aria-label]="obtenerAriaLabel(fila.letra, b)"
+                      (click)="toggleButaca(b)">
+                      @if (estaSeleccionada(b.id)) {
+                        <span class="icono-butaca icono-seleccionada" aria-hidden="true">✓</span>
+                      } @else if (estaOcupada(b.id)) {
+                        <span class="icono-butaca icono-ocupada" aria-hidden="true">✕</span>
+                      } @else if (b.tipo === 'accesible') {
+                        <span class="icono-butaca" aria-hidden="true">♿</span>
+                      } @else if (b.tipo === 'vip') {
+                        <span class="icono-butaca" aria-hidden="true">★</span>
+                      } @else {
+                        <span class="num-butaca">{{ b.numero }}</span>
+                      }
+                    </button>
+                  }
+                </div>
+
+                <span class="etiqueta-fila etiqueta-der" [class.texto-accesible]="fila.esAccesible">{{ fila.letra }}</span>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Pie de Sala: Salidas de Emergencia -->
+        <footer class="sala-pie-salidas">
+          <div class="salidas-emergencia">
+            <span class="indicador-salida"><span class="punto-verde"></span> Puerta de Emergencia Norte</span>
+            <span class="indicador-salida"><span class="punto-verde"></span> Puerta de Emergencia Sur</span>
+          </div>
+        </footer>
+      </section>
+
+      <!-- COLUMNA DERECHA: Panel de Resumen (Sticky en Desktop) -->
+      <aside class="columna-resumen-sidebar" aria-label="Resumen de selección de butacas">
+        <!-- Ficha de la Película y Función -->
+        <article class="tarjeta-pelicula-resumen">
+          <div class="pelicula-bloque-principal">
+            <!-- Afiche / Poster con fallback -->
+            <div class="poster-contenedor">
+              <img
+                [src]="pelicula()?.poster_url"
+                [alt]="'Poster de ' + (pelicula()?.titulo || 'película')"
+                class="poster-imagen"
+                (error)="onPosterError($event)" />
+              @if (tieneRestriccionEdad()) {
+                <span class="badge-edad">+{{ clasificacionEdad() }}</span>
+              }
+            </div>
+
+            <!-- Metadatos de la Película -->
+            <div class="pelicula-info-detalles">
+              @if (pelicula()?.estreno) {
+                <span class="badge-estreno">ESTRENO</span>
+              }
+              <h2 class="pelicula-titulo">{{ pelicula()?.titulo }}</h2>
+              <p class="pelicula-genero-duracion">
+                {{ pelicula()?.genero }}
+                @if (pelicula()?.duracion_min) {
+                  • {{ formatearDuracion(pelicula()?.duracion_min) }}
+                }
+              </p>
+              <div class="tags-formato-idioma">
+                @if (funcion()?.formato) {
+                  <span class="tag-formato">{{ funcion()?.formato }}</span>
+                }
+                @if (funcion()?.idioma) {
+                  <span class="tag-idioma">{{ funcion()?.idioma }}</span>
+                }
+              </div>
+            </div>
+          </div>
+
+          <!-- Bloque Fecha, Horario y Sala -->
+          <div class="funcion-detalles-grid">
+            <div class="caja-dato-funcion">
+              <span class="etiqueta-dato">Fecha &amp; Horario</span>
+              <p class="valor-dato">{{ formatearFechaHora(funcion()?.fecha_hora) }}</p>
+            </div>
+            <div class="caja-dato-funcion">
+              <span class="etiqueta-dato">Sala</span>
+              <p class="valor-dato sala-acento">{{ funcion()?.salas?.nombre || 'Sala' }}</p>
+            </div>
+          </div>
+        </article>
+
+        <!-- Tarjeta de Butacas Elegidas y Total a Pagar -->
+        <article class="tarjeta-resumen-compra">
+          <div class="resumen-cabecera">
+            <span class="titulo-butacas-elegidas">BUTACAS ELEGIDAS</span>
+            <span class="badge-conteo-butacas">
+              {{ estadoCompra.cantidadButacas() }} Seleccionada{{ estadoCompra.cantidadButacas() === 1 ? '' : 's' }}
+            </span>
+          </div>
+
+          <!-- Lista de Chips de Butacas Elegidas -->
+          <div class="lista-butacas-seleccionadas">
+            @for (b of estadoCompra.butacasSeleccionadas(); track b.id) {
+              <div class="item-butaca-elegida" [class.es-vip]="b.tipo === 'vip'">
+                <div class="butaca-info-izq">
+                  <span class="badge-codigo-butaca" [class.vip-pill]="b.tipo === 'vip'" [class.accesible-pill]="b.tipo === 'accesible'">
+                    {{ b.fila }}{{ b.numero }}
+                  </span>
+                  <div class="textos-butaca">
+                    <p class="nombre-butaca">Fila {{ b.fila }} • Butaca {{ b.numero }}</p>
+                    <p class="subtitulo-butaca">
+                      Entrada {{ b.tipo | uppercase }}
+                    </p>
+                  </div>
+                </div>
+                <div class="butaca-precio-accion">
+                  <span class="precio-item">{{ obtenerPrecioButaca(b.tipo) | precioArs }}</span>
+                  <button
+                    type="button"
+                    class="btn-quitar-butaca"
+                    (click)="quitarButaca(b.id)"
+                    title="Quitar butaca de la selección"
+                    aria-label="Quitar butaca">
+                    Quitar
+                  </button>
+                </div>
+              </div>
+            } @empty {
+              <div class="vacio-butacas">
+                <p>No seleccionaste butacas todavía.</p>
+                <span>Hacé clic sobre las butacas libres de la sala para agregarlas.</span>
+              </div>
+            }
+          </div>
+
+          <!-- Subtotales por Tipo de Butaca (2 decimales) -->
+          @if (estadoCompra.cantidadButacas() > 0) {
+            <div class="desglose-subtotales">
+              @if (estadoCompra.butacasNormales().length > 0) {
+                <div class="fila-subtotal">
+                  <span>{{ estadoCompra.butacasNormales().length }}x Normal ({{ precioNormal() | precioArs }})</span>
+                  <span class="valor-subtotal">{{ subtotalNormal() | precioArs }}</span>
+                </div>
+              }
+              @if (estadoCompra.butacasAccesibles().length > 0) {
+                <div class="fila-subtotal">
+                  <span>{{ estadoCompra.butacasAccesibles().length }}x Accesible ({{ precioAccesible() | precioArs }})</span>
+                  <span class="valor-subtotal">{{ subtotalAccesible() | precioArs }}</span>
+                </div>
+              }
+              @if (estadoCompra.butacasVip().length > 0) {
+                <div class="fila-subtotal vip-color">
+                  <span>{{ estadoCompra.butacasVip().length }}x VIP ({{ precioVip() | precioArs }})</span>
+                  <span class="valor-subtotal">{{ subtotalVip() | precioArs }}</span>
+                </div>
+              }
+            </div>
+          }
+
+          <!-- Total a Pagar -->
+          <div class="seccion-total">
+            <div>
+              <span class="etiqueta-total">TOTAL A PAGAR</span>
+              <span class="leyenda-impuestos">Impuestos nacionales incluidos</span>
+            </div>
+            <div class="monto-total-contenedor">
+              <span class="monto-total">{{ totalGeneral() | precioArs }}</span>
+            </div>
+          </div>
+
+          <!-- Avisos Condicionales: VIP, Restricción de Edad, Login Anónimo -->
+          <div class="contenedor-avisos-sala">
+            <!-- Aviso VIP -->
+            @if (estadoCompra.tieneVip()) {
+              <div class="aviso-banner aviso-vip" role="status">
+                <span class="icono-aviso">★</span>
+                <span>Estás comprando butaca VIP (+{{ recargoVipPct() }}% sobre la entrada normal)</span>
+              </div>
+            }
+
+            <!-- Aviso Restricción de Edad -->
+            @if (tieneRestriccionEdad()) {
+              <div class="aviso-banner aviso-edad" role="alert">
+                <span class="icono-aviso">⚠️</span>
+                <span>Película para mayores de {{ clasificacionEdad() }} años. Debe asistir un adulto.</span>
+              </div>
+            }
+
+            <!-- Aviso para usuarios anónimos en películas con restricción -->
+            @if (tieneRestriccionEdad() && esAnonimo()) {
+              <div class="aviso-banner aviso-login-requerido" role="alert">
+                <span class="icono-aviso">🔒</span>
+                <span>
+                  Para comprar entradas de esta película debés
+                  <a routerLink="/auth/login" class="link-iniciar-sesion">iniciar sesión</a>
+                  con tu cuenta para validar tu fecha de nacimiento.
+                </span>
+              </div>
+            }
+          </div>
+
+          <!-- Botones de Acción -->
+          <div class="acciones-resumen">
+            <button
+              type="button"
+              class="btn-continuar-dulceria"
+              [disabled]="estadoCompra.cantidadButacas() === 0"
+              (click)="continuarADulceria()">
+              <span>CONTINUAR A DULCERÍA ({{ estadoCompra.cantidadButacas() }} BUTACAS)</span>
+              <span class="flecha-cta" aria-hidden="true">→</span>
+            </button>
+
+            <button
+              type="button"
+              class="btn-omitir-dulceria"
+              [disabled]="estadoCompra.cantidadButacas() === 0"
+              (click)="omitirDulceria()">
+              Omitir dulcería e ir directo al pago
+            </button>
+          </div>
+        </article>
+      </aside>
+    </main>
+
+    <!-- MOBILE: Barra Inferior Fija y Drawer Desplegable (< 768px) -->
+    <div class="mobile-barra-fija" data-purpose="mobile-checkout-bar">
+      <!-- Backdrop translúcido al abrir el drawer -->
+      @if (resumenMobileAbierto()) {
+        <div class="mobile-drawer-backdrop" (click)="toggleResumenMobile()"></div>
       }
+
+      <!-- Bottom Sheet / Drawer de Butacas -->
+      <div class="mobile-drawer-contenido" [class.abierto]="resumenMobileAbierto()">
+        <header class="drawer-header" (click)="toggleResumenMobile()">
+          <div class="drawer-barra-arrastre"></div>
+          <div class="drawer-titulo-fila">
+            <span class="drawer-titulo">Detalle de tu selección</span>
+            <span class="drawer-toggle-icono">{{ resumenMobileAbierto() ? '▼' : '▲' }}</span>
+          </div>
+        </header>
+
+        @if (resumenMobileAbierto()) {
+          <div class="drawer-body">
+            <!-- Chips de Butacas en mobile -->
+            <div class="drawer-lista-butacas">
+              @for (b of estadoCompra.butacasSeleccionadas(); track b.id) {
+                <div class="drawer-item-butaca">
+                  <span class="badge-codigo-butaca">{{ b.fila }}{{ b.numero }}</span>
+                  <div class="drawer-item-textos">
+                    <p>Fila {{ b.fila }} • Butaca {{ b.numero }} ({{ b.tipo }})</p>
+                    <span class="drawer-item-precio">{{ obtenerPrecioButaca(b.tipo) | precioArs }}</span>
+                  </div>
+                  <button type="button" class="btn-quitar-butaca" (click)="quitarButaca(b.id)">Quitar</button>
+                </div>
+              } @empty {
+                <p class="drawer-vacio">No seleccionaste butacas todavía.</p>
+              }
+            </div>
+
+            <!-- Avisos en mobile -->
+            @if (estadoCompra.tieneVip()) {
+              <div class="aviso-banner aviso-vip">
+                ★ Butaca VIP (+{{ recargoVipPct() }}% sobre entrada normal)
+              </div>
+            }
+            @if (tieneRestriccionEdad()) {
+              <div class="aviso-banner aviso-edad">
+                ⚠️ +{{ clasificacionEdad() }} años: Debe asistir un adulto.
+              </div>
+            }
+            @if (tieneRestriccionEdad() && esAnonimo()) {
+              <div class="aviso-banner aviso-login-requerido">
+                🔒 <a routerLink="/auth/login" class="link-iniciar-sesion">Iniciá sesión</a> para validar tu edad.
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Barra de Resumen Rápido Móvil -->
+      <div class="mobile-barra-resumen">
+        <div class="mobile-resumen-info" (click)="toggleResumenMobile()">
+          <span class="mobile-conteo">{{ estadoCompra.cantidadButacas() }} butaca{{ estadoCompra.cantidadButacas() === 1 ? '' : 's' }}</span>
+          <span class="mobile-total">{{ totalGeneral() | precioArs }}</span>
+        </div>
+        <button
+          type="button"
+          class="mobile-btn-continuar"
+          [disabled]="estadoCompra.cantidadButacas() === 0"
+          (click)="continuarADulceria()">
+          <span>Continuar</span>
+          <span aria-hidden="true">→</span>
+        </button>
+      </div>
     </div>
   }
 </div>
-
-<button class="btn btn-primary" [disabled]="seleccionadas().length === 0" (click)="continuar()">
-  Continuar ({{ seleccionadas().length }} butaca{{ seleccionadas().length === 1 ? '' : 's' }})
-</button>

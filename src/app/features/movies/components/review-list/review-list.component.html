@@ -1,15 +1,55 @@
-<div class="resenas">
-  @if (resenas.length > 0) {
-    <p class="promedio">⭐ {{ promedio().toFixed(1) }} ({{ resenas.length }} reseña{{ resenas.length === 1 ? '' : 's' }})</p>
-  } @else {
-    <p class="ficha-meta">Todavía no hay reseñas para esta película.</p>
-  }
+<div class="resenas-container">
+  <div class="resenas-header">
+    <div class="header-titular">
+      <span class="material-symbols-outlined icono-comunidad">reviews</span>
+      <h3>Reseñas de la comunidad</h3>
+    </div>
 
-  @for (r of resenas; track r.id) {
-    <div class="card resena-item">
-      <p class="puntuacion">{{ '⭐'.repeat(r.puntuacion) }}</p>
-      <p>{{ r.comentario }}</p>
-      <p class="ficha-meta">{{ r.creado_en | date: 'd/M/yyyy' }}</p>
+    @if (resenas.length > 0) {
+      <div class="rating-resumen-pill">
+        <span class="material-symbols-outlined star-icon filled">star</span>
+        <span class="promedio-texto">{{ promedio().toFixed(1) }}</span>
+        <span class="total-resenas">({{ resenas.length }} {{ resenas.length === 1 ? 'reseña' : 'reseñas' }})</span>
+      </div>
+    }
+  </div>
+
+  @if (resenas.length === 0) {
+    <div class="sin-resenas-caja">
+      <span class="material-symbols-outlined icono-sin-resenas">forum</span>
+      <p class="sin-resenas-titulo">Sin reseñas todavía</p>
+      <p class="sin-resenas-sub">Sé el primero en compartir tu experiencia sobre esta película.</p>
+    </div>
+  } @else {
+    <div class="resenas-lista">
+      @for (r of resenas; track r.id) {
+        <article class="resena-item-card">
+          <div class="resena-top-fila">
+            <div class="usuario-info">
+              <span class="material-symbols-outlined avatar-icon">account_circle</span>
+              <span class="usuario-nombre">
+                {{ r.usuarios?.nombre ? (r.usuarios.nombre + ' ' + (r.usuarios.apellido || '')) : 'Espectador' }}
+              </span>
+            </div>
+
+            <div class="resena-estrellas">
+              @for (star of [1, 2, 3, 4, 5]; track star) {
+                <span
+                  class="material-symbols-outlined star-mini"
+                  [class.filled]="star <= r.puntuacion"
+                  [class.activa]="star <= r.puntuacion"
+                >star</span>
+              }
+            </div>
+          </div>
+
+          <p class="resena-comentario">{{ r.comentario }}</p>
+
+          <span class="resena-fecha">
+            {{ r.creado_en | date: 'd/M/yyyy, HH:mm' }}
+          </span>
+        </article>
+      }
     </div>
   }
 </div>

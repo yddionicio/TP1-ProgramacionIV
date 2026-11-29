@@ -1,105 +1,338 @@
-.cartelera-container {
-  padding: 2rem;
-  max-width: 1400px;
-  margin: 0 auto;
-
-  h2 {
-    font-size: 1.8rem;
-    font-weight: 700;
-    margin-bottom: 1.5rem;
-  }
-}
-
-// El secreto de la grilla ordenada
-.movies-grid {
-  display: grid;
-  // Crea columnas automáticas que miden mínimo 240px y se expanden equitativamente
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 1.5rem; // Espacio entre tarjetas
-}
-
-.movie-card {
-  background: var(--color-surface, #1e1e1e);
-  border: 1px solid var(--color-border, #333);
-  border-radius: var(--radius-md, 8px);
-  overflow: hidden; // Vital para que la imagen no se salga de los bordes redondeados
+.cartelera-page {
   display: flex;
   flex-direction: column;
-  transition: transform 0.2s ease, border-color 0.2s ease;
+  width: 100%;
+}
+
+// ---------- Hero Billboard Spotlight ----------
+.hero-spotlight {
+  position: relative;
+  width: 100%;
+  min-height: 480px;
+  background-color: var(--color-fondo);
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  padding: var(--espacio-5) var(--espacio-3) var(--espacio-6);
+  margin-bottom: var(--espacio-4);
+
+  @media (min-width: 768px) {
+    min-height: 540px;
+    padding: var(--espacio-6) var(--espacio-5) var(--espacio-6);
+  }
+}
+
+.hero-bg-wrapper {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+
+  .hero-bg-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 25%;
+    filter: brightness(0.7) contrast(1.1);
+  }
+
+  .hero-scrim-left {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      rgba(11, 14, 20, 0.95) 0%,
+      rgba(11, 14, 20, 0.8) 45%,
+      rgba(11, 14, 20, 0.3) 100%
+    );
+  }
+
+  .hero-scrim-bottom {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      180deg,
+      rgba(11, 14, 20, 0.2) 0%,
+      rgba(11, 14, 20, 0.7) 60%,
+      var(--color-fondo) 100%
+    );
+  }
+}
+
+.hero-content {
+  position: relative;
+  z-index: 2;
+  max-width: 680px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+}
+
+.hero-badges {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  flex-wrap: wrap;
+}
+
+.badge-rating-hero {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(21, 26, 35, 0.85);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 184, 0, 0.3);
+  padding: 3px 10px;
+  border-radius: var(--radio-pill);
+  font-family: var(--fuente-titulo);
+  font-size: 0.82rem;
+  color: var(--color-texto);
+
+  .star-icon {
+    font-size: 16px;
+    color: var(--color-terciario);
+  }
+
+  .votos-hero {
+    color: var(--color-texto-atenuado);
+    font-size: 0.72rem;
+  }
+}
+
+.hero-meta-tag {
+  font-size: 0.82rem;
+  color: var(--color-texto-atenuado);
+  font-weight: 600;
+}
+
+.hero-title {
+  font-size: 2.2rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  margin: 0;
+  color: var(--color-texto);
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.7);
+
+  @media (min-width: 768px) {
+    font-size: 3.2rem;
+  }
+}
+
+.hero-synopsis {
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: #D1D5DB;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-width: 580px;
+}
+
+.hero-ctas {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+  padding-top: var(--espacio-2);
+  flex-wrap: wrap;
+
+  .btn-hero-comprar {
+    box-shadow: 0 0 24px rgba(0, 229, 255, 0.45);
+  }
+}
+
+.hero-dots {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: var(--espacio-2);
+}
+
+.hero-dot {
+  width: 10px;
+  height: 6px;
+  border-radius: var(--radio-pill);
+  background: var(--color-superficie-elevada);
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  transition: all 0.3s ease;
+
+  &.activo {
+    width: 26px;
+    background: var(--color-primario);
+    box-shadow: 0 0 10px var(--color-primario);
+  }
+}
+
+// ---------- Contenedor Principal ----------
+.cartelera-main-container {
+  max-width: var(--ancho-max-desktop);
+  margin: 0 auto;
+  padding: 0 var(--espacio-3) var(--espacio-6);
+  width: 100%;
+}
+
+// ---------- Tabs Navegación ----------
+.tabs-navegacion {
+  display: flex;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-pill);
+  padding: 4px;
+  margin-bottom: var(--espacio-4);
+  max-width: 460px;
+}
+
+.tab-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 42px;
+  border-radius: var(--radio-pill);
+  background: transparent;
+  border: none;
+  color: var(--color-texto-atenuado);
+  font-family: var(--fuente-titulo);
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  .material-symbols-outlined {
+    font-size: 18px;
+  }
 
   &:hover {
-    transform: translateY(-4px);
-    border-color: var(--color-primary, #e50914);
+    color: var(--color-texto);
   }
 
-  // Contenedor estricto para la imagen del póster
-  .poster-container {
+  &.activo {
+    background: var(--color-superficie-alt);
+    color: var(--color-primario);
+    border: 1px solid var(--color-borde-fuerte);
+    box-shadow: var(--sombra-sm);
+  }
+}
+
+// ---------- Píldoras de Fechas ----------
+.seccion-fechas {
+  margin-bottom: var(--espacio-4);
+}
+
+.dias-pildoras-scroll {
+  display: flex;
+  gap: var(--espacio-2);
+  overflow-x: auto;
+  padding-bottom: var(--espacio-2);
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.dia-pildora-btn {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 74px;
+  height: 64px;
+  padding: 6px 12px;
+  border-radius: var(--radio-md);
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde-fuerte);
+  color: var(--color-texto-atenuado);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+
+  .dia-nombre {
+    font-family: var(--fuente-titulo);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .dia-numero {
+    font-family: var(--fuente-titulo);
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--color-texto);
+  }
+
+  &:hover {
+    border-color: var(--color-primario);
+    color: var(--color-texto);
+  }
+
+  &.activo {
+    background: var(--color-primario);
+    color: var(--color-primario-contraste);
+    border-color: var(--color-primario);
+    box-shadow: var(--resplandor-primario);
+
+    .dia-nombre, .dia-numero {
+      color: var(--color-primario-contraste);
+    }
+  }
+}
+
+// ---------- Grilla de Películas ----------
+.grid-peliculas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--espacio-4);
+  padding: var(--espacio-2) 0;
+
+  @media (max-width: 520px) {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: var(--espacio-3);
+  }
+}
+
+// ---------- Skeletons ----------
+.skeleton-card {
+  height: 380px;
+  display: flex;
+  flex-direction: column;
+
+  .skeleton-img {
     width: 100%;
-    height: 350px; // Altura fija uniforme para todos los pósters verticales
-    position: relative;
-    background: #000;
+    height: 260px;
+  }
+}
 
-    img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover; // Recorta la imagen proporcionalmente para rellenar sin deformar
-      display: block;
-    }
+// ---------- Estado Vacío ----------
+.estado-vacio {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: var(--espacio-6) var(--espacio-3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espacio-2);
+
+  .icono-vacio {
+    font-size: 48px;
+    color: var(--color-texto-apagado);
   }
 
-  // Zona de textos e info inferior
-  .movie-info {
-    padding: 1rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    flex-grow: 1;
+  h3 {
+    font-size: 1.2rem;
+    margin: 0;
+  }
 
-    .header-info {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 0.5rem;
-
-      h3 {
-        font-size: 1rem;
-        font-weight: 600;
-        margin: 0;
-        color: var(--color-text, #fff);
-        line-height: 1.3;
-      }
-
-      .badge-rating {
-        font-size: 0.7rem;
-        background: #333;
-        padding: 2px 6px;
-        border-radius: 4px;
-        font-weight: bold;
-      }
-    }
-
-    .formats {
-      font-size: 0.75rem;
-      color: var(--color-text-muted, #999);
-      margin: 0;
-    }
-
-    // Botón de estado abajo (Estreno, etc.)
-    .btn {
-      margin-top: auto; // Empuja el botón siempre al fondo de la tarjeta
-      width: 100%;
-      font-size: 0.85rem;
-      padding: 0.5rem;
-      background: var(--color-surface-alt, #2a2a2a);
-      border: 1px solid var(--color-border, #444);
-      color: #fff;
-      border-radius: 4px;
-      cursor: pointer;
-      text-align: center;
-
-      &:hover {
-        background: #3a3a3a;
-      }
-    }
+  p {
+    color: var(--color-texto-atenuado);
+    margin: 0;
   }
 }

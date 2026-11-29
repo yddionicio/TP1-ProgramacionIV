@@ -1,0 +1,336 @@
+.seleccion-page {
+  padding: var(--espacio-4) var(--espacio-3) var(--espacio-6);
+  width: 100%;
+}
+
+.seleccion-container {
+  max-width: var(--ancho-max-desktop, 960px);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-5, 20px);
+}
+
+.btn-volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--fuente-titulo, sans-serif);
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-texto-atenuado, #94a3b8);
+  text-decoration: none;
+  width: max-content;
+  padding: 6px 14px;
+  border-radius: var(--radio-pill, 9999px);
+  background: var(--color-superficie, #151a23);
+  border: 1px solid var(--color-borde, rgba(255, 255, 255, 0.08));
+  transition: all 0.2s ease;
+
+  .material-symbols-outlined {
+    font-size: 18px;
+    color: var(--color-primario, #00e5ff);
+  }
+
+  &:hover {
+    color: #ffffff;
+    border-color: var(--color-primario, #00e5ff);
+  }
+}
+
+.header-pelicula {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: var(--color-superficie, #151a23);
+  border: 1px solid var(--color-borde, rgba(255, 255, 255, 0.08));
+  border-radius: var(--radio-lg, 12px);
+  padding: 18px 24px;
+
+  .poster-mini {
+    width: 60px;
+    height: 90px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #0b0e14;
+    flex-shrink: 0;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+
+  .titulos-pelicula {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .badge-cine {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--color-primario, #00e5ff);
+  }
+
+  .peli-nombre {
+    margin: 0;
+    font-size: 1.4rem;
+    font-family: var(--fuente-display, sans-serif);
+    color: #ffffff;
+  }
+
+  .peli-meta {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--color-texto-secundario, #94a3b8);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .tag-edad {
+    padding: 2px 6px;
+    background: rgba(0, 229, 255, 0.12);
+    border: 1px solid rgba(0, 229, 255, 0.3);
+    border-radius: 4px;
+    color: var(--color-primario, #00e5ff);
+    font-weight: 700;
+    font-size: 0.75rem;
+  }
+}
+
+.subtitulo-seccion {
+  margin: 0 0 12px;
+  font-size: 1.1rem;
+  font-family: var(--fuente-display, sans-serif);
+  color: #ffffff;
+}
+
+/* Selector de Días */
+.selector-dias-pildoras {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  -webkit-overflow-scrolling: touch;
+
+  &::-webkit-scrollbar {
+    height: 4px;
+  }
+}
+
+.dia-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 68px;
+  min-height: 58px;
+  padding: 6px 12px;
+  background: var(--color-superficie, #151a23);
+  border: 1px solid var(--color-borde, rgba(255, 255, 255, 0.08));
+  border-radius: var(--radio-md, 8px);
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  .dia-nombre {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--color-texto-secundario, #94a3b8);
+  }
+
+  .dia-fecha {
+    font-size: 1rem;
+    font-weight: 800;
+    font-family: var(--fuente-display, sans-serif);
+    color: #ffffff;
+  }
+
+  &:hover {
+    border-color: rgba(0, 229, 255, 0.3);
+  }
+
+  &.activo {
+    background: rgba(0, 229, 255, 0.12);
+    border-color: var(--color-primario, #00e5ff);
+
+    .dia-nombre,
+    .dia-fecha {
+      color: var(--color-primario, #00e5ff);
+    }
+  }
+}
+
+/* Grilla de Funciones */
+.grid-funciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.tarjeta-funcion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px;
+  background: var(--color-superficie, #151a23);
+  border: 1px solid var(--color-borde, rgba(255, 255, 255, 0.08));
+  border-radius: var(--radio-lg, 12px);
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:hover {
+    border-color: var(--color-primario, #00e5ff);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+
+    .btn-seleccionar {
+      background: var(--color-primario, #00e5ff);
+      color: #0b0e14;
+    }
+  }
+
+  .funcion-hora-col {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    .hora-texto {
+      font-size: 1.45rem;
+      font-weight: 800;
+      font-family: var(--fuente-display, sans-serif);
+      color: #ffffff;
+    }
+
+    .sala-nombre {
+      font-size: 0.8rem;
+      color: var(--color-texto-secundario, #94a3b8);
+    }
+  }
+
+  .funcion-precios-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+}
+
+.precios-preventa-box {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+
+  .monto-preventa {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--color-primario, #00e5ff);
+    font-family: var(--fuente-display, sans-serif);
+  }
+
+  .monto-tachado {
+    font-size: 0.82rem;
+    color: var(--color-texto-secundario, #94a3b8);
+    text-decoration: line-through;
+    opacity: 0.7;
+  }
+
+  .badge-preventa-pill {
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    background: rgba(0, 229, 255, 0.15);
+    color: var(--color-primario, #00e5ff);
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+}
+
+.precio-regular-box {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+
+  .monto-regular {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: #ffffff;
+    font-family: var(--fuente-display, sans-serif);
+  }
+
+  .label-regular {
+    font-size: 0.72rem;
+    color: var(--color-texto-secundario, #94a3b8);
+  }
+}
+
+.btn-seleccionar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 14px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--color-borde, rgba(255, 255, 255, 0.12));
+  border-radius: 6px;
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  .material-symbols-outlined {
+    font-size: 16px;
+  }
+}
+
+.sin-funciones-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 40px 20px;
+  background: var(--color-superficie, #151a23);
+  border: 1px dashed var(--color-borde, rgba(255, 255, 255, 0.08));
+  border-radius: var(--radio-lg, 12px);
+
+  .icono-vacio {
+    font-size: 36px;
+    color: var(--color-texto-secundario, #94a3b8);
+    margin-bottom: 8px;
+  }
+
+  p {
+    margin: 0;
+    color: var(--color-texto-secundario, #94a3b8);
+    font-size: 0.9rem;
+  }
+}
+
+.cargando-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 40px;
+  color: var(--color-texto-secundario, #94a3b8);
+
+  .girando {
+    animation: rotar 1s linear infinite;
+    color: var(--color-primario, #00e5ff);
+  }
+}
+
+@keyframes rotar {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}

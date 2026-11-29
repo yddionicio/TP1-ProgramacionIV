@@ -1,0 +1,157 @@
+import { Injectable, inject } from '@angular/core';
+import { SupabaseService } from './supabase.service';
+
+export interface ItemCompraRpc {
+  tipo: 'producto' | 'combo';
+  id: string;
+  cantidad: number;
+}
+
+export interface ConfirmarCompraParams {
+  funcionId: string;
+  butacaIds: string[];
+  sesionId: string;
+  items: ItemCompraRpc[];
+  cuponCodigo: string | null;
+  usarCredito: boolean;
+  recompensaId: string | null;
+}
+
+@Injectable({ providedIn: 'root' })
+export class CompraService {
+  private supabase = inject(SupabaseService);
+
+  /**
+   * Invoca la función RPC atómica de PostgreSQL confirmar_compra.
+   * Valida edad, disponibilidad de butacas, holds, precios VIP, preventa, cupones, crédito y puntos.
+   * Devuelve el ID de la compra (UUID).
+   */
+  async confirmarCompra(params: ConfirmarCompraParams): Promise<string> {
+    const { data, error } = await this.supabase.client.rpc('confirmar_compra', {
+      p_funcion_id: params.funcionId,
+      p_butaca_ids: params.butacaIds,
+      p_sesion_id: params.sesionId,
+      p_items: params.items,
+      p_cupon_codigo: params.cuponCodigo,
+      p_usar_credito: params.usarCredito,
+      p_recompensa_id: params.recompensaId,
+    });
+
+    if (error) {
+      // Lanzar el error con el mensaje devuelto por Postgres
+      throw new Error(error.message);
+    }
+
+    return data as string;
+  }
+
+  /**
+   * Invoca la función RPC cancelar_compra.
+   * Solo hasta 2 horas antes de la función. Devuelve el monto acreditado en la cuenta.
+   */
+  async cancelarCompra(compraId: string): Promise<number> {
+    const { data, error } = await this.supabase.client.rpc('cancelar_compra', {
+      p_compra_id: compraId,
+    });
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return Number(data) || 0;
+  }
+
+  /**
+   * Obtiene el porcentaje de recargo VIP desde la tabla configuracion.
+   */
+  async obtenerRecargoVipPct(): Promise<number> {
+    try {
+      const { data } = await this.supabase.client
+        .from('configuracion')
+        .select('valor')
+        .eq('clave', 'recargo_vip_pct')
+        .maybeSingle();
+
+      if (data && data.valor) {
+        return Number(data.valor) || 40;
+      }
+    } catch (e) {
+      console.warn('Error al obtener recargo_vip_pct:', e);
+    }
+    return 40; // Default seguro
+  }
+
+  /**
+   * Obtiene una compra por ID con todas sus relaciones para la pantalla de confirmación.
+   */
+  async obtenerCompraPorId(compraId: string) {
+    const { data, error } = await this.supabase.client
+      .from('compras')
+      .select(`
+        *,
+        funciones(
+          fecha_hora,
+          precio_base,
+          peliculas(id, nombre, duracion_min, imagen_url, restriccion_edad),
+          salas(nombre)
+        ),
+        entradas(
+          butaca_id,
+          butacas(fila, numero, tipo)
+        ),
+        compra_productos(
+          cantidad,
+          precio_unitario,
+          producto_id,
+          combo_id,
+          productos(nombre),
+          combos(nombre)
+        )
+      `)
+      .eq('id', compraId)
+      .single();
+
+    if (error) throw error;
+    return data;
+  }
+
+  /**
+   * Obtiene todas las compras del usuario autenticado (confirmadas y canceladas)
+   * ordenadas cronológicamente descendente.
+   */
+  async listarComprasUsuario(usuarioId: string) {
+    const { data, error } = await this.supabase.client
+      .from('compras')
+      .select(`
+        *,
+        funciones(
+          id,
+          fecha_hora,
+          precio_base,
+          pelicula_id,
+          peliculas(id, nombre, duracion_min, imagen_url, restriccion_edad),
+          salas(nombre)
+        ),
+        entradas(
+          butaca_id,
+          butacas(fila, numero, tipo)
+        ),
+        compra_productos(
+          cantidad,
+          precio_unitario,
+          producto_id,
+          combo_id,
+          productos(nombre),
+          combos(nombre)
+        )
+      `)
+      .eq('usuario_id', usuarioId)
+      .order('creado_en', { ascending: false });
+
+    if (error) {
+      console.warn('Error al listar compras del usuario:', error);
+      return [];
+    }
+    return data || [];
+  }
+}

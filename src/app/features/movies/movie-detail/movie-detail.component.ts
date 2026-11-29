@@ -1,24 +1,153 @@
-import { Component, OnInit, signal, inject } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Component, OnInit, signal, computed, inject } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MoviesService } from '../../../core/services/movies.service';
+import { CarteleraService, PuntuacionPelicula } from '../../../core/services/cartelera.service';
+import { AlertasEstrenoService, calcularInfoPreventa } from '../../../core/services/alertas-estreno.service';
+import { ReviewsService } from '../../../core/services/reviews.service';
+import { AutenticacionService } from '../../../core/services/auth.service';
 import { Movie } from '../../../core/models/movie.model';
 import { ReviewList } from '../components/review-list/review-list.component';
 import { ReviewForm } from '../components/review-form/review-form.component';
+import { ImgFallbackDirective } from '../../../core/directives/img-fallback.directive';
+import { DuracionPipe } from '../../../core/pipes/duracion.pipe';
+import { PrecioArsPipe } from '../../../core/pipes/precio-ars.pipe';
 
 @Component({
   selector: 'app-movie-detail',
   standalone: true,
-  imports: [RouterLink, ReviewList, ReviewForm],
+  imports: [RouterLink, ReviewList, ReviewForm, ImgFallbackDirective, DuracionPipe, PrecioArsPipe],
   templateUrl: './movie-detail.component.html',
+  styleUrl: './movie-detail.component.scss',
 })
 export class MovieDetailComponent implements OnInit {
   private route = inject(ActivatedRoute);
+  private router = inject(Router);
   private moviesService = inject(MoviesService);
+  private carteleraService = inject(CarteleraService);
+  private alertasService = inject(AlertasEstrenoService);
+  private reviewsService = inject(ReviewsService);
+  auth = inject(AutenticacionService);
 
+  cargando = signal(true);
   pelicula = signal<Movie | null>(null);
+  resenas = signal<any[]>([]);
+  puntuacion = signal<PuntuacionPelicula | null>(null);
+  enviandoResena = signal(false);
+  alertaSuscrita = signal(false);
+  notificacionExito = signal('');
+
+  infoPreventa = computed(() => calcularInfoPreventa(this.pelicula()));
+
+  esFutura = computed(() => this.infoPreventa().esEstrenoFuturo);
+
+  debeAsistirAdulto = computed(() => {
+    const r = this.pelicula()?.restriccion_edad;
+    return r === 13 || r === 18;
+  });
+
+  edadBadge = computed(() => {
+    const r = this.pelicula()?.restriccion_edad;
+    if (!r) return 'ATP';
+    if (r >= 18) return '+18';
+    if (r >= 13) return '+13';
+    return `+${r}`;
+  });
+
+  formatosValidos = computed(() => {
+    const permitidos = ['2D', '3D', '4D', '5D'];
+    const formatos = this.pelicula()?.formatos ?? [];
+    const filtrados = formatos.filter(f => permitidos.includes(f.toUpperCase()));
+    return filtrados.length > 0 ? filtrados : ['2D'];
+  });
+
+  generosTexto = computed(() =>
+    (this.pelicula()?.pelicula_generos ?? []).map(pg => pg.generos.nombre).join(', ')
+  );
 
   async ngOnInit() {
-    const id = this.route.snapshot.paramMap.get('id')!;
-    this.pelicula.set(await this.moviesService.obtenerPorId(id) as Movie);
+    const id = this.route.snapshot.paramMap.get('id');
+    if (!id) {
+      this.router.navigate(['/peliculas']);
+      return;
+    }
+
+    try {
+      const data = await this.moviesService.obtenerPorId(id);
+      this.pelicula.set(data as Movie);
+
+      await this.cargarResenas(id);
+
+      // Puntuaciones
+      const puntosMap = await this.carteleraService.obtenerPuntuaciones();
+      if (puntosMap.has(id)) {
+        this.puntuacion.set(puntosMap.get(id)!);
+      }
+
+      // Alertas
+      const user = this.auth.usuarioActual();
+      if (user) {
+        const suscrito = await this.alertasService.consultarSuscripcion(id, user.id);
+        this.alertaSuscrita.set(suscrito);
+      }
+    } catch (e) {
+      console.error('Error cargando detalle de película:', e);
+    } finally {
+      this.cargando.set(false);
+    }
+  }
+
+  async cargarResenas(peliculaId: string) {
+    const lista = await this.reviewsService.listarPorPelicula(peliculaId);
+    this.resenas.set(lista);
+  }
+
+  async publicarResena(datos: { puntuacion: number; comentario: string }) {
+    const peli = this.pelicula();
+    if (!peli) return;
+
+    this.enviandoResena.set(true);
+    try {
+      await this.reviewsService.agregar({
+        pelicula_id: peli.id,
+        puntuacion: datos.puntuacion,
+        comentario: datos.comentario,
+      });
+
+      this.notificacionExito.set('¡Tu reseña fue publicada con éxito!');
+      await this.cargarResenas(peli.id);
+
+      const puntosMap = await this.carteleraService.obtenerPuntuaciones();
+      if (puntosMap.has(peli.id)) {
+        this.puntuacion.set(puntosMap.get(peli.id)!);
+      }
+
+      setTimeout(() => this.notificacionExito.set(''), 5000);
+    } catch (e: any) {
+      alert(e.message || 'Error al guardar la reseña.');
+    } finally {
+      this.enviandoResena.set(false);
+    }
+  }
+
+  async solicitarAlerta() {
+    const peli = this.pelicula();
+    if (!peli) return;
+
+    const user = this.auth.usuarioActual();
+    if (!user) {
+      this.router.navigate(['/auth/login'], {
+        queryParams: { returnUrl: `/peliculas/${peli.id}` },
+      });
+      return;
+    }
+
+    try {
+      await this.alertasService.suscribirAlerta(peli.id, user.id);
+      this.alertaSuscrita.set(true);
+      this.notificacionExito.set('¡Alerta activada! Te avisaremos apenas abra la preventa.');
+      setTimeout(() => this.notificacionExito.set(''), 5000);
+    } catch (e: any) {
+      console.warn('Error al activar alerta:', e.message);
+    }
   }
 }

@@ -1,44 +1,369 @@
-<h2>Candy bar</h2>
+<div class="checkout-layout">
+  @if (cargando()) {
+    <div class="checkout-cargando">
+      <span class="material-symbols-outlined girando">sync</span>
+      <span>Preparando tu orden de compra...</span>
+    </div>
+  } @else {
+    <!-- Barra Superior Informativa de Selección de Butacas -->
+    <div class="banner-hold" aria-label="Resumen de butacas seleccionadas">
+      <div class="hold-info">
+        <span class="material-symbols-outlined icono-hold">event_seat</span>
+        <span>
+          Butacas seleccionadas: <strong>{{ butacasSeleccionadas().length }}</strong> (se bloquean definitivamente al confirmar el pago).
+        </span>
+      </div>
+      <a [routerLink]="['/compra', funcionId, 'butacas']" class="link-cambiar-butacas">
+        Modificar butacas
+      </a>
+    </div>
 
-<div class="grid-productos">
-  @for (p of productos(); track p.id) {
-    <div class="card producto-item">
-      <span>{{ p.nombre }}</span>
-      <span>${{ p.precio }}</span>
-      <button class="btn btn-secondary" (click)="agregarProducto(p)">Agregar</button>
+    <!-- Error devuelto por la base de datos (RPC confirmar_compra) -->
+    @if (errorMensaje()) {
+      <div class="alerta-error-compra">
+        <div class="error-cabecera">
+          <span class="material-symbols-outlined">error</span>
+          <div class="error-textos">
+            <strong>No se pudo completar la compra</strong>
+            <p>{{ errorMensaje() }}</p>
+          </div>
+        </div>
+
+        @if (errorEsDeButacas()) {
+          <button type="button" class="btn-volver-mapa" (click)="volverAlMapa()">
+            <span class="material-symbols-outlined">event_seat</span>
+            <span>Volver al mapa y elegir otras butacas</span>
+          </button>
+        }
+      </div>
+    }
+
+    <!-- Alerta de Restricción de Edad -->
+    @if (peliculaRestringida()) {
+      <div class="alerta-restriccion-edad">
+        <div class="edad-badge">+{{ funcion()?.peliculas?.restriccion_edad }}</div>
+        <div class="edad-textos">
+          <strong>Película con Restricción de Edad (+{{ funcion()?.peliculas?.restriccion_edad }})</strong>
+          <p>
+            Debe asistir un adulto responsable.
+            @if (esAnonimo()) {
+              <span class="alerta-login-obligatorio">
+                Para comprar entradas de esta función debés
+                <a [routerLink]="['/auth/login']" [queryParams]="{ returnUrl: '/compra/' + funcionId + '/candy' }">
+                  iniciar sesión con tu cuenta
+                </a>
+                para validar tu fecha de nacimiento.
+              </span>
+            }
+          </p>
+        </div>
+      </div>
+    }
+
+    <!-- Aviso de Butacas VIP -->
+    @if (butacasVip().length > 0) {
+      <div class="aviso-butacas-vip">
+        <div class="vip-icono">
+          <span class="material-symbols-outlined">star</span>
+        </div>
+        <div class="vip-textos">
+          <strong>Estás comprando {{ butacasVip().length }} butaca(s) VIP (+{{ recargoVipPct() }}%)</strong>
+          <p>
+            Las butacas VIP de las filas R, S y T cuentan con asientos reclinables premium y servicio prioritario.
+            El recargo del {{ recargoVipPct() }}% ya está contemplado en el desglose.
+          </p>
+        </div>
+      </div>
+    }
+
+    <div class="checkout-grid">
+      <!-- Columna Izquierda: Menú Candy Bar & Recompensas -->
+      <section class="col-candy">
+        <!-- Recompensas de Fidelización (Solo logueados con puntos) -->
+        @if (auth.usuarioActual(); as u) {
+          @if (u.puntos_fidelizacion > 0 && recompensasDisponibles().length > 0) {
+            <div class="bloque-recompensas">
+              <div class="recompensas-header">
+                <span class="material-symbols-outlined">loyalty</span>
+                <div>
+                  <h3 class="recomp-titulo">Club CineApp • Canje de Puntos</h3>
+                  <p class="recomp-sub">Tenés <strong>{{ u.puntos_fidelizacion }} puntos</strong> acumulados.</p>
+                </div>
+              </div>
+
+              <div class="selector-recompensa-box">
+                <label class="label-select-recomp">Canjear beneficio para esta compra:</label>
+                <div class="chips-recompensas">
+                  <button
+                    type="button"
+                    class="chip-recomp"
+                    [class.activo]="recompensaSeleccionada() === null"
+                    (click)="seleccionarRecompensa(null)"
+                  >
+                    No canjear en esta compra
+                  </button>
+
+                  @for (r of recompensasDisponibles(); track r.id) {
+                    <button
+                      type="button"
+                      class="chip-recomp"
+                      [class.activo]="recompensaSeleccionada()?.id === r.id"
+                      [disabled]="u.puntos_fidelizacion < r.puntos_costo"
+                      (click)="seleccionarRecompensa(r)"
+                      [title]="u.puntos_fidelizacion < r.puntos_costo ? 'Puntos insuficientes' : ''"
+                    >
+                      <span class="material-symbols-outlined">
+                        {{ r.tipo === 'entrada' ? 'confirmation_number' : 'fastfood' }}
+                      </span>
+                      <span>{{ r.nombre }} ({{ r.puntos_costo }} pts)</span>
+                    </button>
+                  }
+                </div>
+
+                @if (avisoProductoRecompensaFaltante(); as aviso) {
+                  <div class="aviso-producto-faltante">
+                    <span class="material-symbols-outlined">info</span>
+                    <span>{{ aviso }}</span>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        }
+
+        <!-- Candy Bar: Combos Destacados -->
+        <div class="bloque-candy-seccion">
+          <div class="candy-header">
+            <span class="material-symbols-outlined">takeout_dining</span>
+            <h3>Combos Destacados del Candy Bar</h3>
+          </div>
+
+          <div class="grid-candy-items">
+            @for (c of combos(); track c.id) {
+              <div class="card-candy-item combo">
+                <div class="item-textos">
+                  <strong class="item-nombre">{{ c.nombre }}</strong>
+                  <p class="item-desc">{{ c.descripcion }}</p>
+                  <span class="item-precio">{{ c.precio | precioArs }}</span>
+                </div>
+                <button type="button" class="btn-agregar-candy" (click)="agregarCombo(c)">
+                  <span class="material-symbols-outlined">add</span>
+                  <span>Agregar</span>
+                </button>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Candy Bar: Snacks y Pochoclos Individuales -->
+        <div class="bloque-candy-seccion">
+          <div class="candy-header">
+            <span class="material-symbols-outlined">lunch_dining</span>
+            <h3>Pochoclos, Bebidas y Golosinas</h3>
+          </div>
+
+          <div class="grid-candy-items">
+            @for (p of productos(); track p.id) {
+              <div class="card-candy-item">
+                <div class="item-textos">
+                  <strong class="item-nombre">{{ p.nombre }}</strong>
+                  <span class="item-precio">{{ p.precio | precioArs }}</span>
+                </div>
+                <button type="button" class="btn-agregar-candy" (click)="agregarProducto(p)">
+                  <span class="material-symbols-outlined">add</span>
+                  <span>Agregar</span>
+                </button>
+              </div>
+            }
+          </div>
+        </div>
+      </section>
+
+      <!-- Columna Derecha: Resumen de Orden, Cupones, Crédito y Pago -->
+      <aside class="col-resumen">
+        <div class="tarjeta-resumen-orden">
+          <h2 class="resumen-titulo">Resumen de tu Compra</h2>
+
+          <!-- Película y Función -->
+          <div class="resumen-funcion-info">
+            <strong class="resumen-peli-nombre">{{ funcion()?.peliculas?.nombre }}</strong>
+            <div class="resumen-meta-linea">
+              <span>{{ funcion()?.salas?.nombre }}</span>
+              <span>•</span>
+              <span>{{ butacaIds().length }} entrada(s)</span>
+              @if (esPreventa()) {
+                <span class="badge-preventa-tag">PREVENTA</span>
+              }
+            </div>
+            <div class="butacas-resumen-lista">
+              @for (b of butacasSeleccionadas(); track b.id) {
+                <span class="tag-butaca-resumen" [class.vip]="b.tipo === 'vip'">
+                  Fila {{ b.fila }}-{{ b.numero }} {{ b.tipo === 'vip' ? '(VIP)' : '' }}
+                </span>
+              }
+            </div>
+          </div>
+
+          <!-- Items del Carrito -->
+          <div class="items-carrito-lista">
+            <!-- Entradas Normales -->
+            @if (butacasNormales().length > 0) {
+              <div class="carrito-fila">
+                <span class="fila-concepto">
+                  {{ butacasNormales().length }}x Entrada Estándar
+                </span>
+                <span class="fila-monto">
+                  {{ (butacasNormales().length * precioVigenteUnitario()) | precioArs }}
+                </span>
+              </div>
+            }
+
+            <!-- Entradas VIP -->
+            @if (butacasVip().length > 0) {
+              <div class="carrito-fila">
+                <span class="fila-concepto">
+                  {{ butacasVip().length }}x Entrada VIP (+{{ recargoVipPct() }}%)
+                </span>
+                <span class="fila-monto">
+                  {{ (butacasVip().length * (precioVigenteUnitario() * (1 + recargoVipPct() / 100))) | precioArs }}
+                </span>
+              </div>
+            }
+
+            <!-- Productos Candy -->
+            @for (item of carrito(); track $index) {
+              <div class="carrito-fila">
+                <div class="concepto-con-controles">
+                  <span class="item-c-nombre">{{ item.nombre }}</span>
+                  <div class="controles-cantidad">
+                    <button type="button" class="btn-qty" (click)="modificarCantidad($index, -1)">−</button>
+                    <span class="qty-num">{{ item.cantidad }}</span>
+                    <button type="button" class="btn-qty" (click)="modificarCantidad($index, 1)">+</button>
+                  </div>
+                </div>
+                <span class="fila-monto">{{ (item.precio * item.cantidad) | precioArs }}</span>
+              </div>
+            }
+          </div>
+
+          <!-- Sección Cupones de Descuento -->
+          <div class="seccion-cupones">
+            @if (cupon(); as c) {
+              <div class="cupon-aplicado-box">
+                <div class="cupon-aplicado-info">
+                  <span class="material-symbols-outlined icono-cupon">confirmation_number</span>
+                  <div>
+                    <strong class="cupon-codigo">{{ c.codigo }}</strong>
+                    <span class="cupon-pct">-{{ c.porcentaje }}% de descuento aplicado</span>
+                  </div>
+                </div>
+                <button type="button" class="btn-quitar-cupon" (click)="removerCupon()" title="Quitar cupón">
+                  <span class="material-symbols-outlined">close</span>
+                </button>
+              </div>
+            } @else {
+              <div class="input-cupon-box">
+                <input
+                  type="text"
+                  placeholder="Código de cupón o promoción"
+                  [(ngModel)]="codigoCuponInput"
+                  class="input-cupon"
+                />
+                <button type="button" class="btn-aplicar-cupon" (click)="aplicarCuponManual()">
+                  Aplicar
+                </button>
+              </div>
+            }
+
+            @if (mensajeCuponError()) {
+              <span class="error-cupon-texto">{{ mensajeCuponError() }}</span>
+            }
+          </div>
+
+          <!-- Sección Crédito de Cuenta (Solo logueados con crédito > 0) -->
+          @if (auth.usuarioActual(); as u) {
+            @if (u.credito_cuenta > 0) {
+              <div class="seccion-credito-cuenta">
+                <label class="switch-credito-label">
+                  <input
+                    type="checkbox"
+                    [checked]="usarCredito()"
+                    (change)="usarCredito.set(!usarCredito())"
+                  />
+                  <span class="switch-custom"></span>
+                  <div class="credito-textos">
+                    <strong>Usar saldo en cuenta ({{ u.credito_cuenta | precioArs }} disponible)</strong>
+                    <span>Se aplicará automáticamente a tu orden</span>
+                  </div>
+                </label>
+              </div>
+            }
+          }
+
+          <!-- Desglose de Totales -->
+          <div class="desglose-totales">
+            <div class="desglose-fila">
+              <span>Subtotal Bruto</span>
+              <span>{{ subtotalBruto() | precioArs }}</span>
+            </div>
+
+            @if (descuentoRecompensa() > 0) {
+              <div class="desglose-fila descuento">
+                <span>Canje Recompensa ({{ recompensaSeleccionada()?.nombre }})</span>
+                <span>-{{ descuentoRecompensa() | precioArs }}</span>
+              </div>
+            }
+
+            @if (descuentoCupon() > 0) {
+              <div class="desglose-fila descuento">
+                <span>Descuento Cupón ({{ cupon()?.codigo }})</span>
+                <span>-{{ descuentoCupon() | precioArs }}</span>
+              </div>
+            }
+
+            @if (creditoAplicado() > 0) {
+              <div class="desglose-fila credito">
+                <span>Crédito de Cuenta Aplicado</span>
+                <span>-{{ creditoAplicado() | precioArs }}</span>
+              </div>
+            }
+
+            <div class="desglose-fila total-final">
+              <span>Total a Pagar</span>
+              <span class="monto-total">{{ totalPagar() | precioArs }}</span>
+            </div>
+          </div>
+
+          <!-- Cartel de Pago Simulado -->
+          <div class="cartel-pago-simulado">
+            <span class="material-symbols-outlined">verified_user</span>
+            <div class="simulado-textos">
+              <strong>Pago simulado (Modo Demostración)</strong>
+              <span>No se requerirán datos de tarjeta ni pasarelas externas.</span>
+            </div>
+          </div>
+
+          <!-- Botón de Confirmación Principal -->
+          <button
+            type="button"
+            class="btn-confirmar-compra"
+            [disabled]="procesando() || (esAnonimo() && peliculaRestringida())"
+            (click)="confirmarCompra()"
+          >
+            @if (procesando()) {
+              <span class="material-symbols-outlined girando">sync</span>
+              <span>Procesando compra segura...</span>
+            } @else {
+              <span class="material-symbols-outlined">lock</span>
+              <span>Confirmar y Pagar ({{ totalPagar() | precioArs }})</span>
+            }
+          </button>
+
+          <span class="nota-legal-servidor">
+            El precio mostrado es orientativo. El total definitivo y las reglas de negocio son liquidados de forma atómica en el servidor PostgreSQL.
+          </span>
+        </div>
+      </aside>
     </div>
   }
 </div>
-
-<h3>Combos destacados</h3>
-<div class="grid-productos">
-  @for (c of combos(); track c.id) {
-    <div class="card producto-item combo-destacado">
-      <span>{{ c.nombre }}</span>
-      <span class="ficha-meta">{{ c.descripcion }}</span>
-      <span>${{ c.precio }}</span>
-      <button class="btn btn-secondary" (click)="agregarCombo(c)">Agregar</button>
-    </div>
-  }
-</div>
-
-<h3>Tu carrito</h3>
-<ul class="lista-carrito">
-  <li>{{ butacaIds.length }} entrada(s) — ${{ subtotalEntradas() }}</li>
-  @for (item of carrito(); track $index) {
-    <li>
-      {{ item.nombre }} — ${{ item.precio }}
-      <button class="btn btn-secondary" (click)="quitarItem($index)">Quitar</button>
-    </li>
-  }
-</ul>
-
-@if (cuponAplicado()) {
-  <p class="descuento-aplicado">Cupón {{ cuponAplicado() }} aplicado (-{{ descuento() * 100 }}%)</p>
-}
-
-<p class="total">Total: ${{ total() | number: '1.0-0' }}</p>
-
-<button class="btn btn-primary" [disabled]="procesando()" (click)="confirmarCompra()">
-  {{ procesando() ? 'Procesando...' : 'Confirmar y pagar' }}
-</button>

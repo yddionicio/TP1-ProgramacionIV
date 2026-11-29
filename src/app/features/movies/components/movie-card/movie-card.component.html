@@ -1,11 +1,133 @@
-<a class="tarjeta-pelicula" [routerLink]="['/peliculas', pelicula.id]">
-  @if (esPreventa()) {
-    <span class="badge badge-preventa">Preventa</span>
-  } @else if (esEstreno()) {
-    <span class="badge badge-estreno">Estreno</span>
-  }
-  <img [src]="pelicula.imagen_url" [alt]="pelicula.nombre" />
-  <h3>{{ pelicula.nombre }}</h3>
-  <p class="ficha-meta">{{ generosTexto() }}</p>
-  <p class="ficha-meta">{{ pelicula.formatos.join(' · ') }}</p>
-</a>
+<article class="tarjeta-pelicula">
+  <!-- Poster con badges y enlace al detalle -->
+  <div class="poster-contenedor">
+    <a [routerLink]="['/peliculas', pelicula.id]" class="poster-link">
+      <img
+        [src]="pelicula.imagen_url"
+        [alt]="pelicula.nombre"
+        [appImgFallback]="pelicula.nombre"
+        class="poster-img"
+        loading="lazy"
+      />
+      <div class="poster-degradado"></div>
+    </a>
+
+    <!-- Badges de estado superior -->
+    <div class="badges-superiores">
+      @if (infoPreventa().esEstrenoFuturo) {
+        @if (infoPreventa().preventaAbierta) {
+          <span class="badge badge-preventa">Preventa Abierta</span>
+        } @else {
+          <span class="badge badge-proximamente">Próximamente</span>
+        }
+      } @else if (esEstreno()) {
+        <span class="badge badge-estreno">Estreno</span>
+      }
+
+      <!-- Badge de estrellas con datos reales de la vista -->
+      <div class="badge-rating-pill">
+        @if (puntuacion && puntuacion.cantidad > 0) {
+          <span class="material-symbols-outlined star-icon filled">star</span>
+          <span class="promedio-valor">{{ puntuacion.promedio.toFixed(1) }}</span>
+          <span class="cantidad-votos">({{ puntuacion.cantidad }})</span>
+        } @else {
+          <span class="sin-resenas-texto">Sin reseñas</span>
+        }
+      </div>
+    </div>
+
+    <!-- Metadatos sobre el pie del póster -->
+    <div class="poster-info-pie">
+      <div class="tags-fila">
+        <span class="tag-formato">{{ formatosValidos().join(' · ') }}</span>
+        <span class="tag-edad">{{ edadTexto() }}</span>
+        <span class="tag-duracion">{{ pelicula.duracion_min | duracion }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cuerpo de la tarjeta -->
+  <div class="cuerpo-tarjeta">
+    <span class="generos-linea">{{ generosTexto() || 'Cine' }}</span>
+    <h3 class="pelicula-titulo">
+      <a [routerLink]="['/peliculas', pelicula.id]">{{ pelicula.nombre }}</a>
+    </h3>
+
+    <!-- CASO 1: ESTRENO FUTURO -->
+    @if (infoPreventa().esEstrenoFuturo) {
+      <div class="seccion-proximamente">
+        <p class="fecha-estreno-texto">
+          <span class="material-symbols-outlined icono-estreno">calendar_today</span>
+          <span>Estreno: {{ pelicula.fecha_estreno }}</span>
+        </p>
+
+        <!-- CASO 1A: PREVENTA ABIERTA (hoy >= inicioPreventa && hoy < fecha_estreno) -->
+        @if (infoPreventa().preventaAbierta) {
+          <div class="precios-preventa-fila">
+            <div class="precios-bloque">
+              <span class="precio-preventa-destacado">{{ (pelicula.precio_preventa || 2800) | precioArs }}</span>
+              <span class="precio-normal-tachado">{{ (pelicula.precio_base || 3800) | precioArs }}</span>
+            </div>
+            <span class="tag-preventa-ahorro">¡Precio Preventa!</span>
+          </div>
+
+          <a [routerLink]="['/compra', pelicula.id, 'funciones']" class="btn btn-primary w-100 btn-comprar">
+            <span class="material-symbols-outlined">confirmation_number</span>
+            <span>Comprar en Preventa</span>
+          </a>
+        } @else {
+          <!-- CASO 1B: PREVENTA AÚN NO ABIERTA (hoy < inicioPreventa) -->
+          <div class="preventa-bloqueada-box">
+            <!-- Botón deshabilitado con "Preventa desde el dd/mm" -->
+            <button type="button" class="btn btn-preventa-deshabilitado w-100" disabled>
+              <span class="material-symbols-outlined">lock_clock</span>
+              <span>Preventa desde el {{ infoPreventa().fechaInicioPreventaTexto }}</span>
+            </button>
+
+            <!-- Botón Avisarme -->
+            <button
+              type="button"
+              class="btn btn-alerta w-100"
+              [class.activada]="alertaActivada"
+              (click)="solicitarAlerta($event)"
+            >
+              <span class="material-symbols-outlined">
+                {{ alertaActivada ? 'check_circle' : 'notifications_active' }}
+              </span>
+              <span>{{ alertaActivada ? 'Alerta activada' : 'Avisarme del estreno' }}</span>
+            </button>
+          </div>
+        }
+      </div>
+    } @else {
+      <!-- CASO 2: PELÍCULA EN CARTELERA REGULAR (desaparece la preventa) -->
+      <div class="seccion-horarios">
+        <div class="horarios-header">
+          <span class="material-symbols-outlined icono-reloj">schedule</span>
+          <span class="horarios-titulo">Horarios de hoy:</span>
+        </div>
+
+        @if (horarios.length > 0) {
+          <div class="pildoras-horarios">
+            @for (h of horarios; track h.id) {
+              <a
+                [routerLink]="['/compra', h.id, 'butacas']"
+                class="pildora-hora"
+                title="Comprar para las {{ h.hora }}"
+              >
+                {{ h.hora }}
+              </a>
+            }
+          </div>
+        } @else {
+          <p class="sin-funciones-texto">Sin funciones para la fecha seleccionada</p>
+        }
+
+        <a [routerLink]="['/compra', pelicula.id, 'funciones']" class="btn btn-primary w-100 btn-comprar">
+          <span class="material-symbols-outlined">confirmation_number</span>
+          <span>Comprar Entradas</span>
+        </a>
+      </div>
+    }
+  </div>
+</article>

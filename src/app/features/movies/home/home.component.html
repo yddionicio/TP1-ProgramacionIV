@@ -1,14 +1,155 @@
-<section class="cartelera-container">
-  <h2>Películas en Cartelera</h2>
-  
-  <app-movie-search (filtrar)="aplicarFiltro($event)"></app-movie-search>
-  
-  <!-- Contenedor de la grilla -->
-  <div class="grid-peliculas">
-    @for (peli of peliculas(); track peli.id) {
-      <app-movie-card [pelicula]="peli" />
-    } @empty {
-      <p>No se encontraron películas.</p>
+<div class="cartelera-page">
+  <!-- HERO SPOTLIGHT CAROUSEL (Las 3 películas más vendidas / recientes) -->
+  @if (heroPelicula(); as hero) {
+    <section class="hero-spotlight" aria-label="Película destacada">
+      <div class="hero-bg-wrapper">
+        <img
+          [src]="hero.imagen_url"
+          [alt]="hero.nombre"
+          [appImgFallback]="hero.nombre"
+          class="hero-bg-img"
+        />
+        <div class="hero-scrim-left"></div>
+        <div class="hero-scrim-bottom"></div>
+      </div>
+
+      <div class="hero-content">
+        <!-- Badges del Hero -->
+        <div class="hero-badges">
+          <span class="badge badge-preventa">
+            @switch (origenHero()) {
+              @case ('ventas') { Más vendida }
+              @case ('estreno') { Estreno reciente }
+              @default { Destacada }
+            }
+          </span>
+          @if (obtenerPuntuacionPelicula(hero.id); as punt) {
+            <div class="badge-rating-hero">
+              <span class="material-symbols-outlined star-icon filled">star</span>
+              <strong>{{ punt.promedio.toFixed(1) }}</strong>
+              <span class="votos-hero">({{ punt.cantidad }})</span>
+            </div>
+          }
+          <span class="hero-meta-tag">· {{ hero.duracion_min | duracion }}</span>
+          @if (hero.restriccion_edad) {
+            <span class="badge badge-edad">+{{ hero.restriccion_edad }}</span>
+          }
+        </div>
+
+        <h1 class="hero-title">{{ hero.nombre }}</h1>
+        <p class="hero-synopsis">{{ hero.sinopsis }}</p>
+
+        <!-- Botones de Acción -->
+        <div class="hero-ctas">
+          <a [routerLink]="['/compra', hero.id, 'funciones']" class="btn btn-primary btn-hero-comprar">
+            <span class="material-symbols-outlined">confirmation_number</span>
+            Comprar Entradas
+          </a>
+          <a [routerLink]="['/peliculas', hero.id]" class="btn btn-secondary">
+            <span class="material-symbols-outlined">info</span>
+            Ver Ficha
+          </a>
+        </div>
+
+        <!-- Indicadores de Carousel (Dots) -->
+        @if (destacadasHero().length > 1) {
+          <div class="hero-dots" role="tablist" aria-label="Películas destacadas">
+            @for (p of destacadasHero(); track p.id; let idx = $index) {
+              <button
+                type="button"
+                class="hero-dot"
+                [class.activo]="idx === indiceHeroActual()"
+                (click)="setHeroIndex(idx)"
+                [attr.aria-label]="'Ver película ' + p.nombre"
+              ></button>
+            }
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- CONTENEDOR PRINCIPAL -->
+  <div class="cartelera-main-container">
+    <!-- TABS: EN CARTELERA VS PRÓXIMAMENTE -->
+    <div class="tabs-navegacion">
+      <button
+        type="button"
+        class="tab-btn"
+        [class.activo]="tabActiva() === 'cartelera'"
+        (click)="cambiarTab('cartelera')"
+      >
+        <span class="material-symbols-outlined">movie</span>
+        En Cartelera ({{ peliculasEnCartelera().length }})
+      </button>
+
+      <button
+        type="button"
+        class="tab-btn"
+        [class.activo]="tabActiva() === 'proximamente'"
+        (click)="cambiarTab('proximamente')"
+      >
+        <span class="material-symbols-outlined">upcoming</span>
+        Próximos Estrenos ({{ peliculasProximamente().length }})
+      </button>
+    </div>
+
+    <!-- SELECTOR DE FECHAS EN PÍLDORAS (Solo en modo Cartelera) -->
+    @if (tabActiva() === 'cartelera') {
+      <section class="seccion-fechas" aria-label="Días disponibles para funciones">
+        <div class="dias-pildoras-scroll">
+          @for (dia of diasPildoras(); track dia.fechaYMD) {
+            <button
+              type="button"
+              class="dia-pildora-btn"
+              [class.activo]="diaSeleccionado() === dia.fechaYMD"
+              (click)="seleccionarDia(dia.fechaYMD)"
+            >
+              <span class="dia-nombre">{{ dia.diaNombre }}</span>
+              <span class="dia-numero">{{ dia.diaNumero }}</span>
+            </button>
+          }
+        </div>
+      </section>
+    }
+
+    <!-- BUSCADOR & FILTROS POR GÉNERO MULTI-CHIPS -->
+    <app-movie-search
+      [listaGeneros]="generosDisponibles()"
+      (filtrar)="aplicarFiltros($event)"
+    ></app-movie-search>
+
+    <!-- ESTADO DE CARGA (SKELETONS) -->
+    @if (cargando()) {
+      <div class="grid-peliculas">
+        @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+          <div class="card skeleton-card">
+            <div class="skeleton skeleton-img"></div>
+            <div class="skeleton skeleton-text" style="width: 70%; height: 16px; margin: 12px 0 6px;"></div>
+            <div class="skeleton skeleton-text" style="width: 40%; height: 12px;"></div>
+          </div>
+        }
+      </div>
+    } @else {
+      <!-- LISTADO DE TARJETAS DE PELÍCULAS -->
+      <div class="grid-peliculas">
+        @for (peli of peliculasVisibles(); track peli.id) {
+          <app-movie-card
+            [pelicula]="peli"
+            [puntuacion]="obtenerPuntuacionPelicula(peli.id)"
+            [horarios]="obtenerHorariosPelicula(peli.id)"
+            [esModoProximamente]="tabActiva() === 'proximamente'"
+            [alertaActivada]="tieneAlerta(peli.id)"
+            (avisarme)="manejarAvisarme($event)"
+          />
+        } @empty {
+          <div class="estado-vacio">
+            <span class="material-symbols-outlined icono-vacio">search_off</span>
+            <h3>No se encontraron películas</h3>
+            <p>Intentá con otro título o limpiando los géneros seleccionados.</p>
+          </div>
+        }
+      </div>
     }
   </div>
-</section>
+</div>

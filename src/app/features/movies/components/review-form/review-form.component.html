@@ -1,15 +1,66 @@
-<form [formGroup]="form" (ngSubmit)="onSubmit()" class="card">
-  <h4>Dejá tu reseña</h4>
-
-  <div class="estrellas">
-    @for (n of [1, 2, 3, 4, 5]; track n) {
-      <button type="button" class="estrella" [class.activa]="n <= (form.value.puntuacion ?? 0)" (click)="elegirPuntuacion(n)">★</button>
-    }
+<div class="review-form-card card">
+  <div class="form-header">
+    <span class="material-symbols-outlined icono-opinion">rate_review</span>
+    <h4>Dejá tu opinión</h4>
   </div>
 
-  <div class="input-group">
-    <textarea class="input" formControlName="comentario" rows="3" placeholder="¿Qué te pareció la película?"></textarea>
-  </div>
+  @if (!estaAutenticado) {
+    <div class="alerta alerta-info">
+      <span class="material-symbols-outlined">info</span>
+      <span>Debés iniciar sesión para publicar una reseña.</span>
+    </div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="form-body">
+      <!-- Selector de Estrellas Interactivas -->
+      <div class="selector-estrellas-grupo">
+        <label class="estrellas-label">Tu puntuación:</label>
+        <div class="estrellas-fila" role="radiogroup" aria-label="Calificación de 1 a 5 estrellas">
+          @for (n of [1, 2, 3, 4, 5]; track n) {
+            <button
+              type="button"
+              class="estrella-btn"
+              [class.activa]="n <= (form.value.puntuacion ?? 0)"
+              (click)="elegirPuntuacion(n)"
+              [attr.aria-label]="n + ' estrellas'"
+            >
+              <span class="material-symbols-outlined" [class.filled]="n <= (form.value.puntuacion ?? 0)">star</span>
+            </button>
+          }
+        </div>
+        @if (form.get('puntuacion')?.touched && form.get('puntuacion')?.invalid) {
+          <span class="error-text">Seleccioná al menos 1 estrella.</span>
+        }
+      </div>
 
-  <button type="submit" class="btn btn-primary" [disabled]="form.invalid">Publicar reseña</button>
-</form>
+      <!-- Comentario (hasta 300 caracteres) -->
+      <div class="input-group">
+        <div class="label-fila">
+          <label for="comentario-input">Comentario:</label>
+          <span class="contador-chars" [class.limite]="caracteresRestantes() < 20">
+            {{ caracteresRestantes() }} restantes
+          </span>
+        </div>
+        <textarea
+          id="comentario-input"
+          class="input"
+          formControlName="comentario"
+          rows="3"
+          maxlength="300"
+          placeholder="¿Qué te pareció la película? Compartí tu experiencia (máx. 300 caracteres)..."
+        ></textarea>
+        @if (form.get('comentario')?.touched && form.get('comentario')?.hasError('required')) {
+          <span class="error-text">El comentario no puede estar vacío.</span>
+        }
+      </div>
+
+      <button
+        type="submit"
+        class="btn btn-primary btn-submit"
+        [disabled]="form.invalid || enviando"
+      >
+        <span class="material-symbols-outlined">send</span>
+        {{ enviando ? 'Publicando...' : 'Publicar Reseña' }}
+      </button>
+    </form>
+  }
+</div>

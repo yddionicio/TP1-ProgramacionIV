@@ -1,0 +1,199 @@
+<div class="log-page">
+  <!-- Header de la Sección -->
+  <header class="seccion-header">
+    <div class="header-titulos">
+      <div class="badge-seccion">
+        <span class="material-symbols-outlined">receipt_long</span>
+        <span>Auditoría y Seguridad</span>
+      </div>
+      <h1 class="titulo-principal">Log de Actividad</h1>
+      <p class="subtitulo">
+        Registro inmutable de transacciones, creaciones, modificaciones y validaciones de entradas del complejo.
+      </p>
+    </div>
+
+    <div class="header-acciones">
+      <button type="button" class="btn-refrescar" (click)="cargarLogs()" [disabled]="cargando()">
+        <span class="material-symbols-outlined" [class.girando]="cargando()">refresh</span>
+        <span>Refrescar Log</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Barra de Filtros -->
+  <div class="filtros-bar">
+    <div class="filtros-grupo">
+      <div class="filtro-item">
+        <label class="filtro-label">Entidad:</label>
+        <select
+          [ngModel]="filtroEntidad()"
+          (ngModelChange)="filtroEntidad.set($event); aplicarFiltro()"
+          class="filtro-select"
+        >
+          <option value="">Todas las entidades</option>
+          @for (e of entidadesDisponibles; track e) {
+            <option [value]="e">{{ e | uppercase }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="filtro-item">
+        <label class="filtro-label">Acción:</label>
+        <select
+          [ngModel]="filtroAccion()"
+          (ngModelChange)="filtroAccion.set($event); aplicarFiltro()"
+          class="filtro-select"
+        >
+          <option value="">Todas las acciones</option>
+          @for (a of accionesDisponibles; track a) {
+            <option [value]="a">{{ a }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <div class="contador-registros">
+      <span>{{ totalRegistros() }} eventos registrados</span>
+    </div>
+  </div>
+
+  <!-- Tabla de Auditoría -->
+  @if (cargando()) {
+    <div class="cargando-box">
+      <span class="material-symbols-outlined girando">sync</span>
+      <span>Cargando eventos de auditoría...</span>
+    </div>
+  } @else if (logs().length === 0) {
+    <div class="estado-vacio">
+      <span class="material-symbols-outlined icono-vacio">history_toggle_off</span>
+      <h3>No hay actividad registrada</h3>
+      <p>Aún no se han generado eventos con los filtros aplicados.</p>
+    </div>
+  } @else {
+    <div class="tabla-contenedor">
+      <table class="tabla-log">
+        <thead>
+          <tr>
+            <th>Fecha y Hora</th>
+            <th>Usuario Responsable</th>
+            <th>Acción</th>
+            <th>Entidad</th>
+            <th>ID Entidad</th>
+            <th class="th-acciones">Detalle</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (l of logs(); track l.id) {
+            <tr>
+              <td>
+                <span class="fecha-texto">{{ l.creado_en | fechaLocal: 'completa' }}</span>
+              </td>
+              <td>
+                <div class="celda-usuario">
+                  <span class="material-symbols-outlined u-icono">person</span>
+                  <div class="u-textos">
+                    <strong class="u-nombre">
+                      {{ l.usuarios?.nombre ? (l.usuarios?.nombre + ' ' + l.usuarios?.apellido) : 'Sistema / Anónimo' }}
+                    </strong>
+                    @if (l.usuarios?.email) {
+                      <span class="u-email">{{ l.usuarios?.email }}</span>
+                    }
+                  </div>
+                </div>
+              </td>
+              <td>
+                <span class="badge-accion" [class]="l.accion.toLowerCase()">
+                  {{ l.accion }}
+                </span>
+              </td>
+              <td>
+                <span class="badge-entidad">{{ l.entidad }}</span>
+              </td>
+              <td>
+                <code class="id-entidad">{{ l.entidad_id ? l.entidad_id.substring(0, 8) + '...' : '—' }}</code>
+              </td>
+              <td class="td-acciones">
+                <button
+                  type="button"
+                  class="btn-ver-detalle"
+                  (click)="verDetalleJson(l)"
+                  title="Ver payload JSON"
+                >
+                  <span class="material-symbols-outlined">data_object</span>
+                  <span>Payload</span>
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Paginación -->
+    <div class="paginacion-bar">
+      <div class="pag-info">
+        Página <strong>{{ paginaActual() }}</strong> de <strong>{{ totalPaginas() }}</strong>
+      </div>
+
+      <div class="pag-botones">
+        <button
+          type="button"
+          class="btn-pag"
+          (click)="cambiarPagina(-1)"
+          [disabled]="paginaActual() <= 1"
+        >
+          <span class="material-symbols-outlined">chevron_left</span>
+          <span>Anterior</span>
+        </button>
+
+        <button
+          type="button"
+          class="btn-pag"
+          (click)="cambiarPagina(1)"
+          [disabled]="paginaActual() >= totalPaginas()"
+        >
+          <span>Siguiente</span>
+          <span class="material-symbols-outlined">chevron_right</span>
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- Modal Detalle JSON (Payload) -->
+  @if (modalDetalleAbierto(); as m) {
+    <div class="modal-backdrop" (click)="cerrarModalDetalle()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <div class="modal-titulo-box">
+            <span class="material-symbols-outlined icono-modal">data_object</span>
+            <div>
+              <h2 class="modal-titulo">Detalle del Evento de Auditoría</h2>
+              <span class="modal-sub">
+                ID: {{ logSeleccionado()?.id }} • Acción: {{ logSeleccionado()?.accion }}
+              </span>
+            </div>
+          </div>
+          <button type="button" class="btn-cerrar-modal" (click)="cerrarModalDetalle()">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </header>
+
+        <div class="modal-body">
+          <div class="meta-row">
+            <div>Entidad: <strong>{{ logSeleccionado()?.entidad }}</strong></div>
+            <div>Fecha: <strong>{{ logSeleccionado()?.creado_en | fechaLocal: 'completa' }}</strong></div>
+          </div>
+
+          <label class="campo-label">Contenido JSON (`detalle`):</label>
+          <pre class="json-bloque"><code>{{ formatearJson(logSeleccionado()?.detalle) }}</code></pre>
+        </div>
+
+        <footer class="modal-footer">
+          <button type="button" class="btn-cerrar-simple" (click)="cerrarModalDetalle()">
+            Cerrar
+          </button>
+        </footer>
+      </div>
+    </div>
+  }
+</div>

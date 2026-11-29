@@ -1,0 +1,173 @@
+<div class="reportes-page">
+  <!-- Header de la Sección -->
+  <header class="seccion-header">
+    <div class="header-titulos">
+      <div class="badge-seccion">
+        <span class="material-symbols-outlined">analytics</span>
+        <span>Inteligencia de Negocio</span>
+      </div>
+      <h1 class="titulo-principal">Reportes y Estadísticas</h1>
+      <p class="subtitulo">
+        Auditoría de ingresos, rendimiento de taquilla por película y balance gastronómico del candy bar.
+      </p>
+    </div>
+
+    <!-- Botones de Exportación -->
+    <div class="header-acciones">
+      <button
+        type="button"
+        class="btn-exportar excel"
+        (click)="exportarExcel()"
+        [disabled]="exportando() || cargando()"
+        title="Descargar libro de cálculo Excel"
+      >
+        <span class="material-symbols-outlined">table_view</span>
+        <span>Exportar Excel (.xlsx)</span>
+      </button>
+
+      <button
+        type="button"
+        class="btn-exportar pdf"
+        (click)="exportarPdf()"
+        [disabled]="exportando() || cargando()"
+        title="Generar resumen ejecutivo en PDF"
+      >
+        <span class="material-symbols-outlined">picture_as_pdf</span>
+        <span>Descargar PDF</span>
+      </button>
+    </div>
+  </header>
+
+  @if (cargando()) {
+    <div class="cargando-box">
+      <span class="material-symbols-outlined girando">sync</span>
+      <span>Calculando reportes y métricas...</span>
+    </div>
+  } @else {
+    <!-- KPIs Generales -->
+    <section class="kpis-reporte-grid">
+      <div class="kpi-rep-card cyan">
+        <span class="kpi-rep-label">Recaudación Total</span>
+        <div class="kpi-rep-valor cyan">{{ totalFacturacion() | precioArs }}</div>
+        <span class="kpi-rep-sub">En el período registrado</span>
+      </div>
+
+      <div class="kpi-rep-card ambar">
+        <span class="kpi-rep-label">Entradas Emitidas</span>
+        <div class="kpi-rep-valor ambar">{{ totalEntradas() }}</div>
+        <span class="kpi-rep-sub">Butacas ocupadas</span>
+      </div>
+
+      <div class="kpi-rep-card verde">
+        <span class="kpi-rep-label">Órdenes / Compras</span>
+        <div class="kpi-rep-valor verde">{{ totalCompras() }}</div>
+        <span class="kpi-rep-sub">Transacciones procesadas</span>
+      </div>
+
+      <div class="kpi-rep-card rosa">
+        <span class="kpi-rep-label">Ticket Promedio</span>
+        <div class="kpi-rep-valor rosa">{{ ticketPromedio() | precioArs }}</div>
+        <span class="kpi-rep-sub">Por orden de compra</span>
+      </div>
+    </section>
+
+    <!-- Gráficos Interactivos (Chart.js) -->
+    <section class="graficos-grid">
+      <!-- Gráfico 1: Facturación Diaria -->
+      <div class="grafico-card">
+        <div class="grafico-header">
+          <div class="grafico-titulo-box">
+            <span class="material-symbols-outlined icono-g cyan">trending_up</span>
+            <h3 class="grafico-titulo">Evolución de Facturación Diaria</h3>
+          </div>
+          <span class="grafico-sub">Últimos días de operación</span>
+        </div>
+        <div class="canvas-wrapper">
+          <canvas #chartFacturacion></canvas>
+        </div>
+      </div>
+
+      <!-- Gráfico 2: Top Películas -->
+      <div class="grafico-card">
+        <div class="grafico-header">
+          <div class="grafico-titulo-box">
+            <span class="material-symbols-outlined icono-g rosa">leaderboard</span>
+            <h3 class="grafico-titulo">Top Películas Más Vistas</h3>
+          </div>
+          <span class="grafico-sub">Entradas por título</span>
+        </div>
+        <div class="canvas-wrapper">
+          <canvas #chartPeliculas></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tablas de Detalle -->
+    <section class="tablas-reporte-grid">
+      <!-- Tabla Facturación -->
+      <div class="tabla-panel">
+        <div class="panel-header">
+          <h3 class="panel-titulo">Facturación por Día</h3>
+          <span class="badge-contador">{{ facturacion().length }} días</span>
+        </div>
+
+        <div class="tabla-scroll">
+          <table class="tabla-datos">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Compras</th>
+                <th>Entradas</th>
+                <th class="th-numero">Total ($)</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (f of facturacion(); track f.dia) {
+                <tr>
+                  <td><code class="fecha-code">{{ f.dia }}</code></td>
+                  <td>{{ f.compras }}</td>
+                  <td>{{ f.entradas_vendidas }}</td>
+                  <td class="td-numero font-bold cyan">{{ f.facturacion | precioArs }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tabla Productos Candy -->
+      <div class="tabla-panel">
+        <div class="panel-header">
+          <h3 class="panel-titulo">Ranking Candy Bar</h3>
+          <span class="badge-contador">{{ productos().length }} ítems</span>
+        </div>
+
+        <div class="tabla-scroll">
+          <table class="tabla-datos">
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th class="th-numero">Unidades Vendidas</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (prod of productos(); track prod.producto_id) {
+                <tr>
+                  <td>
+                    <div class="celda-prod">
+                      <span class="material-symbols-outlined icono-snack">fastfood</span>
+                      <span>{{ prod.nombre }}</span>
+                    </div>
+                  </td>
+                  <td class="td-numero">
+                    <span class="unidades-badge">{{ prod.unidades }} un.</span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  }
+</div>

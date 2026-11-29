@@ -1,0 +1,332 @@
+<div class="usuarios-page">
+  <!-- Header de la Sección -->
+  <header class="seccion-header">
+    <div class="header-titulos">
+      <div class="badge-seccion">
+        <span class="material-symbols-outlined">badge</span>
+        <span>Control de Acceso y Clientes</span>
+      </div>
+      <h1 class="titulo-principal">Gestión de Usuarios y Roles</h1>
+      <p class="subtitulo">
+        Administrá las cuentas de clientes, asigná personal al staff o promové usuarios a administradores mediante el RPC seguro de PostgreSQL.
+      </p>
+    </div>
+  </header>
+
+  <!-- Métricas Rápidas de Usuarios -->
+  <section class="kpi-usuarios-grid">
+    <div class="kpi-u-card">
+      <div class="kpi-u-header">
+        <span class="kpi-u-etiqueta">Total Cuentas</span>
+        <span class="material-symbols-outlined icono-u">group</span>
+      </div>
+      <div class="kpi-u-valor">{{ totalUsuarios() }}</div>
+      <span class="kpi-u-sub">Registrados en el cine</span>
+    </div>
+
+    <div class="kpi-u-card">
+      <div class="kpi-u-header">
+        <span class="kpi-u-etiqueta">Clientes</span>
+        <span class="material-symbols-outlined icono-u verde">person</span>
+      </div>
+      <div class="kpi-u-valor verde">{{ totalClientes() }}</div>
+      <span class="kpi-u-sub">Compradores habituales</span>
+    </div>
+
+    <div class="kpi-u-card">
+      <div class="kpi-u-header">
+        <span class="kpi-u-etiqueta">Staff / Empleados</span>
+        <span class="material-symbols-outlined icono-u ambar">engineering</span>
+      </div>
+      <div class="kpi-u-valor ambar">{{ totalEmpleados() }}</div>
+      <span class="kpi-u-sub">Validación QR y Candy</span>
+    </div>
+
+    <div class="kpi-u-card">
+      <div class="kpi-u-header">
+        <span class="kpi-u-etiqueta">Administradores</span>
+        <span class="material-symbols-outlined icono-u cyan">shield_person</span>
+      </div>
+      <div class="kpi-u-valor cyan">{{ totalAdmins() }}</div>
+      <span class="kpi-u-sub">Control total del sistema</span>
+    </div>
+  </section>
+
+  <!-- Barra de Filtros y Búsqueda -->
+  <div class="filtros-bar">
+    <div class="buscador-box">
+      <span class="material-symbols-outlined">search</span>
+      <input
+        type="text"
+        placeholder="Buscar por nombre, apellido o email..."
+        [ngModel]="busqueda()"
+        (ngModelChange)="busqueda.set($event)"
+        class="input-buscador"
+      />
+      @if (busqueda()) {
+        <button type="button" class="btn-limpiar" (click)="busqueda.set('')">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      }
+    </div>
+
+    <!-- Filtro de Roles -->
+    <div class="roles-filtro-chips">
+      <button
+        type="button"
+        class="chip-rol"
+        [class.activo]="filtroRol() === 'todos'"
+        (click)="filtroRol.set('todos')"
+      >
+        Todos ({{ totalUsuarios() }})
+      </button>
+
+      <button
+        type="button"
+        class="chip-rol"
+        [class.activo]="filtroRol() === 'cliente'"
+        (click)="filtroRol.set('cliente')"
+      >
+        Clientes ({{ totalClientes() }})
+      </button>
+
+      <button
+        type="button"
+        class="chip-rol"
+        [class.activo]="filtroRol() === 'empleado'"
+        (click)="filtroRol.set('empleado')"
+      >
+        Empleados ({{ totalEmpleados() }})
+      </button>
+
+      <button
+        type="button"
+        class="chip-rol"
+        [class.activo]="filtroRol() === 'administrador'"
+        (click)="filtroRol.set('administrador')"
+      >
+        Admins ({{ totalAdmins() }})
+      </button>
+    </div>
+  </div>
+
+  <!-- Tabla de Usuarios -->
+  @if (cargando()) {
+    <div class="cargando-box">
+      <span class="material-symbols-outlined girando">sync</span>
+      <span>Cargando usuarios registrados...</span>
+    </div>
+  } @else if (usuariosFiltrados().length === 0) {
+    <div class="estado-vacio">
+      <span class="material-symbols-outlined icono-vacio">person_off</span>
+      <h3>No se encontraron usuarios</h3>
+      <p>Probá modificando el término de búsqueda o cambiando el filtro de rol.</p>
+    </div>
+  } @else {
+    <div class="tabla-contenedor">
+      <table class="tabla-usuarios">
+        <thead>
+          <tr>
+            <th>Usuario</th>
+            <th>Email</th>
+            <th>Rol Actual</th>
+            <th>Puntos</th>
+            <th>Crédito</th>
+            <th>Datos Perfil</th>
+            <th class="th-acciones">Asignar Rol</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (u of usuariosFiltrados(); track u.id) {
+            <tr>
+              <td>
+                <div class="celda-usuario">
+                  <div class="avatar-iniciales" [class]="u.rol">
+                    {{ (u.nombre[0] || 'U') + (u.apellido[0] || '') }}
+                  </div>
+                  <div class="u-textos">
+                    <strong class="u-nombre-completo">{{ u.nombre }} {{ u.apellido }}</strong>
+                    <span class="u-nacimiento">{{ u.fecha_nacimiento }}</span>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <span class="email-texto">{{ u.email }}</span>
+              </td>
+              <td>
+                <span class="badge-rol" [class]="u.rol">
+                  <span class="material-symbols-outlined icono-rol">
+                    {{ u.rol === 'administrador' ? 'security' : (u.rol === 'empleado' ? 'badge' : 'person') }}
+                  </span>
+                  <span>{{ u.rol | uppercase }}</span>
+                </span>
+              </td>
+              <td>
+                <div class="puntos-box">
+                  <span class="material-symbols-outlined">loyalty</span>
+                  <span>{{ u.puntos_fidelizacion }} pts</span>
+                </div>
+              </td>
+              <td>
+                <span class="credito-texto">{{ u.credito_cuenta | precioArs }}</span>
+              </td>
+              <td>
+                <div class="perfil-extra-tags">
+                  @if (u.grupo_sanguineo) {
+                    <span class="tag-extra" title="Grupo Sanguíneo">{{ u.grupo_sanguineo }}</span>
+                  }
+                  @if (u.dias_vacaciones) {
+                    <span class="tag-extra" title="Días de vacaciones">{{ u.dias_vacaciones }}d vac.</span>
+                  }
+                </div>
+              </td>
+              <td class="td-acciones">
+                <button
+                  type="button"
+                  class="btn-cambiar-rol"
+                  (click)="abrirCambioRol(u)"
+                  title="Cambiar rol con RPC"
+                >
+                  <span class="material-symbols-outlined">manage_accounts</span>
+                  <span>Cambiar Rol</span>
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <!-- Modal Cambio de Rol (RPC asignar_rol) -->
+  @if (modalRolAbierto(); as u) {
+    <div class="modal-backdrop" (click)="cerrarModalRol()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <div class="modal-titulo-box">
+            <span class="material-symbols-outlined icono-modal">manage_accounts</span>
+            <div>
+              <h2 class="modal-titulo">Asignar Rol de Usuario</h2>
+              <span class="modal-sub">RPC PostgreSQL `asignar_rol(p_usuario_id, p_rol)`</span>
+            </div>
+          </div>
+          <button type="button" class="btn-cerrar-modal" (click)="cerrarModalRol()">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </header>
+
+        <form class="modal-body" (submit)="$event.preventDefault(); confirmarCambioRol()">
+          @if (usuarioSeleccionado(); as us) {
+            <div class="usuario-target-card">
+              <div class="avatar-iniciales grande" [class]="us.rol">
+                {{ (us.nombre[0] || 'U') + (us.apellido[0] || '') }}
+              </div>
+              <div class="target-info">
+                <div class="target-nombre">{{ us.nombre }} {{ us.apellido }}</div>
+                <div class="target-email">{{ us.email }}</div>
+                <div class="target-rol-actual">
+                  Rol actual: <strong>{{ us.rol | uppercase }}</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="campo-grupo">
+              <label class="campo-label">Seleccionar Nuevo Rol:</label>
+              <div class="selector-roles-radios">
+                <label
+                  class="radio-rol-card"
+                  [class.seleccionado]="nuevoRolSeleccionado === 'cliente'"
+                >
+                  <input
+                    type="radio"
+                    name="nuevoRol"
+                    value="cliente"
+                    [(ngModel)]="nuevoRolSeleccionado"
+                  />
+                  <div class="rol-card-contenido">
+                    <span class="material-symbols-outlined icono-radio">person</span>
+                    <div class="rol-textos">
+                      <strong>Cliente</strong>
+                      <p>Compra de entradas, candy bar y canje de puntos de fidelización.</p>
+                    </div>
+                  </div>
+                </label>
+
+                <label
+                  class="radio-rol-card"
+                  [class.seleccionado]="nuevoRolSeleccionado === 'empleado'"
+                >
+                  <input
+                    type="radio"
+                    name="nuevoRol"
+                    value="empleado"
+                    [(ngModel)]="nuevoRolSeleccionado"
+                  />
+                  <div class="rol-card-contenido">
+                    <span class="material-symbols-outlined icono-radio ambar">badge</span>
+                    <div class="rol-textos">
+                      <strong>Empleado (Staff)</strong>
+                      <p>Acceso a /empleado para escanear y validar códigos QR de ingreso y candy.</p>
+                    </div>
+                  </div>
+                </label>
+
+                <label
+                  class="radio-rol-card"
+                  [class.seleccionado]="nuevoRolSeleccionado === 'administrador'"
+                >
+                  <input
+                    type="radio"
+                    name="nuevoRol"
+                    value="administrador"
+                    [(ngModel)]="nuevoRolSeleccionado"
+                  />
+                  <div class="rol-card-contenido">
+                    <span class="material-symbols-outlined icono-radio cyan">security</span>
+                    <div class="rol-textos">
+                      <strong>Administrador</strong>
+                      <p>Acceso total al panel de gestión, películas, salas, funciones, cupones y métricas.</p>
+                    </div>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            @if (nuevoRolSeleccionado === 'administrador' && us.rol !== 'administrador') {
+              <div class="alerta-admin-box">
+                <span class="material-symbols-outlined">warning</span>
+                <span>
+                  Atención: Otorgarás privilegios administrativos plenos sobre la base de datos a este usuario.
+                </span>
+              </div>
+            }
+          }
+
+          <footer class="modal-footer">
+            <button
+              type="button"
+              class="btn-cancelar"
+              (click)="cerrarModalRol()"
+              [disabled]="cambiandoRol()"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              class="btn-cyan"
+              [disabled]="cambiandoRol() || nuevoRolSeleccionado === usuarioSeleccionado()?.rol"
+            >
+              @if (cambiandoRol()) {
+                <span class="material-symbols-outlined girando">sync</span>
+                <span>Actualizando en BD...</span>
+              } @else {
+                <span class="material-symbols-outlined">check</span>
+                <span>Confirmar Cambio</span>
+              }
+            </button>
+          </footer>
+        </form>
+      </div>
+    </div>
+  }
+</div>

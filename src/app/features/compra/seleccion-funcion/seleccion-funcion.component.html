@@ -1,21 +1,95 @@
-<h2>Elegí función</h2>
+<div class="seleccion-page">
+  <div class="seleccion-container">
+    <!-- Breadcrumb -->
+    <a [routerLink]="['/peliculas', pelicula()?.id]" class="btn-volver">
+      <span class="material-symbols-outlined">arrow_back</span>
+      <span>Volver a la película</span>
+    </a>
 
-<div class="selector-dias">
-  @for (dia of dias(); track dia) {
-    <button class="dia-pill" [class.activo]="dia === diaSeleccionado()" (click)="diaSeleccionado.set(dia)">
-      {{ dia | date: 'EEE' }}
-      <small>{{ dia | date: 'd/M' }}</small>
-    </button>
-  }
-</div>
+    @if (cargando()) {
+      <div class="cargando-box">
+        <span class="material-symbols-outlined girando">sync</span>
+        <span>Cargando funciones disponibles...</span>
+      </div>
+    } @else if (pelicula(); as p) {
+      <header class="header-pelicula">
+        <div class="poster-mini">
+          <img [src]="p.imagen_url" [alt]="p.nombre" />
+        </div>
+        <div class="titulos-pelicula">
+          <span class="badge-cine">Selección de Función</span>
+          <h1 class="peli-nombre">{{ p.nombre }}</h1>
+          <p class="peli-meta">
+            <span>{{ p.duracion_min }} min</span>
+            <span>•</span>
+            <span>{{ p.formatos?.join(' · ') || '2D' }}</span>
+            <span>•</span>
+            <span class="tag-edad">{{ p.restriccion_edad ? '+' + p.restriccion_edad : 'ATP' }}</span>
+          </p>
+        </div>
+      </header>
 
-<div class="lista-funciones">
-  @for (f of funcionesDelDia(); track f.id) {
-    <button class="card card-hover funcion-item" (click)="elegir(f.id)">
-      <span>{{ f.fecha_hora | date: 'HH:mm' }}hs</span>
-      <span>${{ precio(f) }}</span>
-    </button>
-  } @empty {
-    <p>No hay funciones programadas para este día.</p>
-  }
+      <!-- Selector de Días en Píldoras -->
+      <section class="seccion-dias">
+        <h2 class="subtitulo-seccion">Elegí la fecha:</h2>
+        <div class="selector-dias-pildoras">
+          @for (d of dias(); track d.ymd) {
+            <button
+              type="button"
+              class="dia-pill"
+              [class.activo]="d.ymd === diaSeleccionado()"
+              (click)="diaSeleccionado.set(d.ymd)"
+            >
+              <span class="dia-nombre">{{ d.diaSemana }}</span>
+              <span class="dia-fecha">{{ d.diaMes }}</span>
+            </button>
+          }
+        </div>
+      </section>
+
+      <!-- Lista de Funciones del Día -->
+      <section class="seccion-horarios">
+        <h2 class="subtitulo-seccion">Horarios disponibles:</h2>
+
+        @if (funcionesDelDia().length === 0) {
+          <div class="sin-funciones-box">
+            <span class="material-symbols-outlined icono-vacio">event_busy</span>
+            <p>No hay funciones programadas para la fecha seleccionada.</p>
+          </div>
+        } @else {
+          <div class="grid-funciones">
+            @for (f of funcionesDelDia(); track f.id) {
+              @let preventa = esPreventa(f);
+              <div class="tarjeta-funcion" (click)="elegir(f.id)">
+                <div class="funcion-hora-col">
+                  <span class="hora-texto">{{ f.fecha_hora | fechaLocal:'hora' }} hs</span>
+                  <span class="sala-nombre">{{ f.salas?.nombre || 'Sala Principal' }}</span>
+                </div>
+
+                <div class="funcion-precios-col">
+                  @if (preventa) {
+                    <div class="precios-preventa-box">
+                      <span class="monto-preventa">{{ f.precio_preventa | precioArs }}</span>
+                      <span class="monto-tachado">{{ f.precio_base | precioArs }}</span>
+                      <span class="badge-preventa-pill">Preventa</span>
+                    </div>
+                  } @else {
+                    <div class="precio-regular-box">
+                      <span class="monto-regular">{{ f.precio_base | precioArs }}</span>
+                      <span class="label-regular">por butaca</span>
+                    </div>
+                  }
+
+                  <button type="button" class="btn-seleccionar">
+                    <span>Elegir Butacas</span>
+                    <span class="material-symbols-outlined">arrow_forward</span>
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </section>
+    }
+  </div>
 </div>

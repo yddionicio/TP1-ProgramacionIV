@@ -1,0 +1,321 @@
+<div class="cupones-page">
+  <!-- Header de la Sección -->
+  <header class="seccion-header">
+    <div class="header-titulos">
+      <div class="badge-seccion">
+        <span class="material-symbols-outlined">settings_suggest</span>
+        <span>Reglas Comerciales</span>
+      </div>
+      <h1 class="titulo-principal">Cupones y Configuración</h1>
+      <p class="subtitulo">
+        Modificá los porcentajes de descuento automáticos, el recargo de butacas VIP y los códigos promocionales.
+      </p>
+    </div>
+
+    <div class="header-acciones">
+      <button type="button" class="btn-cyan" (click)="abrirModalNuevoCupon()">
+        <span class="material-symbols-outlined">add</span>
+        <span>Nuevo Cupón</span>
+      </button>
+    </div>
+  </header>
+
+  @if (cargando()) {
+    <div class="cargando-box">
+      <span class="material-symbols-outlined girando">sync</span>
+      <span>Cargando parámetros y cupones...</span>
+    </div>
+  } @else {
+    <!-- SECCIÓN 1: CONFIGURACIÓN GLOBAL -->
+    <section class="bloque-config">
+      <div class="bloque-header">
+        <div class="bloque-titulos">
+          <h2 class="bloque-titulo">Parámetros Globales del Cine</h2>
+          <p class="bloque-sub">Tabla `configuracion` en PostgreSQL</p>
+        </div>
+      </div>
+
+      <div class="config-grid">
+        <!-- Tarjeta Recargo VIP -->
+        <div class="config-card ambar">
+          <div class="config-encabezado">
+            <div class="config-icono ambar">
+              <span class="material-symbols-outlined">star</span>
+            </div>
+            <div class="config-info">
+              <h3 class="config-nombre">Recargo Butacas VIP (`recargo_vip_pct`)</h3>
+              <p class="config-desc">
+                Porcentaje de recargo automático que se aplica sobre el precio base de la función para las filas R, S y T.
+              </p>
+            </div>
+          </div>
+
+          <div class="config-accion-row">
+            <div class="input-porcentaje-box">
+              <input
+                type="number"
+                [(ngModel)]="recargoVipPct"
+                min="0"
+                max="100"
+                class="input-porcentaje"
+              />
+              <span class="simbolo-pct">%</span>
+            </div>
+
+            <button
+              type="button"
+              class="btn-guardar-param"
+              (click)="guardarRecargoVip()"
+              [disabled]="guardandoConfig()"
+            >
+              @if (guardandoConfig()) {
+                <span class="material-symbols-outlined girando">sync</span>
+              } @else {
+                <span class="material-symbols-outlined">save</span>
+              }
+              <span>Actualizar Recargo</span>
+            </button>
+          </div>
+
+          @if (mensajeConfigExito()) {
+            <div class="mensaje-exito">
+              <span class="material-symbols-outlined">check_circle</span>
+              <span>{{ mensajeConfigExito() }}</span>
+            </div>
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 2: CUPONES AUTOMÁTICOS DEL SISTEMA -->
+    <section class="bloque-cupones-sistema">
+      <div class="bloque-header">
+        <div class="bloque-titulos">
+          <h2 class="bloque-titulo">Descuentos Automáticos del Sistema</h2>
+          <p class="bloque-sub">Políticas comerciales aplicadas en el Checkout</p>
+        </div>
+      </div>
+
+      <div class="cupones-sistema-grid">
+        @for (c of cupones(); track c.id) {
+          @if (c.tipo === 'primera_compra' || c.tipo === 'mayores_50') {
+            <div class="cupon-sistema-card" [class.inactivo]="!c.activo">
+              <div class="cs-encabezado">
+                <div class="cs-badge-tipo">
+                  {{ c.tipo === 'primera_compra' ? 'BIENVENIDA' : 'SENIORS (+50 AÑOS)' }}
+                </div>
+                <div class="switch-container">
+                  <label class="switch-toggle" [title]="c.activo ? 'Desactivar descuento' : 'Activar descuento'">
+                    <input
+                      type="checkbox"
+                      [checked]="c.activo"
+                      (change)="toggleEstadoCupon(c)"
+                    />
+                    <span class="switch-slider"></span>
+                  </label>
+                  <span class="switch-estado">{{ c.activo ? 'Activo' : 'Pausado' }}</span>
+                </div>
+              </div>
+
+              <div class="cs-codigo-box">
+                <code class="codigo-texto">{{ c.codigo }}</code>
+              </div>
+
+              <p class="cs-descripcion">
+                @if (c.tipo === 'primera_compra') {
+                  Aplica automáticamente para nuevos usuarios en su primera orden de compra.
+                } @else {
+                  Aplica automáticamente si el cliente tiene 50 años o más según su fecha de nacimiento.
+                }
+              </p>
+
+              <div class="cs-porcentaje-control">
+                <label class="control-label">Porcentaje de Descuento:</label>
+                <div class="input-porcentaje-box chico">
+                  <input
+                    type="number"
+                    [ngModel]="c.porcentaje"
+                    (ngModelChange)="actualizarPorcentajeCupon(c, $event)"
+                    min="1"
+                    max="100"
+                    class="input-porcentaje"
+                  />
+                  <span class="simbolo-pct">%</span>
+                </div>
+              </div>
+            </div>
+          }
+        }
+      </div>
+    </section>
+
+    <!-- SECCIÓN 3: CUPONES GENERALES PROMOCIONALES -->
+    <section class="bloque-cupones-generales">
+      <div class="bloque-header">
+        <div class="bloque-titulos">
+          <h2 class="bloque-titulo">Cupones Generales y Promocionales</h2>
+          <p class="bloque-sub">Códigos canjeables en carrito de compras</p>
+        </div>
+      </div>
+
+      <div class="tabla-contenedor">
+        <table class="tabla-cupones">
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Tipo</th>
+              <th>Descuento</th>
+              <th>Estado</th>
+              <th class="th-acciones">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of cupones(); track c.id) {
+              @if (c.tipo === 'general') {
+                <tr>
+                  <td>
+                    <code class="codigo-chip">{{ c.codigo }}</code>
+                  </td>
+                  <td>
+                    <span class="badge-tipo-general">Promocional</span>
+                  </td>
+                  <td>
+                    <strong class="porcentaje-texto">{{ c.porcentaje }}% OFF</strong>
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      class="badge-estado-btn"
+                      [class.activo]="c.activo"
+                      (click)="toggleEstadoCupon(c)"
+                      title="Clic para cambiar estado"
+                    >
+                      <span class="material-symbols-outlined">{{ c.activo ? 'check' : 'pause' }}</span>
+                      <span>{{ c.activo ? 'Activo' : 'Inactivo' }}</span>
+                    </button>
+                  </td>
+                  <td class="td-acciones">
+                    <button
+                      type="button"
+                      class="btn-accion-icono editar"
+                      (click)="abrirModalEditarCupon(c)"
+                      title="Editar cupón"
+                    >
+                      <span class="material-symbols-outlined">edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-accion-icono eliminar"
+                      (click)="confirmarEliminar(c)"
+                      title="Eliminar cupón"
+                    >
+                      <span class="material-symbols-outlined">delete</span>
+                    </button>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+
+  <!-- Modal Cupón General -->
+  @if (modalCuponAbierto()) {
+    <div class="modal-backdrop" (click)="cerrarModalCupon()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <div class="modal-titulo-box">
+            <span class="material-symbols-outlined icono-modal">percent</span>
+            <h2 class="modal-titulo">
+              {{ cuponEnEdicion() ? 'Editar Cupón' : 'Nuevo Cupón Promocional' }}
+            </h2>
+          </div>
+          <button type="button" class="btn-cerrar-modal" (click)="cerrarModalCupon()">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </header>
+
+        <form class="modal-body" (submit)="$event.preventDefault(); guardarCupon()">
+          <div class="campo-grupo">
+            <label class="campo-label">Código del Cupón *</label>
+            <input
+              type="text"
+              [(ngModel)]="formCodigo"
+              name="codigo"
+              required
+              placeholder="Ej: PRIMAVERA25"
+              class="form-input mayusculas"
+            />
+            <span class="campo-ayuda">Se guardará automáticamente en mayúsculas.</span>
+          </div>
+
+          <div class="campos-row-2">
+            <div class="campo-grupo">
+              <label class="campo-label">Porcentaje de Descuento (1-100%) *</label>
+              <input
+                type="number"
+                [(ngModel)]="formPorcentaje"
+                name="porcentaje"
+                min="1"
+                max="100"
+                required
+                class="form-input"
+              />
+            </div>
+
+            <div class="campo-grupo">
+              <label class="campo-label">Tipo de Cupón</label>
+              <select [(ngModel)]="formTipo" name="tipo" class="form-select">
+                <option value="general">General Promocional</option>
+                <option value="primera_compra">Primera Compra</option>
+                <option value="mayores_50">Mayores de 50</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="campo-grupo">
+            <label class="checkbox-container">
+              <input type="checkbox" [(ngModel)]="formActivo" name="activo" />
+              <span class="checkbox-custom"></span>
+              <span class="checkbox-label">Cupón activo de inmediato</span>
+            </label>
+          </div>
+
+          <footer class="modal-footer">
+            <button type="button" class="btn-cancelar" (click)="cerrarModalCupon()" [disabled]="guardandoCupon()">
+              Cancelar
+            </button>
+            <button type="submit" class="btn-cyan" [disabled]="guardandoCupon() || !formCodigo.trim()">
+              {{ guardandoCupon() ? 'Guardando...' : 'Guardar Cupón' }}
+            </button>
+          </footer>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Confirmación Eliminación -->
+  @if (cuponAEliminar(); as c) {
+    <div class="modal-backdrop" (click)="cuponAEliminar.set(null)">
+      <div class="modal-dialog dialogo-chico" (click)="$event.stopPropagation()">
+        <div class="alerta-icono rojo">
+          <span class="material-symbols-outlined">delete</span>
+        </div>
+        <h3 class="alerta-titulo">¿Eliminar cupón?</h3>
+        <p class="alerta-mensaje">
+          Estás por eliminar el cupón <code>{{ c.codigo }}</code> ({{ c.porcentaje }}% OFF).
+        </p>
+        <div class="alerta-botones">
+          <button type="button" class="btn-cancelar" (click)="cuponAEliminar.set(null)">
+            Cancelar
+          </button>
+          <button type="button" class="btn-peligro" (click)="ejecutarEliminar()">
+            Eliminar
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

@@ -1,0 +1,402 @@
+<div class="peliculas-page">
+  <!-- Encabezado de la Sección -->
+  <header class="seccion-header">
+    <div class="header-titulos">
+      <div class="badge-seccion">
+        <span class="material-symbols-outlined">movie</span>
+        <span>Catálogo de Títulos</span>
+      </div>
+      <h1 class="titulo-principal">Gestión de Películas</h1>
+      <p class="subtitulo">
+        Administrá el catálogo, pósters, formatos de proyección, restricciones y preventas anticipadas.
+      </p>
+    </div>
+
+    <div class="header-acciones">
+      <button type="button" class="btn-cyan" (click)="abrirModalCrear()">
+        <span class="material-symbols-outlined">add</span>
+        <span>Nueva Película</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Barra de Filtros y Búsqueda -->
+  <div class="filtros-bar">
+    <div class="buscador-box">
+      <span class="material-symbols-outlined buscador-icono">search</span>
+      <input
+        type="text"
+        placeholder="Buscar por título o sinopsis..."
+        [ngModel]="busqueda()"
+        (ngModelChange)="busqueda.set($event)"
+        class="input-buscador"
+      />
+      @if (busqueda()) {
+        <button type="button" class="btn-limpiar" (click)="busqueda.set('')" title="Limpiar búsqueda">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      }
+    </div>
+
+    <div class="contador-pelis">
+      <span>{{ peliculasFiltradas().length }} títulos encontrados</span>
+    </div>
+  </div>
+
+  <!-- Contenedor Principal: Grilla / Cards de Películas -->
+  @if (cargando()) {
+    <div class="grid-skeletons">
+      @for (item of [1, 2, 3, 4, 5, 6]; track item) {
+        <div class="peli-card skeleton-card"></div>
+      }
+    </div>
+  } @else if (peliculasFiltradas().length === 0) {
+    <div class="estado-vacio">
+      <span class="material-symbols-outlined icono-vacio">movie_off</span>
+      <h3>No se encontraron películas</h3>
+      <p>Probá cambiando los términos de búsqueda o agregá una nueva película al catálogo.</p>
+      <button type="button" class="btn-cyan" (click)="abrirModalCrear()">
+        <span class="material-symbols-outlined">add</span>
+        <span>Agregar Primera Película</span>
+      </button>
+    </div>
+  } @else {
+    <div class="grid-peliculas">
+      @for (p of peliculasFiltradas(); track p.id) {
+        <article class="peli-card">
+          <div class="poster-container">
+            <img [src]="p.imagen_url" [alt]="p.nombre" class="poster-img" loading="lazy" />
+            <div class="poster-overlay">
+              <div class="chips-superior">
+                @if (p.restriccion_edad) {
+                  <span class="badge-edad">+{{ p.restriccion_edad }}</span>
+                } @else {
+                  <span class="badge-edad atp">ATP</span>
+                }
+                @if (p.dias_preventa && p.dias_preventa > 0) {
+                  <span class="badge-preventa">PREVENTA</span>
+                }
+              </div>
+
+              <div class="duracion-pill">
+                <span class="material-symbols-outlined">schedule</span>
+                <span>{{ p.duracion_min }} min</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="peli-info">
+            <h3 class="peli-nombre" [title]="p.nombre">{{ p.nombre }}</h3>
+
+            <div class="tags-row">
+              @for (f of p.formatos; track f) {
+                <span class="tag-formato">{{ f }}</span>
+              }
+              @for (idm of p.idiomas; track idm) {
+                <span class="tag-idioma">{{ idm }}</span>
+              }
+            </div>
+
+            <p class="peli-sinopsis">
+              {{ p.sinopsis || 'Sin sinopsis registrada.' }}
+            </p>
+
+            @if (p.dias_preventa && p.dias_preventa > 0) {
+              <div class="preventa-info-box">
+                <span class="material-symbols-outlined">bolt</span>
+                <span>Preventa activa ({{ p.dias_preventa }} días antes a {{ p.precio_preventa | precioArs }})</span>
+              </div>
+            }
+
+            <div class="peli-acciones">
+              <button type="button" class="btn-accion editar" (click)="abrirModalEditar(p)">
+                <span class="material-symbols-outlined">edit</span>
+                <span>Editar</span>
+              </button>
+              <button type="button" class="btn-accion eliminar" (click)="confirmarEliminar(p)">
+                <span class="material-symbols-outlined">delete</span>
+                <span>Eliminar</span>
+              </button>
+            </div>
+          </div>
+        </article>
+      }
+    </div>
+  }
+
+  <!-- Modal de Creación / Edición de Película -->
+  @if (modalAbierto()) {
+    <div class="modal-backdrop" (click)="cerrarModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <div class="modal-titulo-box">
+            <span class="material-symbols-outlined icono-modal">
+              {{ modalModo() === 'crear' ? 'add_to_queue' : 'edit_document' }}
+            </span>
+            <h2 class="modal-titulo">
+              {{ modalModo() === 'crear' ? 'Nueva Película' : 'Editar Película' }}
+            </h2>
+          </div>
+          <button type="button" class="btn-cerrar-modal" (click)="cerrarModal()">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </header>
+
+        <form class="modal-body" (submit)="$event.preventDefault(); guardar()">
+          <div class="form-cols">
+            <!-- Columna Izquierda: Póster y Previsualización -->
+            <div class="col-poster">
+              <label class="campo-label">Póster de la Película</label>
+              
+              <div class="preview-box">
+                @if (previewUrl || formImagenUrl) {
+                  <img [src]="previewUrl || formImagenUrl" alt="Previsualización" class="img-preview" />
+                } @else {
+                  <div class="preview-placeholder">
+                    <span class="material-symbols-outlined">image</span>
+                    <span>Sin imagen seleccionada</span>
+                  </div>
+                }
+              </div>
+
+              <!-- Input File para Subir a Storage -->
+              <div class="upload-btn-wrapper">
+                <button type="button" class="btn-subir-archivo">
+                  <span class="material-symbols-outlined">upload_file</span>
+                  <span>Subir imagen (Storage)</span>
+                </button>
+                <input
+                  type="file"
+                  accept="image/png, image/jpeg, image/webp"
+                  (change)="onArchivoSeleccionado($event)"
+                  class="input-file-oculto"
+                />
+              </div>
+
+              <!-- Campo Alternativo de URL directa -->
+              <div class="campo-grupo">
+                <label class="campo-sublabel">O ingresar URL directa:</label>
+                <input
+                  type="url"
+                  [(ngModel)]="formImagenUrl"
+                  name="imagenUrl"
+                  placeholder="https://ejemplo.com/poster.jpg"
+                  class="form-input"
+                />
+              </div>
+            </div>
+
+            <!-- Columna Derecha: Datos de la Película -->
+            <div class="col-campos">
+              <div class="campo-grupo">
+                <label class="campo-label">Título de la Película *</label>
+                <input
+                  type="text"
+                  [(ngModel)]="formNombre"
+                  name="nombre"
+                  required
+                  placeholder="Ej: Spider-Man: Sin camino a casa"
+                  class="form-input"
+                />
+              </div>
+
+              <div class="campo-grupo">
+                <label class="campo-label">Sinopsis</label>
+                <textarea
+                  [(ngModel)]="formSinopsis"
+                  name="sinopsis"
+                  rows="3"
+                  placeholder="Breve resumen de la trama..."
+                  class="form-textarea"
+                ></textarea>
+              </div>
+
+              <div class="campos-row-2">
+                <div class="campo-grupo">
+                  <label class="campo-label">Duración (minutos) *</label>
+                  <input
+                    type="number"
+                    [(ngModel)]="formDuracion"
+                    name="duracion"
+                    min="1"
+                    max="600"
+                    class="form-input"
+                  />
+                </div>
+
+                <div class="campo-grupo">
+                  <label class="campo-label">Restricción de Edad</label>
+                  <select [(ngModel)]="formRestriccion" name="restriccion" class="form-select">
+                    <option [ngValue]="null">ATP (Apta para Todo Público)</option>
+                    <option [ngValue]="13">+13 (Mayores de 13 años)</option>
+                    <option [ngValue]="16">+16 (Mayores de 16 años)</option>
+                    <option [ngValue]="18">+18 (Mayores de 18 años)</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Fecha de Estreno: 3 Selects (Sin date picker nativo) -->
+              <div class="campo-grupo">
+                <label class="campo-label">Fecha de Estreno</label>
+                <div class="triada-fecha">
+                  <select [(ngModel)]="formDia" name="dia" class="form-select">
+                    @for (d of dias; track d) {
+                      <option [ngValue]="d">Día {{ d }}</option>
+                    }
+                  </select>
+
+                  <select [(ngModel)]="formMes" name="mes" class="form-select">
+                    @for (m of meses; track m.num) {
+                      <option [ngValue]="m.num">{{ m.nombre }}</option>
+                    }
+                  </select>
+
+                  <select [(ngModel)]="formAnio" name="anio" class="form-select">
+                    @for (a of anios; track a) {
+                      <option [ngValue]="a">{{ a }}</option>
+                    }
+                  </select>
+                </div>
+              </div>
+
+              <!-- Formatos de Proyección -->
+              <div class="campo-grupo">
+                <label class="campo-label">Formatos Disponibles</label>
+                <div class="chips-selector">
+                  @for (f of formatosDisponibles; track f) {
+                    <button
+                      type="button"
+                      class="chip-toggle"
+                      [class.activo]="formFormatos.includes(f)"
+                      (click)="toggleFormato(f)"
+                    >
+                      <span class="material-symbols-outlined">check</span>
+                      <span>{{ f }}</span>
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <!-- Idiomas -->
+              <div class="campo-grupo">
+                <label class="campo-label">Idiomas / Doblajes</label>
+                <div class="chips-selector">
+                  @for (idm of idiomasDisponibles; track idm) {
+                    <button
+                      type="button"
+                      class="chip-toggle"
+                      [class.activo]="formIdiomas.includes(idm)"
+                      (click)="toggleIdioma(idm)"
+                    >
+                      <span class="material-symbols-outlined">check</span>
+                      <span class="capitalizado">{{ idm }}</span>
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <!-- Géneros -->
+              @if (generos().length > 0) {
+                <div class="campo-grupo">
+                  <label class="campo-label">Géneros</label>
+                  <div class="chips-selector generos-chips">
+                    @for (g of generos(); track g.id) {
+                      <button
+                        type="button"
+                        class="chip-toggle genero"
+                        [class.activo]="formGenerosSeleccionados.includes(g.id)"
+                        (click)="toggleGenero(g.id)"
+                      >
+                        <span>{{ g.nombre }}</span>
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+
+              <!-- Preventa -->
+              <div class="preventa-seccion-box">
+                <label class="checkbox-container">
+                  <input
+                    type="checkbox"
+                    [(ngModel)]="formTienePreventa"
+                    name="tienePreventa"
+                  />
+                  <span class="checkbox-custom"></span>
+                  <span class="checkbox-label">Habilitar Preventa Anticipada</span>
+                </label>
+
+                @if (formTienePreventa) {
+                  <div class="preventa-campos-row">
+                    <div class="campo-grupo">
+                      <label class="campo-sublabel">Días de anticipación</label>
+                      <input
+                        type="number"
+                        [(ngModel)]="formDiasPreventa"
+                        name="diasPreventa"
+                        min="1"
+                        max="60"
+                        class="form-input"
+                      />
+                    </div>
+                    <div class="campo-grupo">
+                      <label class="campo-sublabel">Precio Preventa ($ ARS)</label>
+                      <input
+                        type="number"
+                        [(ngModel)]="formPrecioPreventa"
+                        name="precioPreventa"
+                        min="1000"
+                        step="500"
+                        class="form-input"
+                      />
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+
+          <footer class="modal-footer">
+            <button type="button" class="btn-cancelar" (click)="cerrarModal()" [disabled]="guardando()">
+              Cancelar
+            </button>
+            <button type="submit" class="btn-cyan" [disabled]="guardando() || !formNombre.trim()">
+              @if (guardando()) {
+                <span class="material-symbols-outlined girando">sync</span>
+                <span>Guardando...</span>
+              } @else {
+                <span class="material-symbols-outlined">save</span>
+                <span>{{ modalModo() === 'crear' ? 'Crear Película' : 'Guardar Cambios' }}</span>
+              }
+            </button>
+          </footer>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Modal de Confirmación de Eliminación -->
+  @if (peliculaAEliminar(); as peli) {
+    <div class="modal-backdrop" (click)="peliculaAEliminar.set(null)">
+      <div class="modal-dialog dialogo-chico" (click)="$event.stopPropagation()">
+        <div class="alerta-icono rojo">
+          <span class="material-symbols-outlined">warning</span>
+        </div>
+        <h3 class="alerta-titulo">¿Eliminar película?</h3>
+        <p class="alerta-mensaje">
+          Estás por eliminar <strong>"{{ peli.nombre }}"</strong> del catálogo. Esta acción no se puede deshacer.
+          Si tiene funciones con entradas vendidas, la base de datos bloqueará la operación.
+        </p>
+        <div class="alerta-botones">
+          <button type="button" class="btn-cancelar" (click)="peliculaAEliminar.set(null)">
+            Cancelar
+          </button>
+          <button type="button" class="btn-peligro" (click)="ejecutarEliminar()">
+            <span class="material-symbols-outlined">delete</span>
+            <span>Eliminar Definitivamente</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

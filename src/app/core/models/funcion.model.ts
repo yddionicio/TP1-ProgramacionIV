@@ -7,4 +7,5 @@ export interface Funcion {
   precio_preventa: number | null;
   fin_preventa: string | null;
   peliculas?: { nombre: string; duracion_min: number; restriccion_edad: number | null };
+  salas?: { nombre: string };
 }

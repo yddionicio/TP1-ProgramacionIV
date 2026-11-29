@@ -1,27 +1,96 @@
-<div class="pantalla-auth">
-  <form [formGroup]="form" (ngSubmit)="enviar()" class="card">
-    <h2>Iniciar sesión</h2>
-
+<app-auth-shell
+  titulo="Bienvenido de nuevo"
+  subtitulo="Ingresá tus credenciales para acceder a tus entradas y beneficios."
+>
+  <form [formGroup]="form" (ngSubmit)="enviar()" class="auth-form-content" novalidate>
+    <!-- Campo: Email -->
     <div class="input-group">
-      <label>Email</label>
-      <input class="input" formControlName="email" type="email" placeholder="tu@email.com" />
+      <label for="login-email">Correo electrónico</label>
+      <div class="input-icon-wrapper">
+        <span class="material-symbols-outlined input-leading-icon">mail</span>
+        <input
+          #emailInput
+          id="login-email"
+          type="email"
+          inputmode="email"
+          autocomplete="email"
+          class="input input-with-icon"
+          [class.input-error]="form.get('email')?.touched && form.get('email')?.invalid"
+          formControlName="email"
+          placeholder="tuemail@ejemplo.com"
+          aria-describedby="login-email-error"
+          aria-required="true"
+        />
+      </div>
+      @if (form.get('email')?.touched && form.get('email')?.hasError('required')) {
+        <span id="login-email-error" class="error-text">El correo electrónico es obligatorio.</span>
+      } @else if (form.get('email')?.touched && form.get('email')?.hasError('email')) {
+        <span id="login-email-error" class="error-text">Ingresá un correo electrónico válido.</span>
+      }
     </div>
 
+    <!-- Campo: Contraseña -->
     <div class="input-group">
-      <label>Contraseña</label>
-      <input class="input" formControlName="password" type="password" placeholder="Contraseña" />
+      <label for="login-password">Contraseña</label>
+      <div class="input-icon-wrapper">
+        <span class="material-symbols-outlined input-leading-icon">lock</span>
+        <input
+          #passwordInput
+          id="login-password"
+          type="password"
+          autocomplete="current-password"
+          class="input input-with-icon input-with-trailing"
+          [class.input-error]="form.get('password')?.touched && form.get('password')?.invalid"
+          formControlName="password"
+          placeholder="••••••••••••"
+          aria-describedby="login-password-error"
+          aria-required="true"
+        />
+        <button
+          type="button"
+          class="btn-toggle-password"
+          [appAlternarPassword]="passwordInput"
+          #altPass="alternarPassword"
+          aria-label="Mostrar u ocultar contraseña"
+        >
+          <span class="material-symbols-outlined">
+            {{ altPass.visible ? 'visibility_off' : 'visibility' }}
+          </span>
+        </button>
+      </div>
+      @if (form.get('password')?.touched && form.get('password')?.hasError('required')) {
+        <span id="login-password-error" class="error-text">Ingresá tu contraseña.</span>
+      }
     </div>
 
-    @if (mensajeError) {
-      <p class="error-text">{{ mensajeError }}</p>
+    <!-- Mensaje de Error (arriba del botón con role="alert") -->
+    @if (mensajeError(); as err) {
+      <div class="alerta alerta-error" role="alert" aria-live="assertive">
+        <span class="material-symbols-outlined">error</span>
+        <span>{{ err }}</span>
+      </div>
     }
 
-    <button type="submit" class="btn btn-primary" [disabled]="form.invalid || cargando">
-      {{ cargando ? 'Ingresando...' : 'Ingresar' }}
+    <!-- Botón Primario Iniciar Sesión (siempre clickeable salvo cuando está cargando) -->
+    <button
+      type="submit"
+      class="btn btn-primary btn-submit-auth"
+      [disabled]="cargando()"
+      [attr.aria-busy]="cargando()"
+    >
+      @if (cargando()) {
+        <span class="material-symbols-outlined animar-giro">progress_activity</span>
+        <span>Ingresando...</span>
+      } @else {
+        <span class="material-symbols-outlined">login</span>
+        <span>Iniciar sesión</span>
+      }
     </button>
 
-    <p class="link-secundario">
-      ¿No tenés cuenta? <a routerLink="/auth/register">Registrate</a>
-    </p>
+    <!-- Link a Registro -->
+    <div class="auth-footer-link">
+      <span>¿Aún no tenés cuenta?</span>
+      <a routerLink="/auth/register" class="link-destacado">Registrate acá</a>
+    </div>
   </form>
-</div>
+</app-auth-shell>

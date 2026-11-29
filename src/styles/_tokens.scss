@@ -1,37 +1,71 @@
 // src/styles/_tokens.scss
+// Fuente de verdad: DESIGN.md (Obsidian Cyan Cinema)
 :root {
-  // Fondo
-  --color-fondo: #0A0A0F;
-  --color-superficie: #14141C;
-  --color-superficie-alt: #1C1C27;
+  // Fondos y superficies (Midnight Minimalism)
+  --color-fondo: #0B0E14;
+  --color-superficie: #151A23;
+  --color-superficie-alt: #1E2532;
+  --color-superficie-elevada: #2A3344;
+  --color-superficie-brillante: #363940;
+  --color-superficie-vidrio: rgba(21, 26, 35, 0.85);
+  --desenfoque-vidrio: blur(16px);
 
-  // Acento (celeste, como el de la referencia)
-  --color-primario: #2FD6E8;
-  --color-primario-oscuro: #22AFC0;
-  --color-primario-contraste: #06171A;
+  // Acento principal: Electric Cyan
+  --color-primario: #00E5FF;
+  --color-primario-oscuro: #00AFC0;
+  --color-primario-suave: rgba(0, 229, 255, 0.12);
+  --color-primario-brillo: rgba(0, 229, 255, 0.35);
+  --color-primario-contraste: #0B0E14;
 
-  // Texto
-  --color-texto: #F2F4F8;
-  --color-texto-atenuado: #8C8FA3;
+  // Secundario: Neon Carmine (Urgencia, Preventa, Alertas)
+  --color-secundario: #FF3366;
+  --color-secundario-oscuro: #D4004B;
+  --color-secundario-suave: rgba(255, 51, 102, 0.15);
+  --color-secundario-brillo: rgba(255, 51, 102, 0.4);
+  --color-secundario-contraste: #FFFFFF;
+
+  // Terciario: Vivid Amber (Calificaciones, Estrellas, Butacas VIP)
+  --color-terciario: #FFB800;
+  --color-terciario-suave: rgba(255, 184, 0, 0.15);
+  --color-terciario-contraste: #0B0E14;
+
+  // Textos con contraste AA
+  --color-texto: #FFFFFF;
+  --color-texto-atenuado: #94A3B8;
+  --color-texto-apagado: #475569;
 
   // Badges de estado
-  --color-badge-estreno: #2FD6E8;
-  --color-badge-preventa: #E8397A;
-  --color-badge-texto: #06171A;
+  --color-badge-estreno: #00E5FF;
+  --color-badge-preventa: #FF3366;
+  --color-badge-texto: #0B0E14;
+
+  // Butacas (Mapa interactivo)
+  --color-butaca-libre: #475569;
+  --color-butaca-ocupada: #1E2532;
+  --color-butaca-seleccionada: #00E5FF;
+  --color-butaca-vip: #FFB800;
+  --color-butaca-vip-fondo: rgba(255, 184, 0, 0.15);
+  --color-butaca-accesible: #4FA8D8;
+  --color-butaca-accesible-fondo: rgba(79, 168, 216, 0.15);
+  --color-butaca-borde: rgba(255, 255, 255, 0.18);
+  --color-butaca-texto: #E1E2EB;
+  --color-pasillo-texto: #00E5FF;
 
   // Estados generales
-  --color-peligro: #E5555C;
-  --color-exito: #3FC97A;
-  --color-butaca-vip: #C78CF0;
-  --color-butaca-accesible: #4FA8D8;
+  --color-peligro: #FF3366;
+  --color-exito: #00E5FF;
+  --color-aviso: #FFB800;
 
-  --color-borde: #26263A;
+  // Bordes sutiles de alta fidelidad
+  --color-borde: rgba(255, 255, 255, 0.08);
+  --color-borde-fuerte: rgba(255, 255, 255, 0.15);
 
-  // Tipografía
-  --fuente-titulo: 'Poppins', sans-serif;
-  --fuente-texto: 'Inter', sans-serif;
+  // Tipografía cinematográfica
+  --fuente-titulo: 'Space Grotesk', sans-serif;
+  --fuente-texto: 'Plus Jakarta Sans', sans-serif;
 
-  // Espaciado
+  // Espaciado modular (escala de 4px / 8px)
+  --espacio-0: 2px;
   --espacio-1: 4px;
   --espacio-2: 8px;
   --espacio-3: 16px;
@@ -39,9 +73,22 @@
   --espacio-5: 32px;
   --espacio-6: 48px;
 
-  // Bordes
+  // Radios de esquina
   --radio-sm: 6px;
   --radio-md: 12px;
-  --radio-lg: 20px;
-  --radio-pill: 999px;
+  --radio-lg: 16px;
+  --radio-xl: 24px;
+  --radio-pill: 9999px;
+
+  // Elevaciones y resplandores láser
+  --sombra-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+  --sombra-md: 0 4px 20px rgba(0, 0, 0, 0.4);
+  --sombra-lg: 0 8px 32px rgba(0, 0, 0, 0.6);
+  --resplandor-primario: 0 0 16px rgba(0, 229, 255, 0.35);
+  --resplandor-secundario: 0 0 16px rgba(255, 51, 102, 0.35);
+  --resplandor-terciario: 0 0 16px rgba(255, 184, 0, 0.35);
+
+  // Layouts
+  --ancho-max-cliente: 480px;
+  --ancho-max-desktop: 1200px;
 }

@@ -1,40 +1,76 @@
-import { Component } from '@angular/core';
+import { Component, ElementRef, ViewChild, inject, signal } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators, FormGroup } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
-import { AutenticacionService } from '../../../core/services/auth.service';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { AutenticacionService, conTimeout, traducirErrorAuth } from '../../../core/services/auth.service';
+import { AuthShellComponent } from '../auth-shell/auth-shell.component';
+import { AlternarPasswordDirective } from '../../../core/directives/alternar-password.directive';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, AuthShellComponent, AlternarPasswordDirective],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
 })
 export class LoginComponent {
-  form: FormGroup;
-  mensajeError = '';
-  cargando = false;
+  private fb = inject(FormBuilder);
+  private auth = inject(AutenticacionService);
+  private router = inject(Router);
+  private route = inject(ActivatedRoute);
 
-  constructor(private fb: FormBuilder, private auth: AutenticacionService, private router: Router) {
-    this.form = this.fb.group({
-      email: ['', [Validators.required, Validators.email]],
-      password: ['', Validators.required],
-    });
-  }
+  @ViewChild('emailInput') emailInput!: ElementRef<HTMLInputElement>;
+  @ViewChild('passwordInput') passwordInput!: ElementRef<HTMLInputElement>;
+
+  form: FormGroup = this.fb.group({
+    email: ['', [Validators.required, Validators.email]],
+    password: ['', [Validators.required]],
+  });
+
+  // Zoneless signals
+  mensajeError = signal<string | null>(null);
+  cargando = signal<boolean>(false);
 
   async enviar() {
-    if (this.form.invalid) return;
-    this.mensajeError = '';
-    this.cargando = true;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      this.hacerFocoPrimerInvalido();
+      return;
+    }
+
+    this.mensajeError.set(null);
+    this.cargando.set(true);
 
     const { email, password } = this.form.getRawValue();
+
     try {
-      await this.auth.iniciarSesion(email!, password!);
-      this.router.navigate(['/peliculas']);
+      const perfil = await conTimeout(this.auth.iniciarSesion(email.trim(), password), 20000);
+
+      const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+      if (returnUrl) {
+        this.router.navigateByUrl(returnUrl);
+        return;
+      }
+
+      const rol = perfil?.rol;
+      if (rol === 'administrador') {
+        this.router.navigate(['/admin']);
+      } else if (rol === 'empleado') {
+        this.router.navigate(['/empleado']);
+      } else {
+        this.router.navigate(['/peliculas']);
+      }
     } catch (e: any) {
-      this.mensajeError = 'Email o contraseña incorrectos.';
+      this.mensajeError.set(e?.message?.startsWith('Iniciaste sesión') ? e.message : traducirErrorAuth(e));
     } finally {
-      this.cargando = false;
+      this.cargando.set(false);
+    }
+  }
+
+  private hacerFocoPrimerInvalido() {
+    if (this.form.get('email')?.invalid && this.emailInput) {
+      this.emailInput.nativeElement.focus();
+    } else if (this.form.get('password')?.invalid && this.passwordInput) {
+      this.passwordInput.nativeElement.focus();
     }
   }
 }

@@ -1,6 +1,6 @@
 // src/environments/environment.ts
 export const environment = {
-  production: true,
+  production: false,
   supabaseUrl: 'https://gtnbvafckqesgzaicxxi.supabase.co',
   supabaseAnonKey: 'sb_publishable_KDv4v9MkPMsvP2SFny9KtA_6uPV5fqj',
 };

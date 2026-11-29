@@ -8,11 +8,14 @@
       "resources": {
         "files": [
           "/favicon.ico",
-          "/index.csr.html",
           "/index.html",
           "/manifest.webmanifest",
           "/*.css",
           "/*.js"
+        ],
+        "urls": [
+          "https://fonts.googleapis.com/**",
+          "https://fonts.gstatic.com/**"
         ]
       }
     },
@@ -23,7 +26,39 @@
       "resources": {
         "files": [
           "/**/*.(svg|cur|jpg|jpeg|png|apng|webp|avif|gif|otf|ttf|woff|woff2)"
+        ],
+        "urls": [
+          "https://placehold.co/**"
         ]
+      }
+    }
+  ],
+  "dataGroups": [
+    {
+      "name": "posters-supabase",
+      "urls": [
+        "https://*.supabase.co/storage/v1/object/public/posters/**"
+      ],
+      "cacheConfig": {
+        "maxSize": 100,
+        "maxAge": "7d",
+        "strategy": "performance"
+      }
+    },
+    {
+      "name": "supabase-catalogo",
+      "urls": [
+        "https://*.supabase.co/rest/v1/peliculas*",
+        "https://*.supabase.co/rest/v1/generos*",
+        "https://*.supabase.co/rest/v1/productos*",
+        "https://*.supabase.co/rest/v1/combos*",
+        "https://*.supabase.co/rest/v1/recompensas*"
+      ],
+      "cacheConfig": {
+        "maxSize": 50,
+        "maxAge": "1h",
+        "timeout": "4s",
+        "strategy": "freshness"
       }
     }
   ]

@@ -1,0 +1,332 @@
+.auth-form-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+}
+
+// ---------- Stepper de Registro (Paso 1 de 2) ----------
+.stepper-registro {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: var(--espacio-4);
+}
+
+.stepper-encabezado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--fuente-titulo);
+  font-size: 0.78rem;
+
+  .paso-etiqueta {
+    color: var(--color-texto-atenuado);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+
+    strong {
+      color: var(--color-primario);
+    }
+  }
+
+  .paso-porcentaje {
+    color: var(--color-primario);
+    font-weight: 700;
+  }
+}
+
+.stepper-barra {
+  width: 100%;
+  height: 4px;
+  background: var(--color-superficie-elevada);
+  border-radius: var(--radio-pill);
+  overflow: hidden;
+
+  .stepper-progreso {
+    width: 50%;
+    height: 100%;
+    background: var(--color-primario);
+    box-shadow: 0 0 8px var(--color-primario);
+    transition: width 0.3s ease;
+
+    &.paso-dos {
+      width: 100%;
+    }
+  }
+}
+
+// ---------- Layout de Pasos ----------
+.paso-contenedor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+}
+
+.input-grid-dos {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--espacio-2);
+
+  @media (min-width: 576px) {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--espacio-3);
+  }
+}
+
+.input-icon-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+
+  .input-leading-icon {
+    position: absolute;
+    left: 14px;
+    color: var(--color-texto-apagado);
+    font-size: 20px;
+    pointer-events: none;
+  }
+
+  .input-with-icon {
+    width: 100%;
+    padding-left: 44px;
+  }
+
+  .input-with-trailing {
+    padding-right: 46px;
+  }
+
+  .btn-toggle-password {
+    position: absolute;
+    right: 8px;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radio-sm);
+    background: transparent;
+    border: none;
+    color: var(--color-texto-atenuado);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--color-primario);
+    }
+  }
+}
+
+// ---------- Medidor de Fuerza de Contraseña (4 Segmentos) ----------
+.medidor-fuerza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-2);
+  margin-top: 4px;
+
+  .fuerza-segmentos {
+    flex: 1;
+    display: flex;
+    gap: 4px;
+    height: 4px;
+
+    .segmento {
+      flex: 1;
+      height: 100%;
+      background: var(--color-superficie-elevada);
+      border-radius: var(--radio-pill);
+      transition: background 0.25s ease;
+
+      &.activo.debil {
+        background: var(--color-secundario);
+        box-shadow: 0 0 6px var(--color-secundario);
+      }
+
+      &.activo.media {
+        background: var(--color-terciario);
+        box-shadow: 0 0 6px var(--color-terciario);
+      }
+
+      &.activo.fuerte {
+        background: var(--color-primario);
+        box-shadow: 0 0 6px var(--color-primario);
+      }
+    }
+  }
+
+  .fuerza-texto {
+    font-family: var(--fuente-titulo);
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--color-texto-atenuado);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    min-width: 60px;
+    text-align: right;
+  }
+}
+
+// ---------- Selectores de Fecha de Nacimiento (3 Selectores) ----------
+.selectores-fecha-grid {
+  display: grid;
+  grid-template-columns: 80px 1fr 100px;
+  gap: var(--espacio-2);
+}
+
+// ---------- Contador de Días de Vacaciones (− / +) ----------
+.vacaciones-contador {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde-fuerte);
+  border-radius: var(--radio-md);
+  padding: 4px;
+
+  .btn-contador {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radio-sm);
+    background: var(--color-superficie-alt);
+    border: 1px solid var(--color-borde);
+    color: var(--color-texto);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+
+    &:hover {
+      background: var(--color-primario);
+      color: var(--color-primario-contraste);
+      border-color: var(--color-primario);
+    }
+  }
+
+  .input-vacaciones {
+    flex: 1;
+    min-height: 36px;
+    border: none;
+    background: transparent;
+    text-align: center;
+    font-family: var(--fuente-titulo);
+    font-size: 1.05rem;
+    font-weight: 700;
+    padding: 0;
+
+    &::-webkit-inner-spin-button,
+    &::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+  }
+}
+
+// ---------- Chips de Color de Ojos ----------
+.chips-ojos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: var(--espacio-2);
+}
+
+.chip-ojo {
+  height: 38px;
+  border-radius: var(--radio-pill);
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde-fuerte);
+  color: var(--color-texto-atenuado);
+  font-family: var(--fuente-titulo);
+  font-size: 0.78rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  .circulo-ojo {
+    width: 12px;
+    height: 12px;
+    border-radius: var(--radio-pill);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+
+    &.marrones { background-color: #633b1e; }
+    &.negros { background-color: #1a1a1a; }
+    &.azules { background-color: #2b78e4; }
+    &.verdes { background-color: #388e3c; }
+    &.grises { background-color: #78909c; }
+    &.avellana { background-color: #937126; }
+  }
+
+  &:hover {
+    border-color: var(--color-primario-oscuro);
+    color: var(--color-texto);
+  }
+
+  &.activo {
+    background: var(--color-primario);
+    color: var(--color-primario-contraste);
+    border-color: var(--color-primario);
+    box-shadow: 0 0 10px rgba(0, 229, 255, 0.4);
+
+    .circulo-ojo {
+      border-color: var(--color-primario-contraste);
+    }
+  }
+}
+
+// ---------- Botones de Acción ----------
+.acciones-paso-dos {
+  display: flex;
+  gap: var(--espacio-2);
+  margin-top: var(--espacio-2);
+
+  .btn-volver-paso {
+    flex: 0 0 auto;
+    min-height: 48px;
+    padding: 0 var(--espacio-3);
+  }
+
+  .btn-crear-cuenta {
+    flex: 1;
+    min-height: 48px;
+    font-size: 0.95rem;
+  }
+}
+
+.btn-submit-auth {
+  width: 100%;
+  min-height: 48px;
+  font-size: 0.95rem;
+  margin-top: var(--espacio-2);
+}
+
+.auth-footer-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: var(--espacio-3);
+  font-size: 0.88rem;
+  color: var(--color-texto-atenuado);
+
+  .link-destacado {
+    color: var(--color-primario);
+    font-weight: 700;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.animar-giro {
+  animation: spin 1s linear infinite;
+}

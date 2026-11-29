@@ -1,0 +1,113 @@
+<div class="auth-layout-container">
+  <!-- Franja compacta mobile (< 768px): Beneficio principal arriba de la tarjeta -->
+  <aside class="franja-beneficio-mobile" aria-label="Beneficio destacado">
+    <div class="beneficio-mobile-badge">
+      <span class="material-symbols-outlined icono-promo">local_offer</span>
+      <span><strong>{{ porcentajeDescuento }}% de descuento</strong> en tu primera compra al registrarte</span>
+    </div>
+  </aside>
+
+  <div class="auth-grid">
+    <!-- Columna Izquierda (Desktop): Mensaje de marca y Beneficios reales del TP -->
+    <div class="auth-brand-col">
+      <div class="brand-bg-decorativo">
+        <div class="glow-cyan"></div>
+        <div class="glow-carmin"></div>
+      </div>
+
+      <div class="brand-col-content">
+        <!-- Badge superior de marca -->
+        <div class="badge-club-pill">
+          <span class="material-symbols-outlined icono-estrella filled">stars</span>
+          <span>CLUB CINEAPP</span>
+        </div>
+
+        <div class="brand-hero-textos">
+          <h1 class="brand-title">
+            Tu entrada al mejor <span class="destacado-cyan">cine</span>
+          </h1>
+          <p class="brand-description">
+            Comprá tus entradas, reservá tus butacas en tiempo real y acumulá puntos en cada visita sin demoras.
+          </p>
+        </div>
+
+        <!-- Bento Grid de Beneficios Reales del TP -->
+        <div class="beneficios-cards-grid">
+          <div class="beneficio-card">
+            <div class="beneficio-icon-wrap cyan">
+              <span class="material-symbols-outlined">percent</span>
+            </div>
+            <h4>{{ porcentajeDescuento }}% en tu primera compra</h4>
+            <p>Descuento automático de bienvenida para tu primera función.</p>
+          </div>
+
+          <div class="beneficio-card">
+            <div class="beneficio-icon-wrap amber">
+              <span class="material-symbols-outlined">loyalty</span>
+            </div>
+            <h4>Sumá 1 punto por cada $ gastado</h4>
+            <p>Canjealos por entradas para tus películas favoritas o delicias del candy bar.</p>
+          </div>
+
+          <div class="beneficio-card">
+            <div class="beneficio-icon-wrap carmin">
+              <span class="material-symbols-outlined">event_seat</span>
+            </div>
+            <h4>Elegí tus butacas en tiempo real</h4>
+            <p>Mapa de sala interactivo con disponibilidad en vivo para no perder tu lugar.</p>
+          </div>
+
+          <div class="beneficio-card">
+            <div class="beneficio-icon-wrap cyan">
+              <span class="material-symbols-outlined">notifications_active</span>
+            </div>
+            <h4>Alertas de estreno</h4>
+            <p>Te avisamos de inmediato en cuanto se habilita la venta de tus películas esperadas.</p>
+          </div>
+        </div>
+
+        <!-- Footer sutil del panel de marca -->
+        <div class="brand-footer-pill">
+          <span class="material-symbols-outlined">theaters</span>
+          <span>SALA ÚNICA · PROYECCIÓN LÁSER DIGITAL</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Columna Derecha: Tarjeta con Formulario y Tabs -->
+    <div class="auth-form-col">
+      <div class="auth-card card">
+        <!-- Tabs Superiores: Iniciar Sesión / Crear Cuenta con routerLink y routerLinkActive -->
+        <nav class="auth-tabs" aria-label="Opciones de autenticación">
+          <a
+            routerLink="/auth/login"
+            routerLinkActive="activo"
+            [routerLinkActiveOptions]="{ exact: true }"
+            class="auth-tab-link"
+          >
+            Iniciar Sesión
+          </a>
+          <a
+            routerLink="/auth/register"
+            routerLinkActive="activo"
+            [routerLinkActiveOptions]="{ exact: true }"
+            class="auth-tab-link"
+          >
+            Crear Cuenta
+          </a>
+        </nav>
+
+        <!-- Títulos de la pantalla específica -->
+        <div class="auth-card-header">
+          <h2 class="card-title">{{ titulo }}</h2>
+          @if (subtitulo) {
+            <p class="card-subtitle">{{ subtitulo }}</p>
+          }
+        </div>
+
+        <!-- Contenido proyectado del Login o Registro -->
+        <ng-content></ng-content>
+      </div>
+    </div>
+  </div>
+</div>

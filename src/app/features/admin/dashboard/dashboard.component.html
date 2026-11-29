@@ -1,0 +1,222 @@
+<div class="dashboard-container">
+  <!-- Header de Bienvenida -->
+  <header class="dashboard-header">
+    <div class="header-titulos">
+      <div class="header-badge">
+        <span class="pulsar-punto"></span>
+        <span>Panel Operativo en Vivo</span>
+      </div>
+      <h1 class="header-h1">
+        Bienvenido,
+        <span class="nombre-destacado">{{ auth.usuarioActual()?.nombre ?? 'Administrador' }}</span>
+      </h1>
+      <p class="header-subtitulo">
+        Métricas del día, estado de la sala y accesos rápidos de gestión.
+      </p>
+    </div>
+
+    <div class="header-acciones">
+      <button
+        type="button"
+        class="btn-actualizar"
+        (click)="cargarMetricas()"
+        [disabled]="cargando()"
+        title="Refrescar métricas"
+      >
+        <span class="material-symbols-outlined" [class.girando]="cargando()">refresh</span>
+        <span>Actualizar datos</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Tarjetas de Métricas Principales (KPIs) -->
+  <section class="kpis-grid" aria-label="Métricas clave de hoy">
+    <!-- KPI 1: Facturación de Hoy -->
+    <div class="kpi-card cyan-glow">
+      <div class="kpi-encabezado">
+        <span class="kpi-etiqueta">Facturación de Hoy</span>
+        <div class="kpi-icono cyan">
+          <span class="material-symbols-outlined">payments</span>
+        </div>
+      </div>
+      @if (cargando()) {
+        <div class="skeleton skeleton-valor"></div>
+        <div class="skeleton skeleton-sub"></div>
+      } @else {
+        <div class="kpi-valor cyan">
+          {{ metricas()?.facturacionHoy | precioArs }}
+        </div>
+        <div class="kpi-detalle">
+          <span class="material-symbols-outlined kpi-tick">trending_up</span>
+          <span>Total recaudado en el día</span>
+        </div>
+      }
+    </div>
+
+    <!-- KPI 2: Entradas Vendidas Hoy -->
+    <div class="kpi-card">
+      <div class="kpi-encabezado">
+        <span class="kpi-etiqueta">Entradas Vendidas Hoy</span>
+        <div class="kpi-icono ambar">
+          <span class="material-symbols-outlined">confirmation_number</span>
+        </div>
+      </div>
+      @if (cargando()) {
+        <div class="skeleton skeleton-valor"></div>
+        <div class="skeleton skeleton-sub"></div>
+      } @else {
+        <div class="kpi-valor">
+          {{ metricas()?.entradasHoy ?? 0 }}
+        </div>
+        <div class="kpi-detalle">
+          <span class="material-symbols-outlined kpi-tick">event_seat</span>
+          <span>Butacas reservadas hoy</span>
+        </div>
+      }
+    </div>
+
+    <!-- KPI 3: Película Más Vista del Mes -->
+    <div class="kpi-card">
+      <div class="kpi-encabezado">
+        <span class="kpi-etiqueta">Top Película del Mes</span>
+        <div class="kpi-icono rosa">
+          <span class="material-symbols-outlined">star</span>
+        </div>
+      </div>
+      @if (cargando()) {
+        <div class="skeleton skeleton-valor"></div>
+        <div class="skeleton skeleton-sub"></div>
+      } @else {
+        <div class="kpi-texto-destacado" [title]="metricas()?.peliculaMasVistaMes?.nombre ?? 'Sin datos'">
+          {{ metricas()?.peliculaMasVistaMes?.nombre ?? 'Sin ventas aún' }}
+        </div>
+        <div class="kpi-detalle">
+          <span class="kpi-badge-entradas">
+            {{ metricas()?.peliculaMasVistaMes?.entradas ?? 0 }} entradas
+          </span>
+          <span class="texto-tenue">acumuladas este mes</span>
+        </div>
+      }
+    </div>
+
+    <!-- KPI 4: Producto Más Vendido Candy -->
+    <div class="kpi-card">
+      <div class="kpi-encabezado">
+        <span class="kpi-etiqueta">Top Candy Bar</span>
+        <div class="kpi-icono verde">
+          <span class="material-symbols-outlined">lunch_dining</span>
+        </div>
+      </div>
+      @if (cargando()) {
+        <div class="skeleton skeleton-valor"></div>
+        <div class="skeleton skeleton-sub"></div>
+      } @else {
+        <div class="kpi-texto-destacado" [title]="metricas()?.productoMasVendido?.nombre ?? 'Sin datos'">
+          {{ metricas()?.productoMasVendido?.nombre ?? 'Sin ventas aún' }}
+        </div>
+        <div class="kpi-detalle">
+          <span class="kpi-badge-entradas verde">
+            {{ metricas()?.productoMasVendido?.unidades ?? 0 }} unidades
+          </span>
+          <span class="texto-tenue">vendidas</span>
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- Sección de Accesos Rápidos Operativos -->
+  <section class="seccion-bloque" aria-label="Accesos rápidos de gestión">
+    <div class="bloque-header">
+      <div class="bloque-titulos">
+        <h2 class="bloque-titulo">Accesos Rápidos de Gestión</h2>
+        <p class="bloque-subtitulo">Operaciones frecuentes del complejo cinematográfico</p>
+      </div>
+    </div>
+
+    <div class="accesos-grid">
+      <a routerLink="/admin/funciones" class="acceso-card">
+        <div class="acceso-icono cyan">
+          <span class="material-symbols-outlined">schedule_send</span>
+        </div>
+        <div class="acceso-info">
+          <div class="acceso-titulo">Programar Funciones</div>
+          <p class="acceso-desc">Generar tandas masivas por rango de fechas, horarios y salas.</p>
+        </div>
+        <span class="material-symbols-outlined acceso-flecha">arrow_forward</span>
+      </a>
+
+      <a routerLink="/admin/peliculas" class="acceso-card">
+        <div class="acceso-icono ambar">
+          <span class="material-symbols-outlined">movie_edit</span>
+        </div>
+        <div class="acceso-info">
+          <div class="acceso-titulo">Cargar Películas</div>
+          <p class="acceso-desc">Alta y edición de títulos, pósters, formatos y preventas.</p>
+        </div>
+        <span class="material-symbols-outlined acceso-flecha">arrow_forward</span>
+      </a>
+
+      <a routerLink="/admin/salas" class="acceso-card">
+        <div class="acceso-icono rosa">
+          <span class="material-symbols-outlined">chair</span>
+        </div>
+        <div class="acceso-info">
+          <div class="acceso-titulo">Salas y Butacas</div>
+          <p class="acceso-desc">Revisar aforo de 5 salas, butacas VIP y zonas accesibles.</p>
+        </div>
+        <span class="material-symbols-outlined acceso-flecha">arrow_forward</span>
+      </a>
+
+      <a routerLink="/admin/candy" class="acceso-card">
+        <div class="acceso-icono verde">
+          <span class="material-symbols-outlined">fastfood</span>
+        </div>
+        <div class="acceso-info">
+          <div class="acceso-titulo">Candy Bar</div>
+          <p class="acceso-desc">Gestionar combos, pochoclos, bebidas y precios del menú.</p>
+        </div>
+        <span class="material-symbols-outlined acceso-flecha">arrow_forward</span>
+      </a>
+
+      <a routerLink="/admin/cupones" class="acceso-card">
+        <div class="acceso-icono cyan">
+          <span class="material-symbols-outlined">percent</span>
+        </div>
+        <div class="acceso-info">
+          <div class="acceso-titulo">Cupones y Config</div>
+          <p class="acceso-desc">Editar descuentos de bienvenida, mayores de 50 y recargo VIP.</p>
+        </div>
+        <span class="material-symbols-outlined acceso-flecha">arrow_forward</span>
+      </a>
+
+      <a routerLink="/empleado" class="acceso-card destacado">
+        <div class="acceso-icono rosa">
+          <span class="material-symbols-outlined">qr_code_scanner</span>
+        </div>
+        <div class="acceso-info">
+          <div class="acceso-titulo">Validar Entradas (Modo Staff)</div>
+          <p class="acceso-desc">Escanear QR de ingreso a sala o retiro en barra de candy.</p>
+        </div>
+        <span class="material-symbols-outlined acceso-flecha">launch</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- Banner Informativo del Complejo -->
+  <section class="banner-sistema">
+    <div class="banner-icono">
+      <span class="material-symbols-outlined">info</span>
+    </div>
+    <div class="banner-contenido">
+      <h3 class="banner-titulo">CineApp • Sucursal Central</h3>
+      <p class="banner-desc">
+        Complejo de 5 salas activas con sonido envolvente y proyección láser.
+        Reglas de negocio garantizadas mediante Postgres RLS y funciones transaccionales seguras.
+      </p>
+    </div>
+    <a routerLink="/admin/reportes" class="banner-btn">
+      <span class="material-symbols-outlined">query_stats</span>
+      <span>Ver Estadísticas</span>
+    </a>
+  </section>
+</div>
