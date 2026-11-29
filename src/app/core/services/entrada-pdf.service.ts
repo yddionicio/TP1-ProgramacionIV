@@ -98,7 +98,7 @@ export class EntradaPdfService {
       sala: c.sala || 'Sala',
       fechaHora: c.fechaHora,
       butacas: c.butacas.map((b) => nombreButaca(b)),
-      productos: (c.productos || []).map((p) => `${p.cantidad}x ${p.nombre}`),
+      productos: (c.productos || []).map((p) => `${p.cantidad}x ${p.nombre}${p.contenido ? ` (${p.contenido})` : ''}`),
       qrToken: c.qrToken,
       codigoManual: c.codigoManual ?? undefined,
       total: c.total,

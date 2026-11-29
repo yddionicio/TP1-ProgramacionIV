@@ -14,6 +14,7 @@ import { ToastService } from '../../../core/services/toast.service';
 import { Butaca } from '../../../core/models/butaca.model';
 import { Funcion } from '../../../core/models/funcion.model';
 import { PrecioArsPipe } from '../../../core/pipes/precio-ars.pipe';
+import { ContenidoCombos } from '../../../core/utils/comprobante';
 
 export interface ItemCarrito {
   tipo: 'producto' | 'combo';
@@ -58,6 +59,8 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   // Candy Bar
   productos = signal<any[]>([]);
   combos = signal<any[]>([]);
+  /** Contenido de cada combo (combo_productos); null mientras la tabla no exista. */
+  contenidoCombos = signal<ContenidoCombos | null>(null);
   // Compartido con EstadoCompraService: sobrevive a volver al mapa si una butaca se ocupó.
   carrito = this.estadoCompra.carrito;
 
@@ -206,6 +209,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
         this.candyService.listarCombos(),
         this.recompensasService.listarRecompensasActivas(),
       ]);
+      this.candyService.contenidoCombos().then((m) => this.contenidoCombos.set(m));
 
       this.funcion.set(funcData);
       this.recargoVipPct.set(recargoPct);
@@ -283,6 +287,10 @@ export class CheckoutComponent implements OnInit, OnDestroy {
         { tipo: 'producto', id: p.id, nombre: p.nombre, precio: Number(p.precio), cantidad: 1 },
       ];
     });
+  }
+
+  contenidoCombo(cmb: any): string | null {
+    return this.contenidoCombos()?.porId.get(cmb.id) ?? null;
   }
 
   agregarCombo(cmb: any): void {

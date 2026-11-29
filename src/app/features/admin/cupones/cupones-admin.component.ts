@@ -94,27 +94,74 @@ export class CuponesAdminComponent implements OnInit {
         porcentaje: cupon.porcentaje,
         activo: nuevoEstado,
       });
-      cupon.activo = nuevoEstado;
+      this.cupones.update((l) => l.map((c) => (c.id === cupon.id ? { ...c, activo: nuevoEstado } : c)));
     } catch (err) {
       console.error('Error al alternar estado del cupón:', err);
       this.toast.error('No se pudo modificar el estado del cupón.');
     }
   }
 
-  async actualizarPorcentajeCupon(cupon: CuponItem, nuevoPct: number): Promise<void> {
-    if (nuevoPct <= 0 || nuevoPct > 100) return;
+  // ---------- Porcentaje de los descuentos automáticos: se edita y se guarda con confirmación ----------
+  /** Valor que se está escribiendo por cupón (no se guarda hasta tocar Guardar y confirmar). */
+  borradoresPct = signal<Record<string, number | null>>({});
+  pctAConfirmar = signal<{ cupon: CuponItem; nuevo: number } | null>(null);
+  guardandoPct = signal(false);
+
+  borradorPct(c: CuponItem): number | null {
+    const b = this.borradoresPct()[c.id ?? ''];
+    return b === undefined ? c.porcentaje : b;
+  }
+
+  cambiarBorradorPct(c: CuponItem, valor: number | null): void {
+    this.borradoresPct.update((m) => ({ ...m, [c.id ?? '']: valor === null || (valor as unknown) === '' ? null : Number(valor) }));
+  }
+
+  pctValido(v: number | null): boolean {
+    return v !== null && Number.isInteger(v) && v >= 1 && v <= 100;
+  }
+
+  pctCambiado(c: CuponItem): boolean {
+    return this.borradorPct(c) !== c.porcentaje;
+  }
+
+  descartarPct(c: CuponItem): void {
+    this.borradoresPct.update((m) => {
+      const { [c.id ?? '']: _, ...resto } = m;
+      return resto;
+    });
+  }
+
+  pedirGuardarPct(c: CuponItem): void {
+    const nuevo = this.borradorPct(c);
+    if (!this.pctValido(nuevo)) {
+      this.toast.aviso('El porcentaje tiene que ser un número entero entre 1 y 100.');
+      return;
+    }
+    if (nuevo === c.porcentaje) return;
+    this.pctAConfirmar.set({ cupon: c, nuevo: nuevo as number });
+  }
+
+  async confirmarGuardarPct(): Promise<void> {
+    const p = this.pctAConfirmar();
+    if (!p) return;
+    this.guardandoPct.set(true);
     try {
       await this.adminService.guardarCupon({
-        id: cupon.id,
-        codigo: cupon.codigo,
-        tipo: cupon.tipo,
-        porcentaje: nuevoPct,
-        activo: cupon.activo,
+        id: p.cupon.id,
+        codigo: p.cupon.codigo,
+        tipo: p.cupon.tipo,
+        porcentaje: p.nuevo,
+        activo: p.cupon.activo,
       });
-      cupon.porcentaje = nuevoPct;
-    } catch (err) {
+      this.cupones.update((l) => l.map((c) => (c.id === p.cupon.id ? { ...c, porcentaje: p.nuevo } : c)));
+      this.descartarPct(p.cupon);
+      this.pctAConfirmar.set(null);
+      this.toast.exito(`El descuento ${p.cupon.codigo} quedó en ${p.nuevo}%.`);
+    } catch (err: any) {
       console.error('Error al actualizar porcentaje de cupón:', err);
-      this.toast.error('Error al actualizar porcentaje.');
+      this.toast.error(err?.message ? `No se pudo guardar el porcentaje: ${err.message}` : 'No se pudo guardar el porcentaje.');
+    } finally {
+      this.guardandoPct.set(false);
     }
   }
 

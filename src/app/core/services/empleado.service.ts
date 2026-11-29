@@ -1,5 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { SupabaseService } from './supabase.service';
+import { CandyService } from './candy.service';
+import { conContenidoCombos } from '../utils/comprobante';
 
 export type ModoValidacion = 'ingreso' | 'candy';
 
@@ -25,7 +27,8 @@ export interface ResultadoValidacionQR {
   fecha_hora?: string;
   restriccion_edad?: number | null;
   butacas?: string[];
-  productos?: { nombre: string; cantidad: number }[];
+  /** contenido = lo que trae cada combo (tabla combo_productos), si se conoce. */
+  productos?: { nombre: string; cantidad: number; contenido?: string | null }[];
   usado_en?: string;
   codigo: string;
   timestamp: string;
@@ -51,6 +54,7 @@ export function normalizarCodigo(entrada: string): string | null {
 @Injectable({ providedIn: 'root' })
 export class EmpleadoService {
   private supabase = inject(SupabaseService);
+  private candy = inject(CandyService);
 
   /** Últimos MAX_HISTORIAL escaneos de la sesión (el más reciente primero). */
   historial = signal<ResultadoValidacionQR[]>([]);
@@ -85,7 +89,8 @@ export class EmpleadoService {
           productos: this.normalizarProductos(data?.productos),
           usado_en: data?.usado_en,
         };
-        await this.completarDatosFuncion(res);
+        const [, contenido] = await Promise.all([this.completarDatosFuncion(res), this.candy.contenidoCombos()]);
+        res.productos = conContenidoCombos(res.productos, contenido) ?? [];
       }
     } catch (err) {
       console.error('Sin conexión al validar el QR:', err);

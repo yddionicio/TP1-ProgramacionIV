@@ -854,3 +854,11 @@
     }
   }
 }
+
+/* 5E: contenido de los combos a entregar */
+.contenido-combo {
+  display: block;
+  margin-left: 1.6em;
+  font-size: 0.8rem;
+  color: var(--color-texto-secundario, #94a3b8);
+}

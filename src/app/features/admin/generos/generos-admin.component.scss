@@ -1,0 +1,8 @@
+// Mismo aspecto que el ABM del candy (encabezado, buscador, filas, modal y estados).
+@use '../candy/candy-admin.component';
+
+.generos-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-5, 20px);
+}

@@ -24,6 +24,12 @@ export const ADMIN_ROUTES: Routes = [
         title: 'Películas • CineApp Admin',
       },
       {
+        path: 'generos',
+        loadComponent: () =>
+          import('./generos/generos-admin.component').then((m) => m.GenerosAdminComponent),
+        title: 'Géneros • CineApp Admin',
+      },
+      {
         path: 'salas',
         loadComponent: () =>
           import('./salas/salas.component').then((m) => m.SalasComponent),

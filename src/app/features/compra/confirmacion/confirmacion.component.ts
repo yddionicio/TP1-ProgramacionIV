@@ -10,7 +10,8 @@ import { EstadoCompraService } from '../../../core/services/estado-compra.servic
 import { ToastService } from '../../../core/services/toast.service';
 import { FechaLocalPipe } from '../../../core/pipes/fecha-local.pipe';
 import { PrecioArsPipe } from '../../../core/pipes/precio-ars.pipe';
-import { Comprobante, comprobanteDesdeCompra, datosDeCompra, nombreButaca } from '../../../core/utils/comprobante';
+import { Comprobante, comprobanteDesdeCompra, conContenidoCombos, datosDeCompra, nombreButaca } from '../../../core/utils/comprobante';
+import { CandyService } from '../../../core/services/candy.service';
 
 @Component({
   selector: 'app-confirmacion',
@@ -26,6 +27,7 @@ export class ConfirmacionComponent implements OnInit {
   private pdfService = inject(EntradaPdfService);
   private estadoCompra = inject(EstadoCompraService);
   private toast = inject(ToastService);
+  private candyService = inject(CandyService);
   protected auth = inject(AutenticacionService);
 
   cargando = signal(true);
@@ -48,9 +50,12 @@ export class ConfirmacionComponent implements OnInit {
 
     try {
       const usuario = await this.auth.esperarPerfil();
-      const vista = usuario
-        ? await this.cargarCompraDeUsuario(compraId, usuario.id)
-        : await this.cargarCompraDeInvitado(compraId);
+      const [leida, contenido] = await Promise.all([
+        usuario ? this.cargarCompraDeUsuario(compraId, usuario.id) : this.cargarCompraDeInvitado(compraId),
+        this.candyService.contenidoCombos(),
+      ]);
+      // Contenido de cada combo (combo_productos); si la tabla no existe queda solo el nombre
+      const vista = leida ? { ...leida, productos: conContenidoCombos(leida.productos, contenido) } : null;
 
       if (!vista) {
         this.errorCarga.set(

@@ -20,16 +20,26 @@
     </div>
   </header>
 
-  <!-- Barra de Filtros -->
+  <!-- Barra de Filtros (se aplican en la base) -->
   <div class="filtros-bar">
     <div class="filtros-grupo">
       <div class="filtro-item">
-        <label class="filtro-label">Película:</label>
-        <select
-          [ngModel]="filtroPeliculaId()"
-          (ngModelChange)="filtroPeliculaId.set($event)"
-          class="filtro-select"
-        >
+        <label class="filtro-label" for="filtro-periodo">Fecha:</label>
+        <select id="filtro-periodo" [ngModel]="filtroPeriodo()" (ngModelChange)="aplicarFiltro('periodo', $event)" class="filtro-select">
+          <option value="proximas">Próximas</option>
+          <option value="pasadas">Pasadas (más recientes primero)</option>
+          <option value="todas">Todas</option>
+          <optgroup label="Por mes">
+            @for (m of mesesFiltro; track m.valor) {
+              <option [value]="m.valor">{{ m.etiqueta }}</option>
+            }
+          </optgroup>
+        </select>
+      </div>
+
+      <div class="filtro-item">
+        <label class="filtro-label" for="filtro-pelicula">Película:</label>
+        <select id="filtro-pelicula" [ngModel]="filtroPeliculaId()" (ngModelChange)="aplicarFiltro('pelicula', $event)" class="filtro-select">
           <option value="">Todas las películas</option>
           @for (p of peliculas(); track p.id) {
             <option [value]="p.id">{{ p.nombre }}</option>
@@ -38,12 +48,8 @@
       </div>
 
       <div class="filtro-item">
-        <label class="filtro-label">Sala:</label>
-        <select
-          [ngModel]="filtroSalaId()"
-          (ngModelChange)="filtroSalaId.set($event)"
-          class="filtro-select"
-        >
+        <label class="filtro-label" for="filtro-sala">Sala:</label>
+        <select id="filtro-sala" [ngModel]="filtroSalaId()" (ngModelChange)="aplicarFiltro('sala', $event)" class="filtro-select">
           <option value="">Todas las salas</option>
           @for (s of salas(); track s.id) {
             <option [value]="s.id">{{ s.nombre }}</option>
@@ -52,46 +58,53 @@
       </div>
     </div>
 
-    <div class="contador-funciones">
-      <span>{{ funcionesFiltradas().length }} funciones programadas</span>
+    <div class="contador-funciones" aria-live="polite">
+      <span>{{ total() }} {{ total() === 1 ? 'función' : 'funciones' }}</span>
     </div>
   </div>
 
-  <!-- Tabla de Funciones -->
-  @if (cargando()) {
-    <div class="cargando-box">
-      <span class="material-symbols-outlined girando">sync</span>
-      <span>Cargando funciones del complejo...</span>
+  @if (cargando() || (cargandoLista() && funciones().length === 0)) {
+    <div class="cargando-box" role="status">
+      <span class="material-symbols-outlined girando" aria-hidden="true">sync</span>
+      <span>Cargando funciones...</span>
     </div>
-  } @else if (funcionesFiltradas().length === 0) {
+  } @else if (errorLista()) {
+    <div class="estado-vacio" role="alert">
+      <span class="material-symbols-outlined icono-vacio" aria-hidden="true">error</span>
+      <h3>No pudimos cargar las funciones</h3>
+      <p>{{ errorLista() }}</p>
+      <button type="button" class="btn-cyan" (click)="cargarFunciones()">Reintentar</button>
+    </div>
+  } @else if (funciones().length === 0) {
     <div class="estado-vacio">
-      <span class="material-symbols-outlined icono-vacio">event_busy</span>
-      <h3>No hay funciones registradas</h3>
-      <p>Utilizá el asistente de programación masiva para crear horarios en las salas.</p>
+      <span class="material-symbols-outlined icono-vacio" aria-hidden="true">event_busy</span>
+      <h3>No hay funciones con estos filtros</h3>
+      <p>Probá con otra fecha, película o sala, o programá una tanda nueva.</p>
       <button type="button" class="btn-cyan" (click)="abrirModalProgramar()">
-        <span class="material-symbols-outlined">auto_fix_high</span>
-        <span>Programar Ahora</span>
+        <span class="material-symbols-outlined" aria-hidden="true">auto_fix_high</span>
+        <span>Programar funciones</span>
       </button>
     </div>
   } @else {
-    <div class="tabla-contenedor">
+    <div class="tabla-contenedor" [class.recargando]="cargandoLista()" [attr.aria-busy]="cargandoLista()">
       <table class="tabla-funciones">
         <thead>
           <tr>
             <th>Película</th>
             <th>Sala</th>
-            <th>Fecha y Hora</th>
-            <th>Precio Base</th>
+            <th>Fecha y hora</th>
+            <th>Precio base</th>
             <th>Preventa</th>
+            <th>Compras</th>
             <th class="th-acciones">Acciones</th>
           </tr>
         </thead>
         <tbody>
-          @for (f of funcionesFiltradas(); track f.id) {
+          @for (f of funciones(); track f.id) {
             <tr>
-              <td>
+              <td data-label="Película">
                 <div class="celda-pelicula">
-                  <span class="material-symbols-outlined icono-peli">theaters</span>
+                  <span class="material-symbols-outlined icono-peli" aria-hidden="true">theaters</span>
                   <div class="pelicula-datos">
                     <strong class="nombre-peli">{{ f.peliculas?.nombre ?? 'Película' }}</strong>
                     @if (f.peliculas?.duracion_min) {
@@ -100,33 +113,39 @@
                   </div>
                 </div>
               </td>
-              <td>
-                <span class="badge-sala">{{ f.salas?.nombre ?? 'Sala' }}</span>
-              </td>
-              <td>
+              <td data-label="Sala"><span class="badge-sala">{{ f.salas?.nombre ?? 'Sala' }}</span></td>
+              <td data-label="Fecha y hora">
                 <div class="celda-fecha">
-                  <span class="material-symbols-outlined">schedule</span>
+                  <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
                   <span>{{ f.fecha_hora | fechaLocal: 'completa' }}</span>
                 </div>
               </td>
-              <td>
-                <span class="precio-base-texto">{{ f.precio_base | precioArs }}</span>
-              </td>
-              <td>
+              <td data-label="Precio base"><span class="precio-base-texto">{{ f.precio_base | precioArs }}</span></td>
+              <td data-label="Preventa">
                 @if (f.precio_preventa) {
                   <span class="badge-preventa">{{ f.precio_preventa | precioArs }}</span>
+                  @if (f.fin_preventa) {
+                    <span class="fin-preventa">hasta {{ f.fin_preventa | fechaLocal: 'completa' }}</span>
+                  }
                 } @else {
                   <span class="sin-preventa">—</span>
                 }
               </td>
+              <td data-label="Compras">
+                <span class="badge-compras" [class.con-compras]="comprasDe(f) > 0">{{ comprasDe(f) }}</span>
+              </td>
               <td class="td-acciones">
+                <button type="button" class="btn-editar-fn" (click)="abrirEdicion(f)" [attr.aria-label]="'Editar función de ' + (f.peliculas?.nombre ?? '')" title="Editar función">
+                  <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+                </button>
                 <button
                   type="button"
                   class="btn-eliminar-fn"
                   (click)="confirmarEliminar(f)"
-                  title="Eliminar función"
+                  [attr.aria-label]="'Eliminar función de ' + (f.peliculas?.nombre ?? '')"
+                  [title]="comprasDe(f) > 0 ? 'Tiene compras: no se puede borrar' : 'Eliminar función'"
                 >
-                  <span class="material-symbols-outlined">delete</span>
+                  <span class="material-symbols-outlined" aria-hidden="true">delete</span>
                 </button>
               </td>
             </tr>
@@ -134,6 +153,18 @@
         </tbody>
       </table>
     </div>
+
+    <nav class="paginacion" aria-label="Páginas de funciones">
+      <button type="button" class="btn-pagina" [disabled]="pagina() === 1 || cargandoLista()" (click)="irAPagina(pagina() - 1)">
+        <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+        <span>Anterior</span>
+      </button>
+      <span class="pagina-actual">Página {{ pagina() }} de {{ totalPaginas() }}</span>
+      <button type="button" class="btn-pagina" [disabled]="pagina() >= totalPaginas() || cargandoLista()" (click)="irAPagina(pagina() + 1)">
+        <span>Siguiente</span>
+        <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+      </button>
+    </nav>
   }
 
   <!-- Modal Programación Masiva (RPC) -->
@@ -318,17 +349,125 @@
     </div>
   }
 
-  <!-- Modal Confirmación Eliminación -->
+  <!-- Modal Edición de función -->
+  @if (funcionEnEdicion(); as f) {
+    <div class="modal-backdrop" (click)="cerrarEdicion()">
+      <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="titulo-editar-fn" (click)="$event.stopPropagation()" (keydown.escape)="cerrarEdicion()">
+        <header class="modal-header">
+          <div class="modal-titulo-box">
+            <span class="material-symbols-outlined icono-modal" aria-hidden="true">edit_calendar</span>
+            <h2 class="modal-titulo" id="titulo-editar-fn">Editar función</h2>
+          </div>
+          <button type="button" class="btn-cerrar-modal" aria-label="Cerrar" (click)="cerrarEdicion()">
+            <span class="material-symbols-outlined" aria-hidden="true">close</span>
+          </button>
+        </header>
+
+        <form class="modal-body" (submit)="$event.preventDefault(); guardarEdicion()">
+          <p class="resumen-edicion">
+            <strong>{{ f.peliculas?.nombre }}</strong> · {{ f.salas?.nombre }} · {{ f.peliculas?.duracion_min }} min · base
+            {{ f.precio_base | precioArs }}
+          </p>
+
+          <fieldset class="grupo-edicion">
+            <legend class="campo-label">Fecha y hora de inicio</legend>
+            @if (comprasEnEdicion() > 0) {
+              <p class="aviso-edicion" role="note">
+                <span class="material-symbols-outlined" aria-hidden="true">lock</span>
+                Tiene {{ comprasEnEdicion() }} {{ comprasEnEdicion() === 1 ? 'compra' : 'compras' }}: el horario no se puede cambiar. Podés editar la preventa.
+              </p>
+            }
+            <div class="fila-selects">
+              <label class="sr-only" for="ed-dia">Día</label>
+              <select id="ed-dia" class="form-select" [(ngModel)]="edDia" name="edDia" [disabled]="comprasEnEdicion() > 0">
+                @for (d of dias; track d) { <option [ngValue]="d">{{ d }}</option> }
+              </select>
+              <label class="sr-only" for="ed-mes">Mes</label>
+              <select id="ed-mes" class="form-select" [(ngModel)]="edMes" name="edMes" [disabled]="comprasEnEdicion() > 0">
+                @for (m of meses; track m.num) { <option [ngValue]="m.num">{{ m.nombre }}</option> }
+              </select>
+              <label class="sr-only" for="ed-anio">Año</label>
+              <select id="ed-anio" class="form-select" [(ngModel)]="edAnio" name="edAnio" [disabled]="comprasEnEdicion() > 0">
+                @for (a of aniosEdicion(); track a) { <option [ngValue]="a">{{ a }}</option> }
+              </select>
+              <label class="sr-only" for="ed-hora">Hora</label>
+              <select id="ed-hora" class="form-select" [(ngModel)]="edHora" name="edHora" [disabled]="comprasEnEdicion() > 0">
+                @for (h of horasDisponibles; track h) { <option [value]="h">{{ h }}</option> }
+              </select>
+              <label class="sr-only" for="ed-min">Minutos</label>
+              <select id="ed-min" class="form-select" [(ngModel)]="edMinutos" name="edMin" [disabled]="comprasEnEdicion() > 0">
+                @for (m of minutosEdicion; track m) { <option [value]="m">{{ m }}</option> }
+              </select>
+            </div>
+            <span class="campo-ayuda">Hora de Buenos Aires. Se revisa que no se cruce con otra función de la sala (duración + 30 min).</span>
+          </fieldset>
+
+          <fieldset class="grupo-edicion">
+            <legend class="campo-label">Preventa</legend>
+            <label class="check-preventa">
+              <input type="checkbox" [(ngModel)]="edTienePreventa" name="edTienePreventa" />
+              <span>Tiene precio de preventa</span>
+            </label>
+            @if (edTienePreventa) {
+              <div class="campo-grupo">
+                <label class="campo-label" for="ed-precio-prev">Precio de preventa ($)</label>
+                <input id="ed-precio-prev" type="number" class="form-input" min="1" step="100" [(ngModel)]="edPrecioPreventa" name="edPrecioPrev" />
+              </div>
+              <span class="campo-label">Termina el</span>
+              <div class="fila-selects">
+                <label class="sr-only" for="ed-fin-dia">Día de fin</label>
+                <select id="ed-fin-dia" class="form-select" [(ngModel)]="edFinDia" name="edFinDia">
+                  @for (d of dias; track d) { <option [ngValue]="d">{{ d }}</option> }
+                </select>
+                <label class="sr-only" for="ed-fin-mes">Mes de fin</label>
+                <select id="ed-fin-mes" class="form-select" [(ngModel)]="edFinMes" name="edFinMes">
+                  @for (m of meses; track m.num) { <option [ngValue]="m.num">{{ m.nombre }}</option> }
+                </select>
+                <label class="sr-only" for="ed-fin-anio">Año de fin</label>
+                <select id="ed-fin-anio" class="form-select" [(ngModel)]="edFinAnio" name="edFinAnio">
+                  @for (a of aniosEdicion(); track a) { <option [ngValue]="a">{{ a }}</option> }
+                </select>
+                <label class="sr-only" for="ed-fin-hora">Hora de fin</label>
+                <select id="ed-fin-hora" class="form-select" [(ngModel)]="edFinHora" name="edFinHora">
+                  @for (h of horasDisponibles; track h) { <option [value]="h">{{ h }}</option> }
+                </select>
+                <label class="sr-only" for="ed-fin-min">Minutos de fin</label>
+                <select id="ed-fin-min" class="form-select" [(ngModel)]="edFinMinutos" name="edFinMin">
+                  @for (m of minutosEdicion; track m) { <option [value]="m">{{ m }}</option> }
+                </select>
+              </div>
+            }
+          </fieldset>
+
+          @if (errorEdicion()) {
+            <p class="error-edicion" role="alert">{{ errorEdicion() }}</p>
+          }
+
+          <footer class="modal-footer">
+            <button type="button" class="btn-cancelar" (click)="cerrarEdicion()" [disabled]="procesando()">Cancelar</button>
+            <button type="submit" class="btn-cyan" [disabled]="procesando()">
+              {{ procesando() ? 'Guardando...' : 'Guardar cambios' }}
+            </button>
+          </footer>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Confirmación de eliminación (solo funciones sin compras) -->
   @if (funcionAEliminar(); as f) {
     <app-dialogo-confirmacion
-      titulo="¿Eliminar función?"
+      titulo="¿Eliminar la función?"
       icono="event_busy"
+      textoConfirmar="Eliminar"
       textoCancelar="Conservar"
+      textoProcesando="Eliminando..."
+      [procesando]="procesando()"
       (cancelar)="funcionAEliminar.set(null)"
       (confirmar)="ejecutarEliminar()"
     >
-      Estás por cancelar la función de <strong>{{ f.peliculas?.nombre }}</strong> para el día
-      <strong>{{ f.fecha_hora | fechaLocal: 'completa' }}</strong>.
+      Vas a eliminar la función de <strong>{{ f.peliculas?.nombre }}</strong> en {{ f.salas?.nombre }} del
+      <strong>{{ f.fecha_hora | fechaLocal: 'completa' }}</strong>. No tiene compras.
     </app-dialogo-confirmacion>
   }
 </div>

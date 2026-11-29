@@ -47,7 +47,7 @@ export class PeliculasComponent implements OnInit {
   formRestriccion: number | null = 13;
   formDia = 1;
   formMes = 1;
-  formAnio = 2026;
+  formAnio = new Date().getFullYear();
   formFormatos: string[] = ['2D'];
   formIdiomas: string[] = ['castellano'];
   formGenerosSeleccionados: number[] = [];
@@ -78,7 +78,12 @@ export class PeliculasComponent implements OnInit {
     { num: 11, nombre: 'Noviembre' },
     { num: 12, nombre: 'Diciembre' },
   ];
-  anios = [2024, 2025, 2026, 2027];
+  /** Años de estreno: desde 5 atrás hasta 2 adelante del año actual (antes estaban fijos en 2024-2027). */
+  private static aniosDesdeHoy(): number[] {
+    const actual = new Date().getFullYear();
+    return Array.from({ length: 8 }, (_, i) => actual - 5 + i);
+  }
+  anios = PeliculasComponent.aniosDesdeHoy();
   formatosDisponibles = ['2D', '3D', 'IMAX', '4DX'];
   idiomasDisponibles = ['castellano', 'subtitulada'];
 
@@ -139,6 +144,8 @@ export class PeliculasComponent implements OnInit {
       this.formDia = f.getUTCDate();
       this.formMes = f.getUTCMonth() + 1;
       this.formAnio = f.getUTCFullYear();
+      // Una película con estreno fuera del rango conserva su año en la lista
+      this.anios = [...new Set([...PeliculasComponent.aniosDesdeHoy(), this.formAnio])].sort((a, b) => a - b);
     } else {
       const hoy = new Date();
       this.formDia = hoy.getDate();

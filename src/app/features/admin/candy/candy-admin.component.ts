@@ -6,11 +6,26 @@ import {
   ProductoCandy,
   ComboCandy,
   CategoriaProducto,
+  ItemCombo,
 } from '../../../core/services/admin.service';
 import { PrecioArsPipe } from '../../../core/pipes/precio-ars.pipe';
-
 import { ToastService } from '../../../core/services/toast.service';
+import { mensajeErrorAdmin } from '../../../core/utils/mensaje-error';
 import { DialogoConfirmacionComponent } from '../../../core/componentes/dialogo-confirmacion/dialogo-confirmacion.component';
+
+type Tab = 'productos' | 'combos' | 'categorias';
+
+interface ItemEditable {
+  producto_id: string;
+  cantidad: number;
+}
+
+interface ItemAEliminar {
+  tipo: 'producto' | 'combo' | 'categoria';
+  id: string | number;
+  nombre: string;
+}
+
 @Component({
   selector: 'app-candy-admin',
   standalone: true,
@@ -23,13 +38,23 @@ export class CandyAdminComponent implements OnInit {
   private toast = inject(ToastService);
 
   cargando = signal(true);
+  error = signal<string | null>(null);
   guardando = signal(false);
 
-  tabActivo = signal<'productos' | 'combos'>('productos');
+  tabActivo = signal<Tab>('productos');
 
   productos = signal<ProductoCandy[]>([]);
   combos = signal<ComboCandy[]>([]);
   categorias = signal<CategoriaProducto[]>([]);
+
+  /** Tabla combo_productos (SQL de la 5E). Mientras no exista, el contenido queda pendiente de base. */
+  contenidoDisponible = signal(false);
+  contenidoDetalle = signal<string | null>(null);
+  contenidoCombos = signal<Map<string, ItemCombo[]>>(new Map());
+
+  /** Columna categorias_producto.orden (SQL de la 5E). */
+  ordenDisponible = signal(false);
+  ordenDetalle = signal<string | null>(null);
 
   // Filtros
   busqueda = signal('');
@@ -39,52 +64,52 @@ export class CandyAdminComponent implements OnInit {
     let list = this.productos();
     const q = this.busqueda().toLowerCase().trim();
     const catId = this.filtroCategoriaId();
-
-    if (catId !== null) {
-      list = list.filter((p) => p.categoria_id === catId);
-    }
-    if (q) {
-      list = list.filter(
-        (p) =>
-          p.nombre.toLowerCase().includes(q) ||
-          p.descripcion?.toLowerCase().includes(q)
-      );
-    }
+    if (catId !== null) list = list.filter((p) => p.categoria_id === catId);
+    if (q) list = list.filter((p) => p.nombre.toLowerCase().includes(q));
     return list;
   });
 
   combosFiltrados = computed(() => {
-    let list = this.combos();
     const q = this.busqueda().toLowerCase().trim();
-    if (q) {
-      list = list.filter(
-        (c) =>
-          c.nombre.toLowerCase().includes(q) ||
-          c.descripcion?.toLowerCase().includes(q)
-      );
-    }
-    return list;
+    if (!q) return this.combos();
+    return this.combos().filter(
+      (c) => c.nombre.toLowerCase().includes(q) || c.descripcion?.toLowerCase().includes(q)
+    );
+  });
+
+  /** Cantidad de productos por categoría (para avisar antes de borrar). */
+  productosPorCategoria = computed(() => {
+    const m = new Map<number, number>();
+    for (const p of this.productos()) if (p.categoria_id != null) m.set(p.categoria_id, (m.get(p.categoria_id) ?? 0) + 1);
+    return m;
   });
 
   // Modal Producto
   modalProductoAbierto = signal(false);
   productoEnEdicion = signal<ProductoCandy | null>(null);
   formProdNombre = '';
-  formProdPrecio = 3500;
+  formProdPrecio: number | null = 3500;
   formProdCategoriaId: number | null = null;
-  formProdDescripcion = '';
   formProdImagenUrl = '';
 
   // Modal Combo
   modalComboAbierto = signal(false);
   comboEnEdicion = signal<ComboCandy | null>(null);
   formComboNombre = '';
-  formComboPrecio = 6500;
+  formComboPrecio: number | null = 7500;
   formComboDescripcion = '';
-  formComboImagenUrl = '';
+  formComboItems = signal<ItemEditable[]>([]);
+  nuevoItemProductoId: string | null = null;
+  nuevoItemCantidad = 1;
 
-  // Confirmación eliminación
-  itemAEliminar = signal<{ tipo: 'producto' | 'combo'; id: string; nombre: string } | null>(null);
+  // Modal Categoría
+  modalCategoriaAbierto = signal(false);
+  categoriaEnEdicion = signal<CategoriaProducto | null>(null);
+  formCatNombre = '';
+
+  // Eliminación
+  itemAEliminar = signal<ItemAEliminar | null>(null);
+  eliminando = signal(false);
 
   async ngOnInit(): Promise<void> {
     await this.cargarTodo();
@@ -92,134 +117,312 @@ export class CandyAdminComponent implements OnInit {
 
   async cargarTodo(): Promise<void> {
     this.cargando.set(true);
+    this.error.set(null);
     try {
-      const [prods, cmbs, cats] = await Promise.all([
+      const [prods, cmbs, cats, contenido] = await Promise.all([
         this.adminService.listarProductosCandy(),
         this.adminService.listarCombosCandy(),
-        this.adminService.listarCategoriasCandy(),
+        this.adminService.listarCategoriasConOrden(),
+        this.adminService.listarContenidoCombos(),
       ]);
       this.productos.set(prods);
       this.combos.set(cmbs);
-      this.categorias.set(cats);
-    } catch (err) {
+      this.categorias.set(cats.datos);
+      this.ordenDisponible.set(cats.existe);
+      this.ordenDetalle.set(cats.detalle ?? null);
+      this.contenidoDisponible.set(contenido.existe);
+      this.contenidoDetalle.set(contenido.detalle ?? null);
+      this.contenidoCombos.set(contenido.datos);
+    } catch (err: any) {
       console.error('Error al cargar candy bar:', err);
+      this.error.set(err?.message ? `No pudimos cargar el candy bar: ${err.message}` : 'No pudimos cargar el candy bar.');
     } finally {
       this.cargando.set(false);
     }
   }
 
-  // --- Manejo Modal Producto ---
+  private async recargarProductos(): Promise<void> {
+    this.productos.set(await this.adminService.listarProductosCandy());
+  }
+
+  private async recargarContenido(): Promise<void> {
+    const c = await this.adminService.listarContenidoCombos();
+    this.contenidoDisponible.set(c.existe);
+    this.contenidoCombos.set(c.datos);
+  }
+
+  private async recargarCategorias(): Promise<void> {
+    const c = await this.adminService.listarCategoriasConOrden();
+    this.categorias.set(c.datos);
+    this.ordenDisponible.set(c.existe);
+  }
+
+  // ---------- Productos ----------
   abrirModalProducto(p?: ProductoCandy): void {
-    if (p) {
-      this.productoEnEdicion.set(p);
-      this.formProdNombre = p.nombre;
-      this.formProdPrecio = p.precio;
-      this.formProdCategoriaId = p.categoria_id ?? null;
-      this.formProdDescripcion = p.descripcion || '';
-      this.formProdImagenUrl = p.imagen_url || '';
-    } else {
-      this.productoEnEdicion.set(null);
-      this.formProdNombre = '';
-      this.formProdPrecio = 3500;
-      this.formProdCategoriaId = this.categorias()[0]?.id ?? null;
-      this.formProdDescripcion = '';
-      this.formProdImagenUrl = '';
-    }
+    this.productoEnEdicion.set(p ?? null);
+    this.formProdNombre = p?.nombre ?? '';
+    this.formProdPrecio = p?.precio ?? 3500;
+    this.formProdCategoriaId = p ? (p.categoria_id ?? null) : (this.categorias()[0]?.id ?? null);
+    this.formProdImagenUrl = p?.imagen_url ?? '';
     this.modalProductoAbierto.set(true);
   }
 
   cerrarModalProducto(): void {
+    if (this.guardando()) return;
     this.modalProductoAbierto.set(false);
   }
 
+  get productoValido(): boolean {
+    const precio = Number(this.formProdPrecio);
+    return !!this.formProdNombre.trim() && this.formProdPrecio !== null && Number.isFinite(precio) && precio >= 0;
+  }
+
   async guardarProducto(): Promise<void> {
-    if (!this.formProdNombre.trim()) return;
+    if (!this.productoValido) {
+      this.toast.aviso('Completá el nombre y un precio válido (0 o más).');
+      return;
+    }
+    const url = this.formProdImagenUrl.trim();
+    if (url && !/^https?:\/\//i.test(url)) {
+      this.toast.aviso('La imagen tiene que ser una dirección que empiece con http:// o https://.');
+      return;
+    }
     this.guardando.set(true);
+    const editando = !!this.productoEnEdicion();
     try {
       await this.adminService.guardarProductoCandy({
         id: this.productoEnEdicion()?.id,
-        nombre: this.formProdNombre.trim(),
-        precio: Number(this.formProdPrecio) || 0,
+        nombre: this.formProdNombre,
+        precio: Number(this.formProdPrecio),
         categoria_id: this.formProdCategoriaId,
-        descripcion: this.formProdDescripcion.trim(),
-        imagen_url: this.formProdImagenUrl.trim() || 'https://placehold.co/300x300/14141C/00E5FF?text=Candy',
+        imagen_url: url || null,
       });
-      this.cerrarModalProducto();
-      const prods = await this.adminService.listarProductosCandy();
-      this.productos.set(prods);
-    } catch (err) {
+      this.modalProductoAbierto.set(false);
+      await this.recargarProductos();
+      this.toast.exito(editando ? 'Producto actualizado.' : 'Producto creado.');
+    } catch (err: any) {
       console.error('Error al guardar producto:', err);
-      this.toast.error('Error al guardar el producto.');
+      this.toast.error(mensajeErrorAdmin(err, 'guardar el producto'));
     } finally {
       this.guardando.set(false);
     }
   }
 
-  // --- Manejo Modal Combo ---
+  // ---------- Combos ----------
+  contenidoDe(comboId: string | undefined): ItemCombo[] {
+    return comboId ? (this.contenidoCombos().get(comboId) ?? []) : [];
+  }
+
+  nombreProducto(id: string): string {
+    return this.productos().find((p) => p.id === id)?.nombre ?? 'Producto eliminado';
+  }
+
+  /** Suma de los precios sueltos del contenido (para mostrar el ahorro del combo). */
+  precioSuelto(items: { producto_id: string; cantidad: number }[]): number {
+    return items.reduce((t, i) => t + (this.productos().find((p) => p.id === i.producto_id)?.precio ?? 0) * i.cantidad, 0);
+  }
+
+  productosDisponiblesParaCombo = computed(() => {
+    const usados = new Set(this.formComboItems().map((i) => i.producto_id));
+    return this.productos().filter((p) => p.id && !usados.has(p.id));
+  });
+
   abrirModalCombo(c?: ComboCandy): void {
-    if (c) {
-      this.comboEnEdicion.set(c);
-      this.formComboNombre = c.nombre;
-      this.formComboPrecio = c.precio;
-      this.formComboDescripcion = c.descripcion || '';
-      this.formComboImagenUrl = c.imagen_url || '';
-    } else {
-      this.comboEnEdicion.set(null);
-      this.formComboNombre = '';
-      this.formComboPrecio = 7500;
-      this.formComboDescripcion = '';
-      this.formComboImagenUrl = '';
-    }
+    this.comboEnEdicion.set(c ?? null);
+    this.formComboNombre = c?.nombre ?? '';
+    this.formComboPrecio = c?.precio ?? 7500;
+    this.formComboDescripcion = c?.descripcion ?? '';
+    this.formComboItems.set(this.contenidoDe(c?.id).map((i) => ({ producto_id: i.producto_id, cantidad: i.cantidad })));
+    this.nuevoItemProductoId = null;
+    this.nuevoItemCantidad = 1;
     this.modalComboAbierto.set(true);
   }
 
   cerrarModalCombo(): void {
+    if (this.guardando()) return;
     this.modalComboAbierto.set(false);
   }
 
+  agregarItemCombo(): void {
+    const id = this.nuevoItemProductoId;
+    const cant = Math.floor(Number(this.nuevoItemCantidad));
+    if (!id) return;
+    if (!Number.isFinite(cant) || cant < 1 || cant > 20) {
+      this.toast.aviso('La cantidad tiene que ser un número entre 1 y 20.');
+      return;
+    }
+    this.formComboItems.update((l) => [...l, { producto_id: id, cantidad: cant }]);
+    this.nuevoItemProductoId = null;
+    this.nuevoItemCantidad = 1;
+  }
+
+  cambiarCantidadItem(idx: number, valor: number): void {
+    const cant = Math.max(1, Math.min(20, Math.floor(Number(valor) || 1)));
+    this.formComboItems.update((l) => l.map((it, i) => (i === idx ? { ...it, cantidad: cant } : it)));
+  }
+
+  quitarItemCombo(idx: number): void {
+    this.formComboItems.update((l) => l.filter((_, i) => i !== idx));
+  }
+
+  get comboValido(): boolean {
+    const precio = Number(this.formComboPrecio);
+    return !!this.formComboNombre.trim() && this.formComboPrecio !== null && Number.isFinite(precio) && precio >= 0;
+  }
+
   async guardarCombo(): Promise<void> {
-    if (!this.formComboNombre.trim()) return;
+    if (!this.comboValido) {
+      this.toast.aviso('Completá el nombre y un precio válido (0 o más).');
+      return;
+    }
+    if (this.contenidoDisponible() && this.formComboItems().length === 0) {
+      this.toast.aviso('Agregá al menos un producto al contenido del combo.');
+      return;
+    }
     this.guardando.set(true);
+    const editando = !!this.comboEnEdicion();
     try {
-      await this.adminService.guardarComboCandy({
+      const guardado = await this.adminService.guardarComboCandy({
         id: this.comboEnEdicion()?.id,
-        nombre: this.formComboNombre.trim(),
-        precio: Number(this.formComboPrecio) || 0,
-        descripcion: this.formComboDescripcion.trim(),
-        imagen_url: this.formComboImagenUrl.trim() || 'https://placehold.co/300x300/14141C/FFB800?text=Combo',
+        nombre: this.formComboNombre,
+        precio: Number(this.formComboPrecio),
+        descripcion: this.formComboDescripcion,
       });
-      this.cerrarModalCombo();
-      const cmbs = await this.adminService.listarCombosCandy();
+      if (this.contenidoDisponible() && guardado.id) {
+        try {
+          await this.adminService.guardarContenidoCombo(guardado.id, this.formComboItems());
+        } catch (err: any) {
+          console.error('Error al guardar el contenido del combo:', err);
+          this.toast.error(mensajeErrorAdmin(err, 'guardar el contenido del combo') + ' Los datos del combo sí se guardaron.');
+        }
+      }
+      this.modalComboAbierto.set(false);
+      const [cmbs] = await Promise.all([this.adminService.listarCombosCandy(), this.recargarContenido()]);
       this.combos.set(cmbs);
-    } catch (err) {
+      this.toast.exito(editando ? 'Combo actualizado.' : 'Combo creado.');
+    } catch (err: any) {
       console.error('Error al guardar combo:', err);
-      this.toast.error('Error al guardar el combo.');
+      this.toast.error(mensajeErrorAdmin(err, 'guardar el combo'));
     } finally {
       this.guardando.set(false);
     }
   }
 
-  // --- Eliminación ---
-  confirmarEliminar(tipo: 'producto' | 'combo', id: string, nombre: string): void {
-    this.itemAEliminar.set({ tipo, id, nombre });
+  // ---------- Categorías ----------
+  abrirModalCategoria(c?: CategoriaProducto): void {
+    this.categoriaEnEdicion.set(c ?? null);
+    this.formCatNombre = c?.nombre ?? '';
+    this.modalCategoriaAbierto.set(true);
+  }
+
+  cerrarModalCategoria(): void {
+    if (this.guardando()) return;
+    this.modalCategoriaAbierto.set(false);
+  }
+
+  async guardarCategoria(): Promise<void> {
+    const nombre = this.formCatNombre.trim();
+    if (!nombre) {
+      this.toast.aviso('Escribí el nombre de la categoría.');
+      return;
+    }
+    const actual = this.categoriaEnEdicion();
+    const repetida = this.categorias().some((c) => c.id !== actual?.id && c.nombre.trim().toLowerCase() === nombre.toLowerCase());
+    if (repetida) {
+      this.toast.aviso(`Ya existe una categoría llamada "${nombre}".`);
+      return;
+    }
+    this.guardando.set(true);
+    try {
+      const orden = !actual && this.ordenDisponible() ? this.categorias().length + 1 : undefined;
+      await this.adminService.guardarCategoria({ id: actual?.id, nombre, orden });
+      this.modalCategoriaAbierto.set(false);
+      await Promise.all([this.recargarCategorias(), actual ? this.recargarProductos() : Promise.resolve()]);
+      this.toast.exito(actual ? 'Categoría actualizada.' : 'Categoría creada.');
+    } catch (err: any) {
+      console.error('Error al guardar categoría:', err);
+      this.toast.error(mensajeErrorAdmin(err, 'guardar la categoría'));
+    } finally {
+      this.guardando.set(false);
+    }
+  }
+
+  /** Mueve una categoría un lugar arriba (-1) o abajo (+1) y renumera el orden de todas. */
+  async moverCategoria(idx: number, delta: -1 | 1): Promise<void> {
+    if (!this.ordenDisponible()) return;
+    const lista = [...this.categorias()];
+    const destino = idx + delta;
+    if (destino < 0 || destino >= lista.length) return;
+    [lista[idx], lista[destino]] = [lista[destino], lista[idx]];
+    this.guardando.set(true);
+    try {
+      const cambios = lista
+        .map((c, i) => ({ c, orden: i + 1 }))
+        .filter(({ c, orden }) => c.orden !== orden);
+      for (const { c, orden } of cambios) await this.adminService.guardarCategoria({ id: c.id, nombre: c.nombre, orden });
+      await this.recargarCategorias();
+    } catch (err: any) {
+      console.error('Error al ordenar categorías:', err);
+      this.toast.error(mensajeErrorAdmin(err, 'cambiar el orden'));
+      await this.recargarCategorias();
+    } finally {
+      this.guardando.set(false);
+    }
+  }
+
+  // ---------- Eliminación ----------
+  async pedirEliminar(item: ItemAEliminar): Promise<void> {
+    if (item.tipo === 'categoria') {
+      try {
+        const n = await this.adminService.contarProductosDeCategoria(item.id as number);
+        if (n > 0) {
+          this.toast.aviso(
+            `No se puede borrar "${item.nombre}": tiene ${n} ${n === 1 ? 'producto' : 'productos'}. Pasalos a otra categoría o borralos primero.`
+          );
+          return;
+        }
+      } catch (err: any) {
+        this.toast.error(mensajeErrorAdmin(err, 'revisar la categoría'));
+        return;
+      }
+    }
+    if (item.tipo === 'producto') {
+      const combos = this.combos().filter((c) => this.contenidoDe(c.id).some((i) => i.producto_id === item.id));
+      if (combos.length) {
+        this.toast.aviso(`No se puede borrar "${item.nombre}": forma parte de ${combos.map((c) => c.nombre).join(', ')}. Sacalo de esos combos primero.`);
+        return;
+      }
+    }
+    this.itemAEliminar.set(item);
   }
 
   async ejecutarEliminar(): Promise<void> {
     const item = this.itemAEliminar();
     if (!item) return;
-
+    this.eliminando.set(true);
     try {
       if (item.tipo === 'producto') {
-        await this.adminService.eliminarProductoCandy(item.id);
-        this.productos.set(this.productos().filter((p) => p.id !== item.id));
+        await this.adminService.eliminarProductoCandy(item.id as string);
+        this.productos.update((l) => l.filter((p) => p.id !== item.id));
+      } else if (item.tipo === 'combo') {
+        await this.adminService.eliminarComboCandy(item.id as string);
+        this.combos.update((l) => l.filter((c) => c.id !== item.id));
       } else {
-        await this.adminService.eliminarComboCandy(item.id);
-        this.combos.set(this.combos().filter((c) => c.id !== item.id));
+        await this.adminService.eliminarCategoria(item.id as number);
+        if (this.filtroCategoriaId() === item.id) this.filtroCategoriaId.set(null);
+        await this.recargarCategorias();
       }
+      this.toast.exito(`"${item.nombre}" se eliminó.`);
       this.itemAEliminar.set(null);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error al eliminar ítem:', err);
-      this.toast.error('No se pudo eliminar el ítem. Puede tener compras asociadas.');
+      this.toast.error(mensajeErrorAdmin(err, `eliminar "${item.nombre}"`));
+    } finally {
+      this.eliminando.set(false);
     }
+  }
+
+  etiquetaTipo(t: ItemAEliminar['tipo']): string {
+    return t === 'producto' ? 'el producto' : t === 'combo' ? 'el combo' : 'la categoría';
   }
 }

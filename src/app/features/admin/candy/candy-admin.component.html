@@ -1,284 +1,277 @@
 <div class="candy-page">
-  <!-- Encabezado de la Sección -->
   <header class="seccion-header">
     <div class="header-titulos">
       <div class="badge-seccion">
-        <span class="material-symbols-outlined">fastfood</span>
+        <span class="material-symbols-outlined" aria-hidden="true">fastfood</span>
         <span>Gastronomía y Snacks</span>
       </div>
       <h1 class="titulo-principal">Gestión de Candy Bar</h1>
-      <p class="subtitulo">
-        Controlá los productos individuales, pochoclos, bebidas y combos de ahorro del candy bar.
-      </p>
+      <p class="subtitulo">Productos, combos (con su contenido) y categorías del candy bar. No se maneja stock.</p>
     </div>
 
     <div class="header-acciones">
       @if (tabActivo() === 'productos') {
-        <button type="button" class="btn-cyan" (click)="abrirModalProducto()">
-          <span class="material-symbols-outlined">add</span>
-          <span>Nuevo Producto</span>
+        <button type="button" class="btn-cyan" (click)="abrirModalProducto()" [disabled]="cargando() || !!error()">
+          <span class="material-symbols-outlined" aria-hidden="true">add</span>
+          <span>Nuevo producto</span>
+        </button>
+      } @else if (tabActivo() === 'combos') {
+        <button type="button" class="btn-cyan" (click)="abrirModalCombo()" [disabled]="cargando() || !!error()">
+          <span class="material-symbols-outlined" aria-hidden="true">add</span>
+          <span>Nuevo combo</span>
         </button>
       } @else {
-        <button type="button" class="btn-cyan" (click)="abrirModalCombo()">
-          <span class="material-symbols-outlined">add</span>
-          <span>Nuevo Combo</span>
+        <button type="button" class="btn-cyan" (click)="abrirModalCategoria()" [disabled]="cargando() || !!error()">
+          <span class="material-symbols-outlined" aria-hidden="true">add</span>
+          <span>Nueva categoría</span>
         </button>
       }
     </div>
   </header>
 
-  <!-- Pestañas de Navegación -->
-  <div class="candy-tabs">
-    <button
-      type="button"
-      class="tab-btn"
-      [class.activo]="tabActivo() === 'productos'"
-      (click)="tabActivo.set('productos')"
-    >
-      <span class="material-symbols-outlined">lunch_dining</span>
-      <span>Productos y Snacks ({{ productos().length }})</span>
+  <div class="candy-tabs" role="tablist" aria-label="Secciones del candy bar">
+    <button type="button" role="tab" class="tab-btn" [class.activo]="tabActivo() === 'productos'" [attr.aria-selected]="tabActivo() === 'productos'" (click)="tabActivo.set('productos')">
+      <span class="material-symbols-outlined" aria-hidden="true">lunch_dining</span>
+      <span>Productos ({{ productos().length }})</span>
     </button>
-
-    <button
-      type="button"
-      class="tab-btn"
-      [class.activo]="tabActivo() === 'combos'"
-      (click)="tabActivo.set('combos')"
-    >
-      <span class="material-symbols-outlined">takeout_dining</span>
-      <span>Combos Especiales ({{ combos().length }})</span>
+    <button type="button" role="tab" class="tab-btn" [class.activo]="tabActivo() === 'combos'" [attr.aria-selected]="tabActivo() === 'combos'" (click)="tabActivo.set('combos')">
+      <span class="material-symbols-outlined" aria-hidden="true">takeout_dining</span>
+      <span>Combos ({{ combos().length }})</span>
+    </button>
+    <button type="button" role="tab" class="tab-btn" [class.activo]="tabActivo() === 'categorias'" [attr.aria-selected]="tabActivo() === 'categorias'" (click)="tabActivo.set('categorias')">
+      <span class="material-symbols-outlined" aria-hidden="true">category</span>
+      <span>Categorías ({{ categorias().length }})</span>
     </button>
   </div>
 
-  <!-- Barra de Filtros y Búsqueda -->
-  <div class="filtros-bar">
-    <div class="buscador-box">
-      <span class="material-symbols-outlined">search</span>
-      <input
-        type="text"
-        placeholder="Buscar en el candy bar..."
-        [ngModel]="busqueda()"
-        (ngModelChange)="busqueda.set($event)"
-        class="input-buscador"
-      />
-      @if (busqueda()) {
-        <button type="button" class="btn-limpiar" (click)="busqueda.set('')">
-          <span class="material-symbols-outlined">close</span>
-        </button>
-      }
-    </div>
-
-    @if (tabActivo() === 'productos') {
-      <div class="categorias-chips">
-        <button
-          type="button"
-          class="chip-cat"
-          [class.activo]="filtroCategoriaId() === null"
-          (click)="filtroCategoriaId.set(null)"
-        >
-          Todas
-        </button>
-        @for (cat of categorias(); track cat.id) {
-          <button
-            type="button"
-            class="chip-cat"
-            [class.activo]="filtroCategoriaId() === cat.id"
-            (click)="filtroCategoriaId.set(cat.id)"
-          >
-            {{ cat.nombre }}
+  @if (tabActivo() !== 'categorias') {
+    <div class="filtros-bar">
+      <div class="buscador-box">
+        <span class="material-symbols-outlined" aria-hidden="true">search</span>
+        <input
+          type="text"
+          placeholder="Buscar en el candy bar..."
+          aria-label="Buscar en el candy bar"
+          [ngModel]="busqueda()"
+          (ngModelChange)="busqueda.set($event)"
+          class="input-buscador"
+        />
+        @if (busqueda()) {
+          <button type="button" class="btn-limpiar" aria-label="Limpiar búsqueda" (click)="busqueda.set('')">
+            <span class="material-symbols-outlined" aria-hidden="true">close</span>
           </button>
         }
       </div>
-    }
-  </div>
 
-  <!-- Contenido: Productos -->
+      @if (tabActivo() === 'productos') {
+        <div class="categorias-chips">
+          <button type="button" class="chip-cat" [class.activo]="filtroCategoriaId() === null" (click)="filtroCategoriaId.set(null)">Todas</button>
+          @for (cat of categorias(); track cat.id) {
+            <button type="button" class="chip-cat" [class.activo]="filtroCategoriaId() === cat.id" (click)="filtroCategoriaId.set(cat.id)">
+              {{ cat.nombre }}
+            </button>
+          }
+        </div>
+      }
+    </div>
+  }
+
   @if (cargando()) {
-    <div class="cargando-box">
-      <span class="material-symbols-outlined girando">sync</span>
+    <div class="cargando-box" role="status">
+      <span class="material-symbols-outlined girando" aria-hidden="true">sync</span>
       <span>Cargando catálogo del candy bar...</span>
+    </div>
+  } @else if (error()) {
+    <div class="estado-vacio" role="alert">
+      <span class="material-symbols-outlined icono-vacio" aria-hidden="true">error</span>
+      <h3>No pudimos cargar el candy bar</h3>
+      <p>{{ error() }}</p>
+      <button type="button" class="btn-cyan" (click)="cargarTodo()">Reintentar</button>
     </div>
   } @else if (tabActivo() === 'productos') {
     @if (productosFiltrados().length === 0) {
       <div class="estado-vacio">
-        <span class="material-symbols-outlined icono-vacio">no_food</span>
+        <span class="material-symbols-outlined icono-vacio" aria-hidden="true">no_food</span>
         <h3>No se encontraron productos</h3>
-        <p>Probá cambiando la categoría o agregá un nuevo producto al candy bar.</p>
+        <p>{{ productos().length ? 'Probá con otra búsqueda o categoría.' : 'Todavía no hay productos cargados.' }}</p>
         <button type="button" class="btn-cyan" (click)="abrirModalProducto()">
-          <span class="material-symbols-outlined">add</span>
-          <span>Crear Primer Producto</span>
+          <span class="material-symbols-outlined" aria-hidden="true">add</span>
+          <span>Nuevo producto</span>
         </button>
       </div>
     } @else {
       <div class="grid-candy">
         @for (prod of productosFiltrados(); track prod.id) {
-          <div class="candy-card">
+          <article class="candy-card">
             <div class="card-thumb">
-              <img
-                [src]="prod.imagen_url || 'https://placehold.co/300x300/14141C/00E5FF?text=Candy'"
-                [alt]="prod.nombre"
-                class="thumb-img"
-              />
-              @if (prod.categorias_producto?.nombre; as catNombre) {
-                <span class="badge-cat">{{ catNombre }}</span>
+              @if (prod.imagen_url) {
+                <img [src]="prod.imagen_url" [alt]="prod.nombre" class="thumb-img" loading="lazy" />
+              } @else {
+                <div class="thumb-vacio" aria-hidden="true"><span class="material-symbols-outlined">fastfood</span></div>
               }
+              <span class="badge-cat">{{ prod.categorias_producto?.nombre || 'Sin categoría' }}</span>
             </div>
-
             <div class="card-cuerpo">
               <h3 class="prod-titulo">{{ prod.nombre }}</h3>
-              <p class="prod-desc">{{ prod.descripcion || 'Sin descripción.' }}</p>
               <div class="prod-precio">{{ prod.precio | precioArs }}</div>
             </div>
-
             <div class="card-pie">
               <button type="button" class="btn-accion editar" (click)="abrirModalProducto(prod)">
-                <span class="material-symbols-outlined">edit</span>
+                <span class="material-symbols-outlined" aria-hidden="true">edit</span>
                 <span>Editar</span>
               </button>
-              <button
-                type="button"
-                class="btn-accion eliminar"
-                (click)="confirmarEliminar('producto', prod.id!, prod.nombre)"
-              >
-                <span class="material-symbols-outlined">delete</span>
+              <button type="button" class="btn-accion eliminar" [attr.aria-label]="'Eliminar ' + prod.nombre" (click)="pedirEliminar({ tipo: 'producto', id: prod.id!, nombre: prod.nombre })">
+                <span class="material-symbols-outlined" aria-hidden="true">delete</span>
               </button>
             </div>
-          </div>
+          </article>
         }
       </div>
     }
-  } @else {
-    <!-- Contenido: Combos -->
+  } @else if (tabActivo() === 'combos') {
+    @if (!contenidoDisponible()) {
+      <p class="nota-pendiente" role="note">
+        <strong>Contenido de los combos: pendiente de base.</strong> Falta la tabla <code>combo_productos</code> (SQL de la 5E).
+        Hasta que exista, cada combo muestra solo su descripción.
+      </p>
+    }
     @if (combosFiltrados().length === 0) {
       <div class="estado-vacio">
-        <span class="material-symbols-outlined icono-vacio">fastfood</span>
-        <h3>No hay combos registrados</h3>
-        <p>Los combos combinan pochoclos, bebidas y golosinas a un precio promocional.</p>
+        <span class="material-symbols-outlined icono-vacio" aria-hidden="true">fastfood</span>
+        <h3>No hay combos</h3>
+        <p>Un combo agrupa productos del candy a un precio fijo, sin entrada.</p>
         <button type="button" class="btn-cyan" (click)="abrirModalCombo()">
-          <span class="material-symbols-outlined">add</span>
-          <span>Crear Primer Combo</span>
+          <span class="material-symbols-outlined" aria-hidden="true">add</span>
+          <span>Nuevo combo</span>
         </button>
       </div>
     } @else {
       <div class="grid-candy">
         @for (combo of combosFiltrados(); track combo.id) {
-          <div class="candy-card combo-destacado">
-            <div class="card-thumb">
-              <img
-                [src]="combo.imagen_url || 'https://placehold.co/300x300/14141C/FFB800?text=Combo'"
-                [alt]="combo.nombre"
-                class="thumb-img"
-              />
-              <span class="badge-combo">COMBO PROMOCIONAL</span>
-            </div>
-
+          <article class="candy-card combo-destacado">
             <div class="card-cuerpo">
+              <span class="badge-combo-inline">COMBO</span>
               <h3 class="prod-titulo">{{ combo.nombre }}</h3>
-              <p class="prod-desc">{{ combo.descripcion || 'Sin detalle de contenido.' }}</p>
+              @if (contenidoDe(combo.id).length) {
+                <ul class="lista-contenido">
+                  @for (it of contenidoDe(combo.id); track it.producto_id) {
+                    <li><strong>{{ it.cantidad }}×</strong> {{ it.productos?.nombre || nombreProducto(it.producto_id) }}</li>
+                  }
+                </ul>
+                <p class="precio-suelto">Por separado: {{ precioSuelto(contenidoDe(combo.id)) | precioArs }}</p>
+              } @else if (contenidoDisponible()) {
+                <p class="prod-desc sin-contenido">Sin productos cargados.</p>
+              }
+              @if (combo.descripcion) {
+                <p class="prod-desc">{{ combo.descripcion }}</p>
+              }
               <div class="prod-precio ambar">{{ combo.precio | precioArs }}</div>
             </div>
-
             <div class="card-pie">
               <button type="button" class="btn-accion editar" (click)="abrirModalCombo(combo)">
-                <span class="material-symbols-outlined">edit</span>
+                <span class="material-symbols-outlined" aria-hidden="true">edit</span>
                 <span>Editar</span>
               </button>
-              <button
-                type="button"
-                class="btn-accion eliminar"
-                (click)="confirmarEliminar('combo', combo.id!, combo.nombre)"
-              >
-                <span class="material-symbols-outlined">delete</span>
+              <button type="button" class="btn-accion eliminar" [attr.aria-label]="'Eliminar ' + combo.nombre" (click)="pedirEliminar({ tipo: 'combo', id: combo.id!, nombre: combo.nombre })">
+                <span class="material-symbols-outlined" aria-hidden="true">delete</span>
               </button>
             </div>
-          </div>
+          </article>
         }
       </div>
+    }
+  } @else {
+    <!-- Categorías -->
+    @if (!ordenDisponible()) {
+      <p class="nota-pendiente" role="note">
+        <strong>Ordenar categorías: pendiente de base.</strong> Falta la columna <code>categorias_producto.orden</code> (SQL
+        de la 5E). Mientras tanto se listan por nombre.
+      </p>
+    }
+    @if (categorias().length === 0) {
+      <div class="estado-vacio">
+        <span class="material-symbols-outlined icono-vacio" aria-hidden="true">category</span>
+        <h3>No hay categorías</h3>
+        <button type="button" class="btn-cyan" (click)="abrirModalCategoria()">Nueva categoría</button>
+      </div>
+    } @else {
+      <ol class="lista-categorias">
+        @for (cat of categorias(); track cat.id; let i = $index, primero = $first, ultimo = $last) {
+          <li class="fila-categoria">
+            @if (ordenDisponible()) {
+              <div class="botones-orden">
+                <button type="button" class="btn-orden" [disabled]="primero || guardando()" [attr.aria-label]="'Subir ' + cat.nombre" (click)="moverCategoria(i, -1)">
+                  <span class="material-symbols-outlined" aria-hidden="true">arrow_upward</span>
+                </button>
+                <button type="button" class="btn-orden" [disabled]="ultimo || guardando()" [attr.aria-label]="'Bajar ' + cat.nombre" (click)="moverCategoria(i, 1)">
+                  <span class="material-symbols-outlined" aria-hidden="true">arrow_downward</span>
+                </button>
+              </div>
+            }
+            <div class="categoria-info">
+              <span class="categoria-nombre">{{ cat.nombre }}</span>
+              <span class="categoria-cuenta">
+                {{ productosPorCategoria().get(cat.id) ?? 0 }} {{ (productosPorCategoria().get(cat.id) ?? 0) === 1 ? 'producto' : 'productos' }}
+              </span>
+            </div>
+            <div class="categoria-acciones">
+              <button type="button" class="btn-accion editar" (click)="abrirModalCategoria(cat)">
+                <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+                <span>Editar</span>
+              </button>
+              <button type="button" class="btn-accion eliminar" [attr.aria-label]="'Eliminar ' + cat.nombre" (click)="pedirEliminar({ tipo: 'categoria', id: cat.id, nombre: cat.nombre })">
+                <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+              </button>
+            </div>
+          </li>
+        }
+      </ol>
     }
   }
 
   <!-- Modal Producto -->
   @if (modalProductoAbierto()) {
     <div class="modal-backdrop" (click)="cerrarModalProducto()">
-      <div class="modal-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-producto" (click)="$event.stopPropagation()" (keydown.escape)="cerrarModalProducto()">
         <header class="modal-header">
           <div class="modal-titulo-box">
-            <span class="material-symbols-outlined icono-modal">lunch_dining</span>
-            <h2 class="modal-titulo">
-              {{ productoEnEdicion() ? 'Editar Producto' : 'Nuevo Producto de Candy' }}
-            </h2>
+            <span class="material-symbols-outlined icono-modal" aria-hidden="true">lunch_dining</span>
+            <h2 class="modal-titulo" id="titulo-modal-producto">{{ productoEnEdicion() ? 'Editar producto' : 'Nuevo producto' }}</h2>
           </div>
-          <button type="button" class="btn-cerrar-modal" (click)="cerrarModalProducto()">
-            <span class="material-symbols-outlined">close</span>
+          <button type="button" class="btn-cerrar-modal" aria-label="Cerrar" (click)="cerrarModalProducto()">
+            <span class="material-symbols-outlined" aria-hidden="true">close</span>
           </button>
         </header>
 
         <form class="modal-body" (submit)="$event.preventDefault(); guardarProducto()">
           <div class="campo-grupo">
-            <label class="campo-label">Nombre del Producto *</label>
-            <input
-              type="text"
-              [(ngModel)]="formProdNombre"
-              name="prodNombre"
-              required
-              placeholder="Ej: Pochoclos Salados Grandes"
-              class="form-input"
-            />
+            <label class="campo-label" for="prod-nombre">Nombre *</label>
+            <input id="prod-nombre" type="text" [(ngModel)]="formProdNombre" name="prodNombre" required maxlength="80" placeholder="Ej: Pochoclos grandes" class="form-input" />
           </div>
-
           <div class="campos-row-2">
             <div class="campo-grupo">
-              <label class="campo-label">Categoría</label>
-              <select [(ngModel)]="formProdCategoriaId" name="prodCat" class="form-select">
+              <label class="campo-label" for="prod-cat">Categoría</label>
+              <select id="prod-cat" [(ngModel)]="formProdCategoriaId" name="prodCat" class="form-select">
                 <option [ngValue]="null">Sin categoría</option>
                 @for (c of categorias(); track c.id) {
                   <option [ngValue]="c.id">{{ c.nombre }}</option>
                 }
               </select>
             </div>
-
             <div class="campo-grupo">
-              <label class="campo-label">Precio ($ ARS) *</label>
-              <input
-                type="number"
-                [(ngModel)]="formProdPrecio"
-                name="prodPrecio"
-                min="0"
-                step="100"
-                required
-                class="form-input"
-              />
+              <label class="campo-label" for="prod-precio">Precio ($) *</label>
+              <input id="prod-precio" type="number" [(ngModel)]="formProdPrecio" name="prodPrecio" min="0" step="100" required class="form-input" />
             </div>
           </div>
-
           <div class="campo-grupo">
-            <label class="campo-label">URL de Imagen</label>
-            <input
-              type="url"
-              [(ngModel)]="formProdImagenUrl"
-              name="prodImg"
-              placeholder="https://ejemplo.com/pochoclos.jpg"
-              class="form-input"
-            />
+            <label class="campo-label" for="prod-img">Imagen (opcional)</label>
+            <input id="prod-img" type="url" [(ngModel)]="formProdImagenUrl" name="prodImg" placeholder="https://..." class="form-input" />
+            <span class="campo-ayuda">Dirección de una imagen. Si la dejás vacía se muestra un ícono.</span>
           </div>
-
-          <div class="campo-grupo">
-            <label class="campo-label">Descripción</label>
-            <textarea
-              [(ngModel)]="formProdDescripcion"
-              name="prodDesc"
-              rows="2"
-              placeholder="Detalle o tamaño de la porción..."
-              class="form-textarea"
-            ></textarea>
-          </div>
-
           <footer class="modal-footer">
-            <button type="button" class="btn-cancelar" (click)="cerrarModalProducto()" [disabled]="guardando()">
-              Cancelar
-            </button>
-            <button type="submit" class="btn-cyan" [disabled]="guardando() || !formProdNombre.trim()">
-              {{ guardando() ? 'Guardando...' : 'Guardar Producto' }}
+            <button type="button" class="btn-cancelar" (click)="cerrarModalProducto()" [disabled]="guardando()">Cancelar</button>
+            <button type="submit" class="btn-cyan" [disabled]="guardando() || !productoValido">
+              {{ guardando() ? 'Guardando...' : 'Guardar producto' }}
             </button>
           </footer>
         </form>
@@ -289,73 +282,79 @@
   <!-- Modal Combo -->
   @if (modalComboAbierto()) {
     <div class="modal-backdrop" (click)="cerrarModalCombo()">
-      <div class="modal-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-combo" (click)="$event.stopPropagation()" (keydown.escape)="cerrarModalCombo()">
         <header class="modal-header">
           <div class="modal-titulo-box">
-            <span class="material-symbols-outlined icono-modal ambar">takeout_dining</span>
-            <h2 class="modal-titulo">
-              {{ comboEnEdicion() ? 'Editar Combo' : 'Nuevo Combo Especial' }}
-            </h2>
+            <span class="material-symbols-outlined icono-modal ambar" aria-hidden="true">takeout_dining</span>
+            <h2 class="modal-titulo" id="titulo-modal-combo">{{ comboEnEdicion() ? 'Editar combo' : 'Nuevo combo' }}</h2>
           </div>
-          <button type="button" class="btn-cerrar-modal" (click)="cerrarModalCombo()">
-            <span class="material-symbols-outlined">close</span>
+          <button type="button" class="btn-cerrar-modal" aria-label="Cerrar" (click)="cerrarModalCombo()">
+            <span class="material-symbols-outlined" aria-hidden="true">close</span>
           </button>
         </header>
 
         <form class="modal-body" (submit)="$event.preventDefault(); guardarCombo()">
-          <div class="campo-grupo">
-            <label class="campo-label">Nombre del Combo *</label>
-            <input
-              type="text"
-              [(ngModel)]="formComboNombre"
-              name="comboNombre"
-              required
-              placeholder="Ej: Combo Mega Pareja"
-              class="form-input"
-            />
+          <div class="campos-row-2">
+            <div class="campo-grupo">
+              <label class="campo-label" for="combo-nombre">Nombre *</label>
+              <input id="combo-nombre" type="text" [(ngModel)]="formComboNombre" name="comboNombre" required maxlength="80" placeholder="Ej: Combo Pareja" class="form-input" />
+            </div>
+            <div class="campo-grupo">
+              <label class="campo-label" for="combo-precio">Precio fijo ($) *</label>
+              <input id="combo-precio" type="number" [(ngModel)]="formComboPrecio" name="comboPrecio" min="0" step="500" required class="form-input" />
+            </div>
           </div>
 
-          <div class="campo-grupo">
-            <label class="campo-label">Precio ($ ARS) *</label>
-            <input
-              type="number"
-              [(ngModel)]="formComboPrecio"
-              name="comboPrecio"
-              min="0"
-              step="500"
-              required
-              class="form-input"
-            />
-          </div>
+          <fieldset class="contenido-combo">
+            <legend class="campo-label">Contenido del combo</legend>
+            @if (!contenidoDisponible()) {
+              <p class="nota-pendiente compacta">
+                Pendiente de base: falta la tabla <code>combo_productos</code>. Por ahora describí el contenido abajo.
+              </p>
+            } @else {
+              @if (formComboItems().length === 0) {
+                <p class="campo-ayuda">Todavía no agregaste productos.</p>
+              } @else {
+                <ul class="items-combo">
+                  @for (it of formComboItems(); track it.producto_id; let i = $index) {
+                    <li class="item-combo">
+                      <span class="item-nombre">{{ nombreProducto(it.producto_id) }}</span>
+                      <label class="sr-only" [attr.for]="'cant-' + i">Cantidad de {{ nombreProducto(it.producto_id) }}</label>
+                      <input [id]="'cant-' + i" type="number" min="1" max="20" class="form-input input-cantidad" [ngModel]="it.cantidad" [name]="'cant-' + i" (ngModelChange)="cambiarCantidadItem(i, $event)" />
+                      <button type="button" class="btn-accion eliminar" [attr.aria-label]="'Quitar ' + nombreProducto(it.producto_id)" (click)="quitarItemCombo(i)">
+                        <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                      </button>
+                    </li>
+                  }
+                </ul>
+                <p class="precio-suelto">
+                  Por separado: {{ precioSuelto(formComboItems()) | precioArs }} · Precio del combo: {{ (formComboPrecio || 0) | precioArs }}
+                </p>
+              }
+              <div class="agregar-item">
+                <label class="sr-only" for="nuevo-item">Producto a agregar</label>
+                <select id="nuevo-item" class="form-select" [(ngModel)]="nuevoItemProductoId" name="nuevoItem">
+                  <option [ngValue]="null">Elegí un producto...</option>
+                  @for (p of productosDisponiblesParaCombo(); track p.id) {
+                    <option [ngValue]="p.id">{{ p.nombre }} ({{ p.precio | precioArs }})</option>
+                  }
+                </select>
+                <label class="sr-only" for="nuevo-cant">Cantidad</label>
+                <input id="nuevo-cant" type="number" min="1" max="20" class="form-input input-cantidad" [(ngModel)]="nuevoItemCantidad" name="nuevoCant" />
+                <button type="button" class="btn-cancelar" [disabled]="!nuevoItemProductoId" (click)="agregarItemCombo()">Agregar</button>
+              </div>
+            }
+          </fieldset>
 
           <div class="campo-grupo">
-            <label class="campo-label">URL de Imagen</label>
-            <input
-              type="url"
-              [(ngModel)]="formComboImagenUrl"
-              name="comboImg"
-              placeholder="https://ejemplo.com/combo.jpg"
-              class="form-input"
-            />
-          </div>
-
-          <div class="campo-grupo">
-            <label class="campo-label">Descripción de lo que incluye *</label>
-            <textarea
-              [(ngModel)]="formComboDescripcion"
-              name="comboDesc"
-              rows="3"
-              placeholder="Ej: 2 baldes de pochoclos grandes + 2 gaseosas 500ml + 1 golosina a elección."
-              class="form-textarea"
-            ></textarea>
+            <label class="campo-label" for="combo-desc">Descripción {{ contenidoDisponible() ? '(opcional)' : '' }}</label>
+            <textarea id="combo-desc" [(ngModel)]="formComboDescripcion" name="comboDesc" rows="2" maxlength="300" placeholder="Ej: Ideal para compartir." class="form-textarea"></textarea>
           </div>
 
           <footer class="modal-footer">
-            <button type="button" class="btn-cancelar" (click)="cerrarModalCombo()" [disabled]="guardando()">
-              Cancelar
-            </button>
-            <button type="submit" class="btn-cyan" [disabled]="guardando() || !formComboNombre.trim()">
-              {{ guardando() ? 'Guardando...' : 'Guardar Combo' }}
+            <button type="button" class="btn-cancelar" (click)="cerrarModalCombo()" [disabled]="guardando()">Cancelar</button>
+            <button type="submit" class="btn-cyan" [disabled]="guardando() || !comboValido">
+              {{ guardando() ? 'Guardando...' : 'Guardar combo' }}
             </button>
           </footer>
         </form>
@@ -363,15 +362,49 @@
     </div>
   }
 
-  <!-- Confirmación Eliminación -->
+  <!-- Modal Categoría -->
+  @if (modalCategoriaAbierto()) {
+    <div class="modal-backdrop" (click)="cerrarModalCategoria()">
+      <div class="modal-dialog chico" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-cat" (click)="$event.stopPropagation()" (keydown.escape)="cerrarModalCategoria()">
+        <header class="modal-header">
+          <div class="modal-titulo-box">
+            <span class="material-symbols-outlined icono-modal" aria-hidden="true">category</span>
+            <h2 class="modal-titulo" id="titulo-modal-cat">{{ categoriaEnEdicion() ? 'Editar categoría' : 'Nueva categoría' }}</h2>
+          </div>
+          <button type="button" class="btn-cerrar-modal" aria-label="Cerrar" (click)="cerrarModalCategoria()">
+            <span class="material-symbols-outlined" aria-hidden="true">close</span>
+          </button>
+        </header>
+        <form class="modal-body" (submit)="$event.preventDefault(); guardarCategoria()">
+          <div class="campo-grupo">
+            <label class="campo-label" for="cat-nombre">Nombre *</label>
+            <input id="cat-nombre" type="text" [(ngModel)]="formCatNombre" name="catNombre" required maxlength="60" placeholder="Ej: Snacks salados" class="form-input" />
+          </div>
+          <footer class="modal-footer">
+            <button type="button" class="btn-cancelar" (click)="cerrarModalCategoria()" [disabled]="guardando()">Cancelar</button>
+            <button type="submit" class="btn-cyan" [disabled]="guardando() || !formCatNombre.trim()">
+              {{ guardando() ? 'Guardando...' : 'Guardar categoría' }}
+            </button>
+          </footer>
+        </form>
+      </div>
+    </div>
+  }
+
   @if (itemAEliminar(); as item) {
     <app-dialogo-confirmacion
-      [titulo]="'¿Eliminar ' + item.tipo + '?'"
+      [titulo]="'¿Eliminar ' + etiquetaTipo(item.tipo) + '?'"
       icono="delete"
+      textoConfirmar="Eliminar"
+      textoProcesando="Eliminando..."
+      [procesando]="eliminando()"
       (cancelar)="itemAEliminar.set(null)"
       (confirmar)="ejecutarEliminar()"
     >
-      Estás por eliminar <strong>"{{ item.nombre }}"</strong> del catálogo de candy.
+      Vas a eliminar <strong>"{{ item.nombre }}"</strong>. Esta acción no se puede deshacer.
+      @if (item.tipo === 'combo' && contenidoDe(item.id + '').length) {
+        También se borra su lista de productos.
+      }
     </app-dialogo-confirmacion>
   }
 </div>

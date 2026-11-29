@@ -1,203 +1,248 @@
 <div class="salas-page">
-  <!-- Header de la Sección -->
   <header class="seccion-header">
     <div class="header-titulos">
       <div class="badge-seccion">
-        <span class="material-symbols-outlined">event_seat</span>
+        <span class="material-symbols-outlined" aria-hidden="true">event_seat</span>
         <span>Infraestructura y Aforo</span>
       </div>
       <h1 class="titulo-principal">Salas y Butacas</h1>
       <p class="subtitulo">
-        Inspeccioná la distribución física de las 5 salas, zonas VIP (filas R, S, T), accesibilidad y pasillos.
+        Distribución de cada sala igual que la ve el cliente. Podés cambiar el tipo de butaca de una fila y activar o
+        desactivar una sala.
       </p>
     </div>
   </header>
 
-  <!-- Selector de Salas (Pestañas horizontales) -->
-  <div class="salas-tabs" role="tablist">
-    @for (s of salas(); track s.id) {
-      <button
-        type="button"
-        role="tab"
-        class="tab-sala"
-        [class.activo]="salaSeleccionada()?.id === s.id"
-        (click)="seleccionarSala(s)"
-      >
-        <span class="material-symbols-outlined icono-sala">theaters</span>
-        <div class="tab-textos">
-          <span class="tab-nombre">{{ s.nombre }}</span>
-          <span class="tab-filas">{{ s.filas }} filas registradas</span>
-        </div>
-      </button>
-    }
-  </div>
-
-  @if (cargandoButacas()) {
-    <div class="cargando-mapa">
-      <span class="material-symbols-outlined girando">sync</span>
-      <span>Cargando mapa de butacas...</span>
+  @if (cargando()) {
+    <div class="cargando-mapa" role="status">
+      <span class="material-symbols-outlined girando" aria-hidden="true">sync</span>
+      <span>Cargando salas...</span>
     </div>
+  } @else if (error()) {
+    <div class="estado-error" role="alert">
+      <p>{{ error() }}</p>
+      <button type="button" class="btn-secundario" (click)="cargarSalas()">Reintentar</button>
+    </div>
+  } @else if (salas().length === 0) {
+    <div class="estado-vacio">No hay salas cargadas.</div>
   } @else {
-    <!-- Panel de Métricas de la Sala Seleccionada -->
-    <section class="metricas-sala-grid">
-      <div class="kpi-sala cyan">
-        <span class="kpi-sala-etiqueta">Aforo Total</span>
-        <div class="kpi-sala-valor">{{ totalButacas() }}</div>
-        <span class="kpi-sala-desc">Capacidad máxima</span>
-      </div>
+    <!-- Selector de Salas -->
+    <div class="salas-tabs" role="tablist" aria-label="Salas">
+      @for (s of salas(); track s.id) {
+        <button
+          type="button"
+          role="tab"
+          class="tab-sala"
+          [class.activo]="salaSeleccionada()?.id === s.id"
+          [class.inactiva]="s.activa === false"
+          [attr.aria-selected]="salaSeleccionada()?.id === s.id"
+          (click)="seleccionarSala(s)"
+        >
+          <span class="material-symbols-outlined icono-sala" aria-hidden="true">theaters</span>
+          <div class="tab-textos">
+            <span class="tab-nombre">{{ s.nombre }}</span>
+            <span class="tab-filas">{{ s.activa === false ? 'Desactivada' : 'Activa' }}</span>
+          </div>
+        </button>
+      }
+    </div>
 
-      <div class="kpi-sala">
-        <span class="kpi-sala-etiqueta">Butacas Estándar</span>
-        <div class="kpi-sala-valor">{{ totalNormales() }}</div>
-        <span class="kpi-sala-desc">Zona regular (A a Q)</span>
+    <!-- Estado de la sala -->
+    @if (salaSeleccionada(); as sala) {
+      <div class="estado-sala-bar">
+        @if (estadoDisponible()) {
+          <span>
+            {{ sala.nombre }} está <strong>{{ sala.activa === false ? 'desactivada' : 'activa' }}</strong>.
+            {{ sala.activa === false ? 'No recibe funciones nuevas.' : '' }}
+          </span>
+          <button type="button" class="btn-secundario" (click)="salaACambiarEstado.set(sala)">
+            {{ sala.activa === false ? 'Activar sala' : 'Desactivar sala' }}
+          </button>
+        } @else {
+          <span class="pendiente-base">
+            <strong>Activar/desactivar sala: pendiente de base.</strong> Falta la columna <code>salas.activa</code> (SQL
+            de la 5E).
+          </span>
+          <button type="button" class="btn-secundario" disabled>Desactivar sala</button>
+        }
       </div>
+    }
 
-      <div class="kpi-sala ambar">
-        <span class="kpi-sala-etiqueta">Butacas VIP</span>
-        <div class="kpi-sala-valor">{{ totalVip() }}</div>
-        <span class="kpi-sala-desc">Filas R, S y T (Reclinables)</span>
+    @if (cargandoButacas()) {
+      <div class="cargando-mapa" role="status">
+        <span class="material-symbols-outlined girando" aria-hidden="true">sync</span>
+        <span>Cargando mapa de butacas...</span>
       </div>
+    } @else {
+      <section class="metricas-sala-grid">
+        <div class="kpi-sala cyan">
+          <span class="kpi-sala-etiqueta">Aforo Total</span>
+          <div class="kpi-sala-valor">{{ totalButacas() }}</div>
+          <span class="kpi-sala-desc">{{ totalFilas() }} filas (la J y la K forman la fila accesible)</span>
+        </div>
+        <div class="kpi-sala">
+          <span class="kpi-sala-etiqueta">Butacas Estándar</span>
+          <div class="kpi-sala-valor">{{ totalNormales() }}</div>
+          <span class="kpi-sala-desc">Normales</span>
+        </div>
+        <div class="kpi-sala ambar">
+          <span class="kpi-sala-etiqueta">Butacas VIP</span>
+          <div class="kpi-sala-valor">{{ totalVip() }}</div>
+          <span class="kpi-sala-desc">Con recargo</span>
+        </div>
+        <div class="kpi-sala verde">
+          <span class="kpi-sala-etiqueta">Accesibilidad</span>
+          <div class="kpi-sala-valor">{{ totalAccesibles() }}</div>
+          <span class="kpi-sala-desc">Movilidad reducida</span>
+        </div>
+      </section>
 
-      <div class="kpi-sala verde">
-        <span class="kpi-sala-etiqueta">Accesibilidad</span>
-        <div class="kpi-sala-valor">{{ totalAccesibles() }}</div>
-        <span class="kpi-sala-desc">Espacio movilidad reducida</span>
-      </div>
-    </section>
-
-    <!-- Mapa Visual del Cine -->
-    <section class="mapa-card">
-      <div class="mapa-header">
-        <div class="mapa-titulo-box">
-          <span class="material-symbols-outlined">map</span>
-          <span>Plano de Distribución: {{ salaSeleccionada()?.nombre }}</span>
+      <section class="mapa-card">
+        <div class="mapa-header">
+          <div class="mapa-titulo-box">
+            <span class="material-symbols-outlined" aria-hidden="true">map</span>
+            <span>Plano de Distribución: {{ salaSeleccionada()?.nombre }}</span>
+          </div>
+          <div class="leyenda-mapa">
+            <div class="item-leyenda"><span class="muestra-butaca normal"></span><span>Normal</span></div>
+            <div class="item-leyenda"><span class="muestra-butaca vip"></span><span>VIP</span></div>
+            <div class="item-leyenda"><span class="muestra-butaca accesible"></span><span>Accesible</span></div>
+          </div>
         </div>
 
-        <!-- Leyenda -->
-        <div class="leyenda-mapa">
-          <div class="item-leyenda">
-            <span class="muestra-butaca normal"></span>
-            <span>Estándar</span>
-          </div>
-          <div class="item-leyenda">
-            <span class="muestra-butaca vip"></span>
-            <span>VIP (Filas R, S, T)</span>
-          </div>
-          <div class="item-leyenda">
-            <span class="muestra-butaca accesible"></span>
-            <span>Accesible</span>
+        <div class="pantalla-wrapper">
+          <div class="pantalla-arco"></div>
+          <span class="pantalla-texto">PANTALLA</span>
+        </div>
+
+        <div class="plano-scroll">
+          <div class="plano-butacas">
+            @for (fila of filasAgrupadas(); track fila.letra) {
+              <div class="fila-row" [class.fila-accesible]="fila.esAccesible">
+                <button
+                  type="button"
+                  class="btn-editar-fila"
+                  [class.activo]="filaEditando() === fila.letra"
+                  [attr.aria-expanded]="filaEditando() === fila.letra"
+                  [attr.aria-label]="'Cambiar el tipo de las butacas de la fila ' + fila.letra"
+                  (click)="editarFila(fila)"
+                >
+                  {{ fila.letra }}
+                  <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+                </button>
+
+                <div class="bloque-butacas bloque-izq">
+                  @for (b of fila.bloqueIzq; track b.id) {
+                    <ng-container *ngTemplateOutlet="butaca; context: { $implicit: b }" />
+                  }
+                </div>
+                <div class="pasillo" aria-hidden="true"></div>
+                <div class="bloque-butacas bloque-centro">
+                  @for (b of fila.bloqueCentro; track b.id) {
+                    <ng-container *ngTemplateOutlet="butaca; context: { $implicit: b }" />
+                  }
+                </div>
+                <div class="pasillo" aria-hidden="true"></div>
+                <div class="bloque-butacas bloque-der">
+                  @for (b of fila.bloqueDer; track b.id) {
+                    <ng-container *ngTemplateOutlet="butaca; context: { $implicit: b }" />
+                  }
+                </div>
+                <span class="etiqueta-fila">{{ fila.letra }}</span>
+              </div>
+
+              @if (filaEditando() === fila.letra) {
+                <div class="editor-fila" role="group" [attr.aria-label]="'Tipo de las butacas de la fila ' + fila.letra">
+                  <span class="editor-titulo">Fila {{ fila.letra }} ({{ fila.butacas.length }} butacas): cambiar todas a</span>
+                  <div class="editor-opciones">
+                    @for (t of tipos; track t) {
+                      <label class="opcion-tipo" [class.activo]="tipoElegido() === t">
+                        <input type="radio" [name]="'tipo-' + fila.letra" [value]="t" [checked]="tipoElegido() === t" (change)="tipoElegido.set(t)" />
+                        <span>{{ etiquetaTipo[t] }}</span>
+                      </label>
+                    }
+                  </div>
+                  <button type="button" class="btn-primario" [disabled]="calculando()" (click)="prepararCambio(fila)">
+                    {{ calculando() ? 'Revisando ventas...' : 'Revisar y aplicar' }}
+                  </button>
+                </div>
+              }
+            }
           </div>
         </div>
-      </div>
 
-      <!-- Área de la Pantalla -->
-      <div class="pantalla-wrapper">
-        <div class="pantalla-arco"></div>
-        <span class="pantalla-texto">PANTALLA • SONIDO ENVOLVENTE DOLBY ATMOS</span>
-      </div>
-
-      <!-- Grilla de Butacas con Pasillos -->
-      <div class="plano-scroll">
-        <div class="plano-butacas">
-          @for (fila of filasAgrupadas(); track fila.letra) {
-            <div class="fila-row" [class.fila-vip]="fila.esVip">
-              <span class="etiqueta-fila">{{ fila.letra }}</span>
-
-              <!-- Bloque Izquierdo (4 butacas) -->
-              <div class="bloque-butacas bloque-izq">
-                @for (b of fila.bloqueIzq; track b.id) {
-                  <button
-                    type="button"
-                    class="butaca-btn"
-                    [class.normal]="b.tipo === 'normal'"
-                    [class.vip]="b.tipo === 'vip'"
-                    [class.accesible]="b.tipo === 'accesible'"
-                    (mouseenter)="butacaHover.set(b)"
-                    (mouseleave)="butacaHover.set(null)"
-                    [title]="'Fila ' + b.fila + ' - Butaca ' + b.numero + ' (' + b.tipo + ')'"
-                  >
-                    @if (b.tipo === 'accesible') {
-                      <span class="material-symbols-outlined icono-acc">accessible</span>
-                    } @else {
-                      <span class="numero-butaca">{{ b.numero }}</span>
-                    }
-                  </button>
-                }
-              </div>
-
-              <!-- Pasillo Izquierdo -->
-              <div class="pasillo" title="Pasillo de circulación"></div>
-
-              <!-- Bloque Central (20 butacas) -->
-              <div class="bloque-butacas bloque-centro">
-                @for (b of fila.bloqueCentro; track b.id) {
-                  <button
-                    type="button"
-                    class="butaca-btn"
-                    [class.normal]="b.tipo === 'normal'"
-                    [class.vip]="b.tipo === 'vip'"
-                    [class.accesible]="b.tipo === 'accesible'"
-                    (mouseenter)="butacaHover.set(b)"
-                    (mouseleave)="butacaHover.set(null)"
-                    [title]="'Fila ' + b.fila + ' - Butaca ' + b.numero + ' (' + b.tipo + ')'"
-                  >
-                    @if (b.tipo === 'accesible') {
-                      <span class="material-symbols-outlined icono-acc">accessible</span>
-                    } @else {
-                      <span class="numero-butaca">{{ b.numero }}</span>
-                    }
-                  </button>
-                }
-              </div>
-
-              <!-- Pasillo Derecho -->
-              <div class="pasillo" title="Pasillo de circulación"></div>
-
-              <!-- Bloque Derecho (4 butacas) -->
-              <div class="bloque-butacas bloque-der">
-                @for (b of fila.bloqueDer; track b.id) {
-                  <button
-                    type="button"
-                    class="butaca-btn"
-                    [class.normal]="b.tipo === 'normal'"
-                    [class.vip]="b.tipo === 'vip'"
-                    [class.accesible]="b.tipo === 'accesible'"
-                    (mouseenter)="butacaHover.set(b)"
-                    (mouseleave)="butacaHover.set(null)"
-                    [title]="'Fila ' + b.fila + ' - Butaca ' + b.numero + ' (' + b.tipo + ')'"
-                  >
-                    @if (b.tipo === 'accesible') {
-                      <span class="material-symbols-outlined icono-acc">accessible</span>
-                    } @else {
-                      <span class="numero-butaca">{{ b.numero }}</span>
-                    }
-                  </button>
-                }
-              </div>
-
-              <span class="etiqueta-fila">{{ fila.letra }}</span>
+        <footer class="mapa-footer">
+          @if (butacaHover(); as bh) {
+            <div class="butaca-detalle-box">
+              <span class="material-symbols-outlined" aria-hidden="true">chair</span>
+              <span>Fila <strong>{{ bh.fila }}</strong>, butaca <strong>{{ bh.numero }}</strong>: <strong class="categoria-texto" [class]="bh.tipo">{{ etiquetaTipo[bh.tipo] }}</strong></span>
+            </div>
+          } @else {
+            <div class="butaca-detalle-box vacio">
+              <span class="material-symbols-outlined" aria-hidden="true">touch_app</span>
+              <span>Tocá la letra de una fila para cambiar el tipo de sus butacas.</span>
             </div>
           }
-        </div>
-      </div>
-
-      <!-- Info de Butaca Hover -->
-      <footer class="mapa-footer">
-        @if (butacaHover(); as bh) {
-          <div class="butaca-detalle-box">
-            <span class="material-symbols-outlined">chair</span>
-            <span>
-              Fila <strong>{{ bh.fila }}</strong>, Butaca <strong>{{ bh.numero }}</strong> — Categoría:
-              <strong class="categoria-texto" [class]="bh.tipo">{{ bh.tipo | uppercase }}</strong>
-            </span>
-          </div>
-        } @else {
-          <div class="butaca-detalle-box vacio">
-            <span class="material-symbols-outlined">touch_app</span>
-            <span>Pasá el cursor por cualquier butaca para inspeccionar su fila, número y categoría.</span>
-          </div>
-        }
-      </footer>
-    </section>
+        </footer>
+      </section>
+    }
   }
 </div>
+
+<ng-template #butaca let-b>
+  <span
+    class="butaca-btn"
+    [class.normal]="b.tipo === 'normal'"
+    [class.vip]="b.tipo === 'vip'"
+    [class.accesible]="b.tipo === 'accesible'"
+    (mouseenter)="butacaHover.set(b)"
+    (mouseleave)="butacaHover.set(null)"
+    [title]="'Fila ' + b.fila + ', butaca ' + b.numero + ' (' + nombreTipo(b.tipo) + ')'"
+  >
+    @if (b.tipo === 'accesible') {
+      <span class="material-symbols-outlined icono-acc" aria-hidden="true">accessible</span>
+    } @else {
+      <span class="numero-butaca">{{ b.numero }}</span>
+    }
+  </span>
+</ng-template>
+
+@if (cambioPendiente(); as c) {
+  <app-dialogo-confirmacion
+    [titulo]="'¿Cambiar la fila ' + c.fila.letra + ' a ' + etiquetaTipo[c.tipo] + '?'"
+    icono="event_seat"
+    iconoConfirmar="check"
+    [textoConfirmar]="'Cambiar ' + c.aCambiar.length + (c.aCambiar.length === 1 ? ' butaca' : ' butacas')"
+    textoProcesando="Guardando..."
+    [procesando]="guardando()"
+    (cancelar)="cambioPendiente.set(null)"
+    (confirmar)="confirmarCambio()"
+  >
+    Se van a cambiar <strong>{{ c.aCambiar.length }}</strong> {{ c.aCambiar.length === 1 ? 'butaca' : 'butacas' }} de la
+    fila {{ c.fila.letra }} a <strong>{{ etiquetaTipo[c.tipo] }}</strong>.
+    @if (c.bloqueadas.length > 0) {
+      <br /><br />
+      <strong>{{ c.bloqueadas.length }}</strong> {{ c.bloqueadas.length === 1 ? 'butaca está vendida' : 'butacas están vendidas' }}
+      para funciones futuras y no se {{ c.bloqueadas.length === 1 ? 'cambia' : 'cambian' }}: {{ nombresButacas(c.bloqueadas) }}.
+    }
+  </app-dialogo-confirmacion>
+}
+
+@if (salaACambiarEstado(); as s) {
+  <app-dialogo-confirmacion
+    [titulo]="(s.activa === false ? '¿Activar ' : '¿Desactivar ') + s.nombre + '?'"
+    icono="theaters"
+    iconoConfirmar="check"
+    [textoConfirmar]="s.activa === false ? 'Activar' : 'Desactivar'"
+    textoProcesando="Guardando..."
+    [procesando]="guardando()"
+    (cancelar)="salaACambiarEstado.set(null)"
+    (confirmar)="confirmarEstadoSala()"
+  >
+    @if (s.activa === false) {
+      La sala vuelve a recibir funciones nuevas.
+    } @else {
+      La sala deja de recibir funciones nuevas. Las funciones ya programadas y sus entradas no cambian.
+    }
+  </app-dialogo-confirmacion>
+}

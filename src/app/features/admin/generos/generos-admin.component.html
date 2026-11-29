@@ -1,0 +1,106 @@
+<div class="candy-page generos-page">
+  <header class="seccion-header">
+    <div class="header-titulos">
+      <div class="badge-seccion">
+        <span class="material-symbols-outlined" aria-hidden="true">sell</span>
+        <span>Catálogo</span>
+      </div>
+      <h1 class="titulo-principal">Géneros</h1>
+      <p class="subtitulo">Los géneros que se asignan a las películas. Solo se puede borrar un género que ninguna película use.</p>
+    </div>
+    <div class="header-acciones">
+      <button type="button" class="btn-cyan" (click)="abrirModal()" [disabled]="cargando() || !!error()">
+        <span class="material-symbols-outlined" aria-hidden="true">add</span>
+        <span>Nuevo género</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="filtros-bar">
+    <div class="buscador-box">
+      <span class="material-symbols-outlined" aria-hidden="true">search</span>
+      <input type="text" placeholder="Buscar género..." aria-label="Buscar género" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)" class="input-buscador" />
+    </div>
+  </div>
+
+  @if (cargando()) {
+    <div class="cargando-box" role="status">
+      <span class="material-symbols-outlined girando" aria-hidden="true">sync</span>
+      <span>Cargando géneros...</span>
+    </div>
+  } @else if (error()) {
+    <div class="estado-vacio" role="alert">
+      <span class="material-symbols-outlined icono-vacio" aria-hidden="true">error</span>
+      <h3>No pudimos cargar los géneros</h3>
+      <p>{{ error() }}</p>
+      <button type="button" class="btn-cyan" (click)="cargar()">Reintentar</button>
+    </div>
+  } @else if (generosFiltrados().length === 0) {
+    <div class="estado-vacio">
+      <span class="material-symbols-outlined icono-vacio" aria-hidden="true">sell</span>
+      <h3>{{ generos().length ? 'No hay géneros con ese nombre' : 'Todavía no hay géneros' }}</h3>
+    </div>
+  } @else {
+    <ul class="lista-categorias">
+      @for (g of generosFiltrados(); track g.id) {
+        <li class="fila-categoria">
+          <div class="categoria-info">
+            <span class="categoria-nombre">{{ g.nombre }}</span>
+            <span class="categoria-cuenta">{{ cantidadUsos(g.id) }} {{ cantidadUsos(g.id) === 1 ? 'película' : 'películas' }}</span>
+          </div>
+          <div class="categoria-acciones">
+            <button type="button" class="btn-accion editar" (click)="abrirModal(g)">
+              <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+              <span>Editar</span>
+            </button>
+            <button type="button" class="btn-accion eliminar" [attr.aria-label]="'Eliminar ' + g.nombre" (click)="pedirEliminar(g)">
+              <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+
+  @if (modalAbierto()) {
+    <div class="modal-backdrop" (click)="cerrarModal()">
+      <div class="modal-dialog chico" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-genero" (click)="$event.stopPropagation()" (keydown.escape)="cerrarModal()">
+        <header class="modal-header">
+          <div class="modal-titulo-box">
+            <span class="material-symbols-outlined icono-modal" aria-hidden="true">sell</span>
+            <h2 class="modal-titulo" id="titulo-modal-genero">{{ enEdicion() ? 'Editar género' : 'Nuevo género' }}</h2>
+          </div>
+          <button type="button" class="btn-cerrar-modal" aria-label="Cerrar" (click)="cerrarModal()">
+            <span class="material-symbols-outlined" aria-hidden="true">close</span>
+          </button>
+        </header>
+        <form class="modal-body" (submit)="$event.preventDefault(); guardar()">
+          <div class="campo-grupo">
+            <label class="campo-label" for="genero-nombre">Nombre *</label>
+            <input id="genero-nombre" type="text" [(ngModel)]="formNombre" name="generoNombre" required maxlength="40" placeholder="Ej: Documental" class="form-input" />
+          </div>
+          <footer class="modal-footer">
+            <button type="button" class="btn-cancelar" (click)="cerrarModal()" [disabled]="guardando()">Cancelar</button>
+            <button type="submit" class="btn-cyan" [disabled]="guardando() || !formNombre.trim()">
+              {{ guardando() ? 'Guardando...' : 'Guardar género' }}
+            </button>
+          </footer>
+        </form>
+      </div>
+    </div>
+  }
+
+  @if (aEliminar(); as g) {
+    <app-dialogo-confirmacion
+      titulo="¿Eliminar el género?"
+      icono="delete"
+      textoConfirmar="Eliminar"
+      textoProcesando="Eliminando..."
+      [procesando]="guardando()"
+      (cancelar)="aEliminar.set(null)"
+      (confirmar)="confirmarEliminar()"
+    >
+      Vas a eliminar <strong>"{{ g.nombre }}"</strong>. Ninguna película lo usa.
+    </app-dialogo-confirmacion>
+  }
+</div>

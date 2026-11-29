@@ -720,3 +720,53 @@
     cursor: pointer;
   }
 }
+
+/* ===== 5E: guardar porcentaje con confirmación ===== */
+.cs-acciones-pct {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+
+  .pct-pendiente {
+    flex: 1 1 100%;
+    font-size: 0.75rem;
+    color: #ffb800;
+    text-align: right;
+  }
+}
+
+.btn-pct {
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: var(--radio-md, 8px);
+  border: 1px solid var(--color-primario, #00e5ff);
+  background: var(--color-primario, #00e5ff);
+  color: #0b0e14;
+  font-weight: 700;
+  font-size: 0.8rem;
+  cursor: pointer;
+
+  &.secundario {
+    background: transparent;
+    color: var(--color-texto, #ffffff);
+    border-color: var(--color-borde, rgba(255, 255, 255, 0.15));
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+.input-porcentaje.invalido {
+  color: #ff6b8e;
+}
+
+.btn-pct:disabled {
+  background: transparent;
+  color: var(--color-texto-secundario, #94a3b8);
+  border-color: var(--color-borde, rgba(255, 255, 255, 0.15));
+}

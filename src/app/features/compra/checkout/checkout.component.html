@@ -143,7 +143,12 @@
               <div class="card-candy-item combo">
                 <div class="item-textos">
                   <strong class="item-nombre">{{ c.nombre }}</strong>
-                  <p class="item-desc">{{ c.descripcion }}</p>
+                  @if (contenidoCombo(c); as cont) {
+                    <p class="item-desc item-contenido">Incluye: {{ cont }}</p>
+                  }
+                  @if (c.descripcion) {
+                    <p class="item-desc">{{ c.descripcion }}</p>
+                  }
                   <span class="item-precio">{{ c.precio | precioArs }}</span>
                 </div>
                 <button type="button" class="btn-agregar-candy" (click)="agregarCombo(c)">

@@ -87,7 +87,12 @@
             @for (p of c.productos; track $index) {
               <li>
                 <strong>{{ p.cantidad }}x</strong>
-                <span>{{ p.nombre }}</span>
+                <span>
+                  {{ p.nombre }}
+                  @if (p.contenido) {
+                    <small class="contenido-combo">Incluye: {{ p.contenido }}</small>
+                  }
+                </span>
               </li>
             }
           </ul>

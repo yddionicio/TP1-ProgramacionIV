@@ -364,3 +364,10 @@
   gap: 12px;
   color: var(--color-texto-secundario, #94a3b8);
 }
+
+/* 5E: contenido de los combos */
+.contenido-combo {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--color-texto-secundario, #94a3b8);
+}

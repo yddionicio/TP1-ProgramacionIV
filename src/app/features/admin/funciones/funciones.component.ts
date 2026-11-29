@@ -12,6 +12,7 @@ import { FechaLocalPipe } from '../../../core/pipes/fecha-local.pipe';
 import { PrecioArsPipe } from '../../../core/pipes/precio-ars.pipe';
 
 import { ToastService } from '../../../core/services/toast.service';
+import { mensajeErrorAdmin } from '../../../core/utils/mensaje-error';
 import { DialogoConfirmacionComponent } from '../../../core/componentes/dialogo-confirmacion/dialogo-confirmacion.component';
 @Component({
   selector: 'app-funciones',
@@ -29,27 +30,38 @@ export class FuncionesComponent implements OnInit {
   /** Parámetros de la última tanda programada con éxito: evita volver a enviar la misma (duplicaría funciones). */
   private ultimaTandaProgramada: string | null = null;
 
-  funciones = signal<FuncionAdmin[]>([]);
   peliculas = signal<PeliculaAdmin[]>([]);
   salas = signal<SalaAdmin[]>([]);
 
-  // Filtros de listado
+  // ---------- Listado paginado en la base ----------
+  readonly porPagina = 25;
+  funciones = signal<FuncionAdmin[]>([]);
+  total = signal(0);
+  pagina = signal(1);
+  cargandoLista = signal(false);
+  errorLista = signal<string | null>(null);
+  totalPaginas = computed(() => Math.max(1, Math.ceil(this.total() / this.porPagina)));
+
   filtroPeliculaId = signal<string>('');
   filtroSalaId = signal<string>('');
+  /** 'proximas' | 'pasadas' | 'todas' | 'AAAA-MM' (un mes puntual, en hora de Buenos Aires). */
+  filtroPeriodo = signal<string>('proximas');
 
-  funcionesFiltradas = computed(() => {
-    let list = this.funciones();
-    const pId = this.filtroPeliculaId();
-    const sId = this.filtroSalaId();
+  /** Meses elegibles: 3 hacia atrás y 12 hacia adelante desde el mes actual. */
+  mesesFiltro = (() => {
+    const hoy = new Date();
+    const fmt = new Intl.DateTimeFormat('es-AR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    return Array.from({ length: 16 }, (_, i) => {
+      const d = new Date(Date.UTC(hoy.getFullYear(), hoy.getMonth() - 3 + i, 15));
+      const valor = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+      const etiqueta = fmt.format(d);
+      return { valor, etiqueta: etiqueta.charAt(0).toUpperCase() + etiqueta.slice(1) };
+    });
+  })();
 
-    if (pId) {
-      list = list.filter((f) => f.pelicula_id === pId);
-    }
-    if (sId) {
-      list = list.filter((f) => f.sala_id === sId);
-    }
-    return list;
-  });
+  comprasDe(f: FuncionAdmin): number {
+    return f.compras?.[0]?.count ?? 0;
+  }
 
   // Modal Programación Masiva RPC
   modalProgramarAbierto = signal(false);
@@ -116,19 +128,76 @@ export class FuncionesComponent implements OnInit {
   async cargarTodo(): Promise<void> {
     this.cargando.set(true);
     try {
-      const [funcs, pelis, sls] = await Promise.all([
-        this.adminService.listarFunciones(),
-        this.adminService.listarPeliculas(),
-        this.adminService.listarSalas(),
-      ]);
-      this.funciones.set(funcs);
+      const [pelis, sls] = await Promise.all([this.adminService.listarPeliculas(), this.adminService.listarSalas()]);
       this.peliculas.set(pelis);
       this.salas.set(sls);
     } catch (err) {
       console.error('Error al cargar datos de funciones:', err);
+      this.toast.error('No pudimos cargar las películas y salas para los filtros.');
     } finally {
       this.cargando.set(false);
     }
+    await this.cargarFunciones();
+  }
+
+  /** Trae una página de funciones con los filtros aplicados en la base (no hay tope de 100). */
+  async cargarFunciones(): Promise<void> {
+    this.cargandoLista.set(true);
+    this.errorLista.set(null);
+    try {
+      const periodo = this.filtroPeriodo();
+      let desde: string | undefined;
+      let hasta: string | undefined;
+      let descendente = false;
+      if (periodo === 'proximas' || periodo === 'pasadas') {
+        const ahora = (await this.adminService.horaServidor()).toISOString();
+        if (periodo === 'proximas') desde = ahora;
+        else {
+          hasta = ahora;
+          descendente = true;
+        }
+      } else if (/^\d{4}-\d{2}$/.test(periodo)) {
+        const [a, m] = periodo.split('-').map(Number);
+        desde = `${periodo}-01T00:00:00-03:00`;
+        const sig = m === 12 ? `${a + 1}-01` : `${a}-${String(m + 1).padStart(2, '0')}`;
+        hasta = `${sig}-01T00:00:00-03:00`;
+      }
+      const { datos, total } = await this.adminService.listarFuncionesPaginado({
+        peliculaId: this.filtroPeliculaId() || undefined,
+        salaId: this.filtroSalaId() || undefined,
+        desde,
+        hasta,
+        descendente,
+        pagina: this.pagina(),
+        porPagina: this.porPagina,
+      });
+      this.total.set(total);
+      if (datos.length === 0 && total > 0 && this.pagina() > 1) {
+        this.pagina.set(Math.ceil(total / this.porPagina));
+        await this.cargarFunciones();
+        return;
+      }
+      this.funciones.set(datos);
+    } catch (err: any) {
+      console.error('Error al listar funciones:', err);
+      this.errorLista.set(err?.message ? `No pudimos cargar las funciones: ${err.message}` : 'No pudimos cargar las funciones.');
+    } finally {
+      this.cargandoLista.set(false);
+    }
+  }
+
+  async aplicarFiltro(tipo: 'pelicula' | 'sala' | 'periodo', valor: string): Promise<void> {
+    if (tipo === 'pelicula') this.filtroPeliculaId.set(valor);
+    else if (tipo === 'sala') this.filtroSalaId.set(valor);
+    else this.filtroPeriodo.set(valor);
+    this.pagina.set(1);
+    await this.cargarFunciones();
+  }
+
+  async irAPagina(n: number): Promise<void> {
+    if (n < 1 || n > this.totalPaginas() || n === this.pagina()) return;
+    this.pagina.set(n);
+    await this.cargarFunciones();
   }
 
   abrirModalProgramar(): void {
@@ -204,9 +273,8 @@ export class FuncionesComponent implements OnInit {
 
       this.resultadoRpc.set(res);
       this.ultimaTandaProgramada = tanda;
-      // Recargar lista de funciones en segundo plano
-      const funcsActualizadas = await this.adminService.listarFunciones();
-      this.funciones.set(funcsActualizadas);
+      // Recargar la página actual del listado
+      await this.cargarFunciones();
     } catch (err) {
       console.error('Error al programar funciones RPC:', err);
       this.toast.error((err as any)?.message ? `No se pudieron programar las funciones: ${(err as any).message}` : 'No se pudieron programar las funciones.');
@@ -215,21 +283,253 @@ export class FuncionesComponent implements OnInit {
     }
   }
 
-  confirmarEliminar(f: FuncionAdmin): void {
-    this.funcionAEliminar.set(f);
+  // ---------- Eliminar ----------
+  procesando = signal(false);
+
+  /** Revisa en la base que no tenga compras antes de pedir confirmación. */
+  async confirmarEliminar(f: FuncionAdmin): Promise<void> {
+    try {
+      const n = await this.adminService.contarComprasDeFuncion(f.id);
+      if (n > 0) {
+        this.toast.aviso(
+          `No se puede borrar esta función: tiene ${n} ${n === 1 ? 'compra' : 'compras'} (cuentan también las canceladas, que guardan el historial del cliente).`
+        );
+        return;
+      }
+      this.funcionAEliminar.set(f);
+    } catch (err: any) {
+      this.toast.error(mensajeErrorAdmin(err, 'revisar la función'));
+    }
   }
 
   async ejecutarEliminar(): Promise<void> {
     const f = this.funcionAEliminar();
     if (!f?.id) return;
-
+    this.procesando.set(true);
     try {
       await this.adminService.eliminarFuncion(f.id);
       this.funcionAEliminar.set(null);
-      this.funciones.set(this.funciones().filter((item) => item.id !== f.id));
-    } catch (err) {
+      this.toast.exito('Función eliminada.');
+      await this.cargarFunciones();
+    } catch (err: any) {
       console.error('Error al eliminar función:', err);
-      this.toast.error('No se pudo eliminar la función. Puede que tenga entradas reservadas.');
+      this.toast.error(
+        err?.code === '23503'
+          ? 'No se puede borrar esta función: tiene compras asociadas.'
+          : mensajeErrorAdmin(err, 'eliminar la función')
+      );
+    } finally {
+      this.procesando.set(false);
     }
+  }
+
+  // ---------- Editar (horario y preventa) ----------
+  funcionEnEdicion = signal<FuncionAdmin | null>(null);
+  comprasEnEdicion = signal(0);
+  errorEdicion = signal<string | null>(null);
+
+  edDia = 1;
+  edMes = 1;
+  edAnio = new Date().getFullYear();
+  edHora = '20';
+  edMinutos = '00';
+  edTienePreventa = false;
+  edPrecioPreventa: number | null = null;
+  edFinDia = 1;
+  edFinMes = 1;
+  edFinAnio = new Date().getFullYear();
+  edFinHora = '00';
+  edFinMinutos = '00';
+  private horarioOriginal = '';
+
+  /** Minutos que se dejan entre una función y la siguiente en la misma sala. */
+  private static readonly MARGEN_MIN = 30;
+
+  minutosEdicion = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '0'));
+
+  /** Partes de una fecha en hora de Buenos Aires. */
+  private partesBA(iso: string): { d: number; m: number; a: number; h: string; min: string } {
+    const partes = Object.fromEntries(
+      new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'America/Argentina/Buenos_Aires',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      })
+        .formatToParts(new Date(iso))
+        .map((p) => [p.type, p.value])
+    );
+    return {
+      d: +partes['day'],
+      m: +partes['month'],
+      a: +partes['year'],
+      h: partes['hour'] === '24' ? '00' : partes['hour'],
+      min: partes['minute'],
+    };
+  }
+
+  /** ISO con la zona de Buenos Aires (UTC-3, sin horario de verano). null si la fecha no existe (p. ej. 31/2). */
+  private isoBA(d: number, m: number, a: number, h: string, min: string): string | null {
+    const fecha = new Date(Date.UTC(a, m - 1, d));
+    if (fecha.getUTCDate() !== d || fecha.getUTCMonth() !== m - 1) return null;
+    return `${a}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}T${h}:${min}:00-03:00`;
+  }
+
+  /** Años para editar: desde el de la función (o el actual, si es anterior) hasta el actual + 1. */
+  aniosEdicion = computed(() => {
+    const f = this.funcionEnEdicion();
+    const actual = new Date().getFullYear();
+    const desde = f ? Math.min(actual, this.partesBA(f.fecha_hora).a) : actual;
+    const hasta = f ? Math.max(actual + 1, this.partesBA(f.fecha_hora).a) : actual + 1;
+    return Array.from({ length: hasta + 1 - desde }, (_, i) => desde + i);
+  });
+
+  async abrirEdicion(f: FuncionAdmin): Promise<void> {
+    const ini = this.partesBA(f.fecha_hora);
+    this.edDia = ini.d;
+    this.edMes = ini.m;
+    this.edAnio = ini.a;
+    this.edHora = ini.h;
+    this.edMinutos = ini.min;
+    if (!this.minutosEdicion.includes(ini.min)) this.minutosEdicion = [...this.minutosEdicion, ini.min].sort();
+    this.horarioOriginal = this.isoBA(ini.d, ini.m, ini.a, ini.h, ini.min) ?? '';
+    this.edTienePreventa = f.precio_preventa != null;
+    this.edPrecioPreventa = f.precio_preventa ?? Math.round(f.precio_base * 0.8);
+    const fin = this.partesBA(f.fin_preventa ?? new Date(new Date(f.fecha_hora).getTime() - 24 * 3600 * 1000).toISOString());
+    this.edFinDia = fin.d;
+    this.edFinMes = fin.m;
+    this.edFinAnio = fin.a;
+    this.edFinHora = fin.h;
+    this.edFinMinutos = this.minutosEdicion.includes(fin.min) ? fin.min : '00';
+    this.errorEdicion.set(null);
+    this.comprasEnEdicion.set(this.comprasDe(f));
+    this.funcionEnEdicion.set(f);
+    try {
+      this.comprasEnEdicion.set(await this.adminService.contarComprasDeFuncion(f.id));
+    } catch {
+      /* queda el conteo del listado */
+    }
+  }
+
+  cerrarEdicion(): void {
+    if (this.procesando()) return;
+    this.funcionEnEdicion.set(null);
+  }
+
+  async guardarEdicion(): Promise<void> {
+    const f = this.funcionEnEdicion();
+    if (!f || this.procesando()) return;
+    this.errorEdicion.set(null);
+
+    const nuevoInicio = this.isoBA(+this.edDia, +this.edMes, +this.edAnio, this.edHora, this.edMinutos);
+    if (!nuevoInicio) return this.errorEdicion.set('La fecha de la función no existe. Revisá el día y el mes.');
+    const mueve = nuevoInicio !== this.horarioOriginal;
+
+    let precioPreventa: number | null = null;
+    let finPreventa: string | null = null;
+    if (this.edTienePreventa) {
+      precioPreventa = Number(this.edPrecioPreventa);
+      if (!Number.isFinite(precioPreventa) || precioPreventa <= 0) {
+        return this.errorEdicion.set('El precio de preventa tiene que ser mayor a 0.');
+      }
+      if (precioPreventa >= f.precio_base) {
+        return this.errorEdicion.set(`El precio de preventa tiene que ser menor al precio base ($${f.precio_base}).`);
+      }
+      finPreventa = this.isoBA(+this.edFinDia, +this.edFinMes, +this.edFinAnio, this.edFinHora, this.edFinMinutos);
+      if (!finPreventa) return this.errorEdicion.set('La fecha de fin de preventa no existe. Revisá el día y el mes.');
+      if (new Date(finPreventa) >= new Date(nuevoInicio)) {
+        return this.errorEdicion.set('La preventa tiene que terminar antes de que empiece la función.');
+      }
+    }
+    const cambiaPreventa =
+      precioPreventa !== (f.precio_preventa ?? null) ||
+      (finPreventa ? new Date(finPreventa).getTime() : null) !== (f.fin_preventa ? new Date(f.fin_preventa).getTime() : null);
+
+    if (!mueve && !cambiaPreventa) {
+      this.toast.aviso('No hay cambios para guardar.');
+      return;
+    }
+
+    this.procesando.set(true);
+    try {
+      if (cambiaPreventa && finPreventa && new Date(finPreventa) <= (await this.adminService.horaServidor())) {
+        this.errorEdicion.set('La fecha de fin de preventa ya pasó. Elegí una fecha futura o sacá la preventa.');
+        return;
+      }
+      if (mueve) {
+        const compras = await this.adminService.contarComprasDeFuncion(f.id);
+        if (compras > 0) {
+          this.errorEdicion.set(
+            `No se puede cambiar el horario: la función tiene ${compras} ${compras === 1 ? 'compra' : 'compras'}. Solo se puede editar la preventa.`
+          );
+          return;
+        }
+        const ahora = await this.adminService.horaServidor();
+        if (new Date(nuevoInicio) <= ahora) {
+          this.errorEdicion.set('El nuevo horario ya pasó. Elegí una fecha y hora futuras.');
+          return;
+        }
+        const choque = await this.buscarSolapamiento(f, nuevoInicio);
+        if (choque) {
+          this.errorEdicion.set(choque);
+          return;
+        }
+      }
+
+      if (cambiaPreventa) await this.adminService.actualizarPreventaFuncion(f.id, precioPreventa, finPreventa);
+
+      if (mueve) {
+        const r = await this.adminService.moverFuncion(f.id, nuevoInicio);
+        if (!r.existe) {
+          this.errorEdicion.set(
+            (cambiaPreventa ? 'La preventa se guardó. ' : '') +
+              'Cambiar el horario está pendiente de base: falta la función editar_funcion (SQL de la 5E), que valida el solapamiento en la base.'
+          );
+          await this.cargarFunciones();
+          return;
+        }
+      }
+
+      this.toast.exito(mueve ? 'Función reprogramada.' : 'Preventa actualizada.');
+      this.funcionEnEdicion.set(null);
+      await this.cargarFunciones();
+    } catch (err: any) {
+      console.error('Error al editar función:', err);
+      this.errorEdicion.set(mensajeErrorAdmin(err, 'guardar los cambios'));
+    } finally {
+      this.procesando.set(false);
+    }
+  }
+
+  /** Misma regla que la programación: en la sala no puede haber otra función que se cruce (duración + 30 min). */
+  private async buscarSolapamiento(f: FuncionAdmin, nuevoInicio: string): Promise<string | null> {
+    const inicio = new Date(nuevoInicio).getTime();
+    const fin = inicio + ((f.peliculas?.duracion_min ?? 0) + FuncionesComponent.MARGEN_MIN) * 60000;
+    const ventana = 8 * 3600 * 1000; // ninguna película dura más de 8 h
+    const vecinas = await this.adminService.funcionesDeSalaEntre(
+      f.sala_id,
+      new Date(inicio - ventana).toISOString(),
+      new Date(fin).toISOString()
+    );
+    for (const o of vecinas) {
+      if (o.id === f.id) continue;
+      const oIni = new Date(o.fecha_hora).getTime();
+      const oFin = oIni + ((o.peliculas?.duracion_min ?? 0) + FuncionesComponent.MARGEN_MIN) * 60000;
+      if (oIni < fin && inicio < oFin) {
+        const hora = new Intl.DateTimeFormat('es-AR', {
+          timeZone: 'America/Argentina/Buenos_Aires',
+          day: '2-digit',
+          month: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        }).format(new Date(oIni));
+        return `Se superpone con ${o.peliculas?.nombre ?? 'otra función'} del ${hora} en la misma sala (se dejan ${FuncionesComponent.MARGEN_MIN} min entre funciones).`;
+      }
+    }
+    return null;
   }
 }

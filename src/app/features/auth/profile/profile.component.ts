@@ -10,7 +10,8 @@ import { ToastService } from '../../../core/services/toast.service';
 import { EstadoCompraService } from '../../../core/services/estado-compra.service';
 import { FechaLocalPipe } from '../../../core/pipes/fecha-local.pipe';
 import { PrecioArsPipe } from '../../../core/pipes/precio-ars.pipe';
-import { Comprobante, comprobanteDesdeCompra } from '../../../core/utils/comprobante';
+import { Comprobante, comprobanteDesdeCompra, conContenidoCombos } from '../../../core/utils/comprobante';
+import { CandyService } from '../../../core/services/candy.service';
 import { MisEntradasComponent } from './mis-entradas/mis-entradas.component';
 import { MisPeliculasComponent } from './mis-peliculas/mis-peliculas.component';
 
@@ -37,6 +38,7 @@ export class ProfileComponent implements OnInit {
   private auth = inject(AutenticacionService);
   private recompensasService = inject(RecompensasService);
   private compraService = inject(CompraService);
+  private candyService = inject(CandyService);
   private fb = inject(FormBuilder);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
@@ -200,12 +202,18 @@ export class ProfileComponent implements OnInit {
     this.cargandoCompras.set(true);
     this.errorCompras.set(null);
     try {
-      const [compras, hora] = await Promise.all([
+      const [compras, hora, contenido] = await Promise.all([
         this.compraService.listarComprasUsuario(u.id),
         this.compraService.obtenerHoraServidor(),
+        this.candyService.contenidoCombos(),
       ]);
       this.ahoraServidor.set(hora.getTime());
-      this.comprobantes.set(compras.map((c: any) => comprobanteDesdeCompra(c)));
+      this.comprobantes.set(
+        compras.map((c: any) => {
+          const comp = comprobanteDesdeCompra(c);
+          return { ...comp, productos: conContenidoCombos(comp.productos, contenido) };
+        })
+      );
     } catch (e) {
       console.error('Error al cargar las compras del perfil:', e);
       this.errorCompras.set('No pudimos cargar tus compras. Revisá tu conexión y probá de nuevo.');

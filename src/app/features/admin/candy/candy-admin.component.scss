@@ -559,3 +559,239 @@
     cursor: pointer;
   }
 }
+
+/* ===== 5E: contenido de combos, categorías y estados ===== */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.candy-tabs {
+  overflow-x: auto;
+}
+
+.thumb-vacio {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  background: var(--color-superficie-2, #1e2532);
+  color: var(--color-texto-secundario, #94a3b8);
+
+  .material-symbols-outlined {
+    font-size: 48px;
+  }
+}
+
+.badge-combo-inline {
+  align-self: flex-start;
+  padding: 2px 8px;
+  background: rgba(255, 184, 0, 0.15);
+  color: #ffb800;
+  font-size: 0.7rem;
+  font-weight: 800;
+  border-radius: var(--radio-sm, 4px);
+  letter-spacing: 0.05em;
+}
+
+.lista-contenido,
+.items-combo {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+  color: var(--color-texto, #ffffff);
+}
+
+.precio-suelto,
+.campo-ayuda {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--color-texto-secundario, #94a3b8);
+}
+
+.sin-contenido {
+  font-style: italic;
+}
+
+.nota-pendiente {
+  margin: 0 0 var(--espacio-4, 16px);
+  padding: 10px 14px;
+  border-radius: var(--radio-md, 8px);
+  border: 1px dashed rgba(255, 184, 0, 0.5);
+  background: rgba(255, 184, 0, 0.08);
+  color: var(--color-texto, #ffffff);
+  font-size: 0.85rem;
+  line-height: 1.45;
+
+  &.compacta {
+    margin: 0;
+    font-size: 0.8rem;
+  }
+
+  code {
+    color: #ffb800;
+  }
+}
+
+.contenido-combo {
+  border: 1px solid var(--color-borde, rgba(255, 255, 255, 0.1));
+  border-radius: var(--radio-md, 8px);
+  padding: 12px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+
+  legend {
+    padding: 0 6px;
+  }
+}
+
+.item-combo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  .item-nombre {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.input-cantidad {
+  width: 72px;
+  flex: none;
+}
+
+.agregar-item {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+
+  .form-select {
+    flex: 1 1 180px;
+    min-width: 0;
+  }
+}
+
+.btn-accion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 12px;
+  min-height: 36px;
+  border-radius: var(--radio-md, 8px);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--color-borde, rgba(255, 255, 255, 0.1));
+  background: var(--color-superficie-2, #1e2532);
+  color: var(--color-texto, #ffffff);
+
+  &.eliminar {
+    background: rgba(255, 51, 102, 0.1);
+    color: #ff3366;
+    border-color: rgba(255, 51, 102, 0.2);
+  }
+}
+
+.lista-categorias {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fila-categoria {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--color-superficie, #151a23);
+  border: 1px solid var(--color-borde, rgba(255, 255, 255, 0.08));
+  border-radius: var(--radio-lg, 12px);
+  flex-wrap: wrap;
+
+  .botones-orden {
+    display: flex;
+    gap: 4px;
+  }
+
+  .btn-orden {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--radio-md, 8px);
+    border: 1px solid var(--color-borde, rgba(255, 255, 255, 0.1));
+    background: var(--color-superficie-2, #1e2532);
+    color: var(--color-texto, #ffffff);
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+  }
+
+  .categoria-info {
+    flex: 1;
+    min-width: 140px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .categoria-nombre {
+    font-weight: 700;
+    color: var(--color-texto, #ffffff);
+  }
+
+  .categoria-cuenta {
+    font-size: 0.8rem;
+    color: var(--color-texto-secundario, #94a3b8);
+  }
+
+  .categoria-acciones {
+    display: flex;
+    gap: 8px;
+  }
+}
+
+.modal-dialog.chico {
+  max-width: 420px;
+}
+
+.btn-cyan:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .seccion-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .campos-row-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .modal-dialog {
+    max-height: 92vh;
+    overflow-y: auto;
+  }
+}

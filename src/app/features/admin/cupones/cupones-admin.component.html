@@ -134,14 +134,26 @@
                 <div class="input-porcentaje-box chico">
                   <input
                     type="number"
-                    [ngModel]="c.porcentaje"
-                    (ngModelChange)="actualizarPorcentajeCupon(c, $event)"
+                    [id]="'pct-' + c.id"
+                    [attr.aria-label]="'Porcentaje de descuento de ' + c.codigo"
+                    [ngModel]="borradorPct(c)"
+                    (ngModelChange)="cambiarBorradorPct(c, $event)"
                     min="1"
                     max="100"
+                    step="1"
                     class="input-porcentaje"
+                    [class.invalido]="!pctValido(borradorPct(c))"
+                    (keydown.enter)="pedirGuardarPct(c)"
                   />
                   <span class="simbolo-pct">%</span>
                 </div>
+              </div>
+              <div class="cs-acciones-pct">
+                @if (pctCambiado(c)) {
+                  <span class="pct-pendiente">Sin guardar (actual: {{ c.porcentaje }}%)</span>
+                }
+                <button type="button" class="btn-pct secundario" [disabled]="!pctCambiado(c)" (click)="descartarPct(c)">Descartar</button>
+                <button type="button" class="btn-pct" [disabled]="!pctCambiado(c) || !pctValido(borradorPct(c))" (click)="pedirGuardarPct(c)">Guardar</button>
               </div>
             </div>
           }
@@ -305,6 +317,22 @@
       (confirmar)="ejecutarEliminar()"
     >
       Estás por eliminar el cupón <code>{{ c.codigo }}</code> ({{ c.porcentaje }}% OFF).
+    </app-dialogo-confirmacion>
+  }
+
+  @if (pctAConfirmar(); as p) {
+    <app-dialogo-confirmacion
+      titulo="¿Cambiar el porcentaje?"
+      icono="percent"
+      iconoConfirmar="check"
+      textoConfirmar="Guardar"
+      textoProcesando="Guardando..."
+      [procesando]="guardandoPct()"
+      (cancelar)="pctAConfirmar.set(null)"
+      (confirmar)="confirmarGuardarPct()"
+    >
+      El descuento <strong>{{ p.cupon.codigo }}</strong> pasa de <strong>{{ p.cupon.porcentaje }}%</strong> a
+      <strong>{{ p.nuevo }}%</strong>. Se aplica a las compras que se hagan desde ahora.
     </app-dialogo-confirmacion>
   }
 </div>

@@ -286,6 +286,9 @@
                   @for (prod of res.productos; track prod.nombre) {
                     <li>
                       <strong>{{ prod.cantidad }}x</strong> {{ prod.nombre }}
+                      @if (prod.contenido) {
+                        <span class="contenido-combo">Incluye: {{ prod.contenido }}</span>
+                      }
                     </li>
                   }
                 </ul>

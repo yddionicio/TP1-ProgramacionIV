@@ -39,6 +39,8 @@ export interface SalaAdmin {
   id: string;
   nombre: string;
   filas: number;
+  /** Columna salas.activa (SQL de la 5E). undefined mientras no exista en la base. */
+  activa?: boolean;
 }
 
 export interface ButacaAdmin {
@@ -59,6 +61,8 @@ export interface FuncionAdmin {
   fin_preventa: string | null;
   peliculas?: { nombre: string; duracion_min: number };
   salas?: { nombre: string };
+  /** Cantidad de compras (cualquier estado) que referencian la función: con alguna no se mueve ni se borra. */
+  compras?: { count: number }[];
 }
 
 export interface ProgramarFuncionesParams {
@@ -81,6 +85,22 @@ export interface ResultadoProgramacion {
 export interface CategoriaProducto {
   id: number;
   nombre: string;
+  /** Columna categorias_producto.orden (SQL de la 5E). undefined mientras no exista. */
+  orden?: number | null;
+}
+
+/** Fila de combo_productos (SQL de la 5E): un producto y su cantidad dentro de un combo. */
+export interface ItemCombo {
+  producto_id: string;
+  cantidad: number;
+  productos?: { nombre: string };
+}
+
+/** Resultado de leer algo que puede no existir todavía en la base. */
+export interface ConPendiente<T> {
+  existe: boolean;
+  datos: T;
+  detalle?: string;
 }
 
 export interface ProductoCandy {
@@ -88,7 +108,6 @@ export interface ProductoCandy {
   nombre: string;
   precio: number;
   categoria_id?: number | null;
-  descripcion?: string | null;
   imagen_url?: string | null;
   categorias_producto?: { nombre: string };
 }
@@ -98,7 +117,6 @@ export interface ComboCandy {
   nombre: string;
   precio: number;
   descripcion?: string | null;
-  imagen_url?: string | null;
 }
 
 export interface ConfiguracionItem {
@@ -373,35 +391,6 @@ export class AdminService {
   // ==========================================
   // FUNCIONES (RPC Y CRUD)
   // ==========================================
-  async listarFunciones(filtros?: {
-    peliculaId?: string;
-    salaId?: string;
-    desde?: string;
-  }): Promise<FuncionAdmin[]> {
-    let query = this.supabase.client
-      .from('funciones')
-      .select('*, peliculas(nombre, duracion_min), salas(nombre)')
-      .order('fecha_hora', { ascending: true });
-
-    if (filtros?.peliculaId) {
-      query = query.eq('pelicula_id', filtros.peliculaId);
-    }
-    if (filtros?.salaId) {
-      query = query.eq('sala_id', filtros.salaId);
-    }
-    if (filtros?.desde) {
-      query = query.gte('fecha_hora', filtros.desde);
-    } else {
-      const hoy = new Date();
-      hoy.setHours(0, 0, 0, 0);
-      query = query.gte('fecha_hora', hoy.toISOString());
-    }
-
-    const { data, error } = await query.limit(100);
-    if (error) throw error;
-    return (data || []) as unknown as FuncionAdmin[];
-  }
-
   async programarFuncionesRPC(params: ProgramarFuncionesParams): Promise<ResultadoProgramacion> {
     const { data, error } = await this.supabase.client.rpc('programar_funciones', {
       p_pelicula_id: params.p_pelicula_id,
@@ -453,12 +442,12 @@ export class AdminService {
   }
 
   async guardarProductoCandy(prod: Partial<ProductoCandy>): Promise<ProductoCandy> {
+    // Columnas reales de productos: nombre, precio, categoria_id, imagen_url (no hay descripción ni stock)
     const payload = {
-      nombre: prod.nombre,
+      nombre: prod.nombre?.trim(),
       precio: prod.precio,
       categoria_id: prod.categoria_id ?? null,
-      descripcion: prod.descripcion ?? '',
-      imagen_url: prod.imagen_url || '',
+      imagen_url: prod.imagen_url?.trim() || null,
     };
 
     if (prod.id) {
@@ -499,11 +488,11 @@ export class AdminService {
   }
 
   async guardarComboCandy(combo: Partial<ComboCandy>): Promise<ComboCandy> {
+    // Columnas reales de combos: nombre, precio, descripcion (no hay imagen)
     const payload = {
-      nombre: combo.nombre,
+      nombre: combo.nombre?.trim(),
       precio: combo.precio,
-      descripcion: combo.descripcion ?? '',
-      imagen_url: combo.imagen_url || '',
+      descripcion: combo.descripcion?.trim() || null,
     };
 
     if (combo.id) {
@@ -709,5 +698,225 @@ export class AdminService {
     const acciones = [...new Set((data ?? []).map((r: any) => r.accion as string))].sort();
     const entidades = [...new Set((data ?? []).map((r: any) => r.entidad as string))].sort();
     return { acciones, entidades };
+  }
+
+  // ==========================================
+  // 5E: SALAS Y BUTACAS
+  // ==========================================
+  /** true si la columna salas.activa ya existe en la base. */
+  async salasTieneEstado(): Promise<ConPendiente<boolean>> {
+    const { error } = await this.supabase.client.from('salas').select('activa').limit(1);
+    if (error) {
+      if (esObjetoInexistente(error)) return { existe: false, datos: false, detalle: `${error.code}: ${error.message}` };
+      throw error;
+    }
+    return { existe: true, datos: true };
+  }
+
+  async cambiarEstadoSala(salaId: string, activa: boolean): Promise<void> {
+    const { error } = await this.supabase.client.from('salas').update({ activa }).eq('id', salaId);
+    if (error) throw error;
+  }
+
+  /**
+   * Butacas (de la lista dada) con una entrada de compra confirmada para una función que todavía
+   * no empezó (según hora_servidor). Esas no se pueden cambiar de tipo.
+   */
+  async butacasVendidasFuturas(butacaIds: string[]): Promise<Set<string>> {
+    if (butacaIds.length === 0) return new Set();
+    const { data: hora } = await this.supabase.client.rpc('hora_servidor');
+    const ahora = hora ? new Date(hora as string).toISOString() : new Date().toISOString();
+    const { data, error } = await this.supabase.client
+      .from('entradas')
+      .select('butaca_id, compras!inner(estado, funciones!inner(fecha_hora))')
+      .in('butaca_id', butacaIds)
+      .eq('compras.estado', 'confirmada')
+      .gt('compras.funciones.fecha_hora', ahora);
+    if (error) throw error;
+    return new Set((data ?? []).map((e: any) => e.butaca_id as string));
+  }
+
+  async cambiarTipoButacas(butacaIds: string[], tipo: 'normal' | 'accesible' | 'vip'): Promise<number> {
+    if (butacaIds.length === 0) return 0;
+    const { data, error } = await this.supabase.client.from('butacas').update({ tipo }).in('id', butacaIds).select('id');
+    if (error) throw error;
+    return (data ?? []).length;
+  }
+
+  // ==========================================
+  // 5E: CATEGORÍAS DE PRODUCTOS
+  // ==========================================
+  /** Categorías (ordenadas por 'orden' si la columna existe) y si la columna existe. */
+  async listarCategoriasConOrden(): Promise<ConPendiente<CategoriaProducto[]>> {
+    const conOrden = await this.supabase.client
+      .from('categorias_producto')
+      .select('id, nombre, orden')
+      .order('orden', { nullsFirst: false })
+      .order('nombre');
+    if (!conOrden.error) return { existe: true, datos: (conOrden.data ?? []) as CategoriaProducto[] };
+    if (!esObjetoInexistente(conOrden.error)) throw conOrden.error;
+    const { data, error } = await this.supabase.client.from('categorias_producto').select('id, nombre').order('nombre');
+    if (error) throw error;
+    return { existe: false, datos: (data ?? []) as CategoriaProducto[], detalle: `${conOrden.error.code}: ${conOrden.error.message}` };
+  }
+
+  async guardarCategoria(cat: { id?: number; nombre: string; orden?: number | null }): Promise<void> {
+    const fila: any = { nombre: cat.nombre.trim() };
+    if (cat.orden !== undefined) fila.orden = cat.orden;
+    const { error } = cat.id
+      ? await this.supabase.client.from('categorias_producto').update(fila).eq('id', cat.id)
+      : await this.supabase.client.from('categorias_producto').insert(fila);
+    if (error) throw error;
+  }
+
+  async contarProductosDeCategoria(categoriaId: number): Promise<number> {
+    const { count, error } = await this.supabase.client
+      .from('productos')
+      .select('id', { count: 'exact', head: true })
+      .eq('categoria_id', categoriaId);
+    if (error) throw error;
+    return count ?? 0;
+  }
+
+  async eliminarCategoria(id: number): Promise<void> {
+    const { error } = await this.supabase.client.from('categorias_producto').delete().eq('id', id);
+    if (error) throw error;
+  }
+
+  // ==========================================
+  // 5E: GÉNEROS
+  // ==========================================
+  async guardarGenero(g: { id?: number; nombre: string }): Promise<void> {
+    const { error } = g.id
+      ? await this.supabase.client.from('generos').update({ nombre: g.nombre.trim() }).eq('id', g.id)
+      : await this.supabase.client.from('generos').insert({ nombre: g.nombre.trim() });
+    if (error) throw error;
+  }
+
+  async contarPeliculasDeGenero(generoId: number): Promise<number> {
+    const { count, error } = await this.supabase.client
+      .from('pelicula_generos')
+      .select('pelicula_id', { count: 'exact', head: true })
+      .eq('genero_id', generoId);
+    if (error) throw error;
+    return count ?? 0;
+  }
+
+  async eliminarGenero(id: number): Promise<void> {
+    const { error } = await this.supabase.client.from('generos').delete().eq('id', id);
+    if (error) throw error;
+  }
+
+  // ==========================================
+  // 5E: CONTENIDO DE LOS COMBOS (tabla combo_productos)
+  // ==========================================
+  async listarContenidoCombos(): Promise<ConPendiente<Map<string, ItemCombo[]>>> {
+    const { data, error } = await this.supabase.client
+      .from('combo_productos')
+      .select('combo_id, producto_id, cantidad, productos(nombre)');
+    if (error) {
+      if (esObjetoInexistente(error)) return { existe: false, datos: new Map(), detalle: `${error.code}: ${error.message}` };
+      throw error;
+    }
+    const mapa = new Map<string, ItemCombo[]>();
+    for (const f of (data ?? []) as any[]) {
+      const lista = mapa.get(f.combo_id) ?? [];
+      lista.push({ producto_id: f.producto_id, cantidad: f.cantidad, productos: f.productos });
+      mapa.set(f.combo_id, lista);
+    }
+    return { existe: true, datos: mapa };
+  }
+
+  /** Reemplaza el contenido de un combo (borra y vuelve a insertar sus productos). */
+  async guardarContenidoCombo(comboId: string, items: { producto_id: string; cantidad: number }[]): Promise<void> {
+    const borrar = await this.supabase.client.from('combo_productos').delete().eq('combo_id', comboId);
+    if (borrar.error) throw borrar.error;
+    if (items.length === 0) return;
+    const { error } = await this.supabase.client
+      .from('combo_productos')
+      .insert(items.map((i) => ({ combo_id: comboId, producto_id: i.producto_id, cantidad: i.cantidad })));
+    if (error) throw error;
+  }
+
+  // ==========================================
+  // 5E: FUNCIONES (listado paginado en la base, edición y borrado)
+  // ==========================================
+  async listarFuncionesPaginado(f: {
+    peliculaId?: string;
+    salaId?: string;
+    desde?: string;
+    hasta?: string;
+    pagina: number;
+    porPagina: number;
+    descendente?: boolean;
+  }): Promise<{ datos: FuncionAdmin[]; total: number }> {
+    let q = this.supabase.client
+      .from('funciones')
+      .select('*, peliculas(nombre, duracion_min), salas(nombre), compras(count)', { count: 'exact' })
+      .order('fecha_hora', { ascending: !f.descendente })
+      .order('id');
+    if (f.peliculaId) q = q.eq('pelicula_id', f.peliculaId);
+    if (f.salaId) q = q.eq('sala_id', f.salaId);
+    if (f.desde) q = q.gte('fecha_hora', f.desde);
+    if (f.hasta) q = q.lt('fecha_hora', f.hasta);
+    const inicio = (f.pagina - 1) * f.porPagina;
+    const { data, count, error } = await q.range(inicio, inicio + f.porPagina - 1);
+    if (error) throw error;
+    return { datos: (data ?? []) as unknown as FuncionAdmin[], total: count ?? 0 };
+  }
+
+  /** Funciones de una sala que empiezan entre dos instantes (para revisar solapamientos antes de mover). */
+  async funcionesDeSalaEntre(salaId: string, desde: string, hasta: string): Promise<FuncionAdmin[]> {
+    const { data, error } = await this.supabase.client
+      .from('funciones')
+      .select('id, pelicula_id, sala_id, fecha_hora, precio_base, precio_preventa, fin_preventa, peliculas(nombre, duracion_min)')
+      .eq('sala_id', salaId)
+      .gte('fecha_hora', desde)
+      .lt('fecha_hora', hasta)
+      .order('fecha_hora');
+    if (error) throw error;
+    return (data ?? []) as unknown as FuncionAdmin[];
+  }
+
+  async horaServidor(): Promise<Date> {
+    const { data, error } = await this.supabase.client.rpc('hora_servidor');
+    if (error || !data) return new Date();
+    return new Date(data as string);
+  }
+
+  async contarComprasDeFuncion(funcionId: string): Promise<number> {
+    const { count, error } = await this.supabase.client
+      .from('compras')
+      .select('id', { count: 'exact', head: true })
+      .eq('funcion_id', funcionId);
+    if (error) throw error;
+    return count ?? 0;
+  }
+
+  /** Preventa de una función (no la mueve de horario: eso pasa por editar_funcion). */
+  async actualizarPreventaFuncion(funcionId: string, precioPreventa: number | null, finPreventa: string | null): Promise<void> {
+    const { error } = await this.supabase.client
+      .from('funciones')
+      .update({ precio_preventa: precioPreventa, fin_preventa: finPreventa })
+      .eq('id', funcionId);
+    if (error) throw error;
+  }
+
+  /**
+   * Mueve una función con la RPC editar_funcion (SQL de la 5E), que valida en la base el
+   * solapamiento, que la sala esté activa y que no tenga compras. Si la RPC no existe, existe=false.
+   */
+  async moverFuncion(funcionId: string, nuevaFechaHora: string): Promise<ConPendiente<null>> {
+    const { error } = await this.supabase.client.rpc('editar_funcion', {
+      p_funcion_id: funcionId,
+      p_fecha_hora: nuevaFechaHora,
+    });
+    if (error) {
+      if (error.code === 'PGRST202' || esObjetoInexistente(error)) {
+        return { existe: false, datos: null, detalle: `${error.code}: ${error.message}` };
+      }
+      throw error;
+    }
+    return { existe: true, datos: null };
   }
 }

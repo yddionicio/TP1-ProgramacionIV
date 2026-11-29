@@ -626,3 +626,248 @@
     transform: rotate(360deg);
   }
 }
+
+/* ===== 5E: listado paginado, compras y edición ===== */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.tabla-contenedor.recargando {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.fin-preventa {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.7rem;
+  color: var(--color-texto-secundario, #94a3b8);
+}
+
+.badge-compras {
+  display: inline-block;
+  min-width: 28px;
+  padding: 2px 8px;
+  text-align: center;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: var(--color-superficie-2, #1e2532);
+  color: var(--color-texto-secundario, #94a3b8);
+
+  &.con-compras {
+    background: rgba(255, 184, 0, 0.15);
+    color: #ffb800;
+  }
+}
+
+.td-acciones {
+  white-space: nowrap;
+}
+
+.btn-editar-fn {
+  background: transparent;
+  border: none;
+  color: var(--color-texto-terciario, #64748b);
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 4px;
+
+  &:hover {
+    color: var(--color-primario, #00e5ff);
+    background: rgba(0, 229, 255, 0.1);
+  }
+
+  .material-symbols-outlined {
+    font-size: 18px;
+  }
+}
+
+.paginacion {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+
+  .pagina-actual {
+    font-size: 0.85rem;
+    color: var(--color-texto-secundario, #94a3b8);
+  }
+}
+
+.btn-pagina {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: var(--radio-md, 8px);
+  border: 1px solid var(--color-borde, rgba(255, 255, 255, 0.1));
+  background: var(--color-superficie-2, #1e2532);
+  color: var(--color-texto, #ffffff);
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+.resumen-edicion {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-texto-secundario, #94a3b8);
+}
+
+.grupo-edicion {
+  border: 1px solid var(--color-borde, rgba(255, 255, 255, 0.1));
+  border-radius: var(--radio-md, 8px);
+  padding: 12px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+
+  legend {
+    padding: 0 6px;
+    font-size: 0.825rem;
+    font-weight: 600;
+    color: var(--color-texto, #ffffff);
+  }
+
+  > .campo-label {
+    font-size: 0.825rem;
+    font-weight: 600;
+  }
+}
+
+.fila-selects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  .form-select {
+    flex: 1 1 64px;
+    min-width: 0;
+  }
+}
+
+.campo-ayuda {
+  font-size: 0.75rem;
+  color: var(--color-texto-secundario, #94a3b8);
+}
+
+.check-preventa {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+  cursor: pointer;
+
+  input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--color-primario, #00e5ff);
+  }
+}
+
+.aviso-edicion {
+  margin: 0;
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  font-size: 0.8rem;
+  color: #ffb800;
+
+  .material-symbols-outlined {
+    font-size: 18px;
+  }
+}
+
+.error-edicion {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radio-md, 8px);
+  background: rgba(255, 51, 102, 0.1);
+  border: 1px solid rgba(255, 51, 102, 0.35);
+  color: #ff6b8e;
+  font-size: 0.85rem;
+}
+
+.form-select:disabled {
+  opacity: 0.5;
+}
+
+@media (max-width: 600px) {
+  .modal-dialog {
+    max-height: 94vh;
+  }
+
+  .modal-body {
+    overflow-y: auto;
+  }
+}
+
+/* Celulares: cada función como tarjeta (sin columnas escondidas detrás del scroll) */
+@media (max-width: 900px) {
+  .tabla-funciones {
+    thead {
+      display: none;
+    }
+
+    tbody tr {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 12px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--color-borde, rgba(255, 255, 255, 0.08));
+    }
+
+    td {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 0;
+      border: none;
+
+      &::before {
+        content: attr(data-label);
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--color-texto-secundario, #94a3b8);
+      }
+
+      &[data-label="Película"] {
+        grid-column: 1 / -1;
+
+        &::before {
+          display: none;
+        }
+      }
+    }
+
+    .td-acciones {
+      grid-column: 1 / -1;
+      flex-direction: row;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+  }
+}
+
+@media (max-width: 900px) {
+  .btn-editar-fn,
+  .btn-eliminar-fn {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}

@@ -8,6 +8,33 @@ export interface ButacaComprobante {
   tipo: string;
 }
 
+/** Producto o combo de la compra. En los combos, contenido = "2× Pochoclos + 1× Gaseosa" si se conoce. */
+export interface ProductoComprobante {
+  nombre: string;
+  cantidad: number;
+  comboId?: string | null;
+  contenido?: string | null;
+}
+
+/** Contenido de los combos (tabla combo_productos), por id y por nombre en minúsculas. */
+export interface ContenidoCombos {
+  porId: Map<string, string>;
+  porNombre: Map<string, string>;
+}
+
+/** Completa el contenido de los combos de una lista de productos (no cambia los productos sueltos). */
+export function conContenidoCombos<T extends { nombre: string; comboId?: string | null; contenido?: string | null }>(
+  productos: T[] | null | undefined,
+  mapa: ContenidoCombos | null
+): T[] | null {
+  if (!productos) return productos ?? null;
+  if (!mapa) return productos;
+  return productos.map((p) => {
+    const texto = (p.comboId && mapa.porId.get(p.comboId)) || mapa.porNombre.get(p.nombre.trim().toLowerCase());
+    return texto ? { ...p, contenido: texto } : p;
+  });
+}
+
 export interface Comprobante {
   id: string;
   estado: string;
@@ -28,7 +55,7 @@ export interface Comprobante {
   restriccionEdad: number | null;
   butacas: ButacaComprobante[];
   /** null = no se conocen (invitado que abrió la confirmación en otra pestaña). */
-  productos: { nombre: string; cantidad: number }[] | null;
+  productos: ProductoComprobante[] | null;
   /** true si alguna entrada ya se validó en el ingreso. */
   usada: boolean;
   esInvitado: boolean;
@@ -72,6 +99,7 @@ export function comprobanteDesdeCompra(c: any): Comprobante {
     productos: (c.compra_productos || []).map((cp: any) => ({
       nombre: cp.productos?.nombre || cp.combos?.nombre || 'Producto',
       cantidad: cp.cantidad,
+      comboId: cp.combo_id ?? null,
     })),
     usada: (c.entradas || []).some((e: any) => e.usada === true),
     esInvitado: false,
