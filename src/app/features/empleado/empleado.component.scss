@@ -197,9 +197,13 @@
     }
 
     .camara-apagada {
+      // Superpuesto y centrado sobre el visor (el contenedor del lector ocupa el 100 % del ancho)
+      position: absolute;
+      inset: 0;
       display: flex;
       flex-direction: column;
       align-items: center;
+      justify-content: center;
       gap: 10px;
       color: var(--color-texto-terciario, #64748b);
 
@@ -725,4 +729,128 @@
 @keyframes pulso {
   0%, 100% { transform: scale(1); opacity: 1; }
   50% { transform: scale(1.3); opacity: 0.5; }
+}
+
+// ===== 5C: modo actual, código manual, estados y accesibilidad =====
+
+// Solo para lectores de pantalla (región aria-live)
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.modo-actual {
+  margin: 0 0 var(--espacio-3);
+  padding: 10px 14px;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--color-texto-atenuado);
+  background: var(--color-primario-suave);
+  border-left: 3px solid var(--color-primario);
+  border-radius: var(--radio-md);
+
+  strong {
+    color: var(--color-primario);
+  }
+
+  &.candy {
+    background: var(--color-terciario-suave);
+    border-left-color: var(--color-terciario);
+
+    strong {
+      color: var(--color-terciario);
+    }
+  }
+}
+
+.manual-header label {
+  cursor: pointer;
+}
+
+.ayuda-codigo {
+  margin: var(--espacio-1) 0 0;
+  font-size: 0.78rem;
+  color: var(--color-texto-atenuado);
+}
+
+.error-codigo {
+  margin: var(--espacio-1) 0 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--color-peligro);
+
+  &:empty {
+    display: none;
+  }
+}
+
+.historial-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.historial-card {
+  &.error .h-estado-icono { color: #94a3b8; }
+  &.cancelada .h-estado-icono,
+  &.sin_productos .h-estado-icono { color: #ff3366; }
+}
+
+.h-badge {
+  &.error { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+  &.cancelada { background: rgba(255, 51, 102, 0.2); color: #ff3366; }
+  &.sin_productos { background: rgba(139, 92, 246, 0.2); color: #a78bfa; }
+}
+
+.resultado-fullscreen {
+  // Error de conexión: gris azulado, bien distinto del rojo de "código inexistente"
+  &.error {
+    background: rgba(51, 65, 85, 0.96);
+  }
+
+  &.error .icono-resultado-circulo {
+    background: rgba(148, 163, 184, 0.2);
+    color: #cbd5e1;
+  }
+
+  .resultado-contenido {
+    max-height: calc(100vh - 48px);
+    overflow-y: auto;
+  }
+
+  .resultado-modo {
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-texto-atenuado);
+  }
+
+  .aviso-edad {
+    color: var(--color-aviso);
+  }
+
+  .btn-siguiente-scan:focus-visible {
+    outline: 3px solid var(--color-primario);
+    outline-offset: 3px;
+  }
+
+  @media (max-width: 420px) {
+    padding: 12px;
+
+    .resultado-contenido {
+      padding: 20px 16px;
+    }
+
+    .resultado-titulo {
+      font-size: 1.3rem;
+    }
+  }
 }

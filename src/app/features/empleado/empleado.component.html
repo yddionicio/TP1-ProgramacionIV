@@ -1,9 +1,12 @@
 <div class="empleado-container">
+  <!-- Anuncios para lectores de pantalla (resultado de cada validación) -->
+  <div class="sr-only" aria-live="assertive" aria-atomic="true">{{ anuncio() }}</div>
+
   <!-- Topbar del Empleado -->
   <header class="staff-topbar">
     <div class="staff-branding">
       <div class="badge-staff">
-        <span class="punto-vivo"></span>
+        <span class="punto-vivo" aria-hidden="true"></span>
         <span>MODO STAFF</span>
       </div>
       <div class="staff-usuario">
@@ -14,25 +17,26 @@
     <div class="staff-topbar-acciones">
       @if (auth.usuarioActual()?.rol === 'administrador') {
         <a routerLink="/admin/dashboard" class="btn-staff-link" title="Ir al panel de administración">
-          <span class="material-symbols-outlined">shield_person</span>
+          <span class="material-symbols-outlined" aria-hidden="true">shield_person</span>
           <span>Admin</span>
         </a>
       }
-      <a routerLink="/peliculas" class="btn-staff-link" title="Volver al cine">
-        <span class="material-symbols-outlined">close</span>
+      <a routerLink="/peliculas" class="btn-staff-link" aria-label="Volver al cine" title="Volver al cine">
+        <span class="material-symbols-outlined" aria-hidden="true">close</span>
       </a>
     </div>
   </header>
 
   <!-- Selector de Modo de Validación -->
-  <section class="modo-selector" aria-label="Selector de punto de control">
+  <section class="modo-selector" role="group" aria-label="Punto de control">
     <button
       type="button"
       class="btn-modo ingreso"
       [class.activo]="modo() === 'ingreso'"
+      [attr.aria-pressed]="modo() === 'ingreso'"
       (click)="cambiarModo('ingreso')"
     >
-      <span class="material-symbols-outlined">theaters</span>
+      <span class="material-symbols-outlined" aria-hidden="true">theaters</span>
       <div class="modo-textos">
         <span class="modo-nombre">Ingreso a Sala</span>
         <span class="modo-desc">Control de butacas</span>
@@ -43,9 +47,10 @@
       type="button"
       class="btn-modo candy"
       [class.activo]="modo() === 'candy'"
+      [attr.aria-pressed]="modo() === 'candy'"
       (click)="cambiarModo('candy')"
     >
-      <span class="material-symbols-outlined">fastfood</span>
+      <span class="material-symbols-outlined" aria-hidden="true">fastfood</span>
       <div class="modo-textos">
         <span class="modo-nombre">Barra Candy</span>
         <span class="modo-desc">Entrega de snacks</span>
@@ -53,8 +58,13 @@
     </button>
   </section>
 
+  <p class="modo-actual" [class.candy]="modo() === 'candy'">
+    <strong>Modo actual: {{ modo() === 'ingreso' ? 'Ingreso a sala' : 'Candy bar' }}.</strong>
+    {{ descripcionModo[modo()] }}
+  </p>
+
   <!-- Área del Scanner QR -->
-  <section class="scanner-seccion">
+  <section class="scanner-seccion" aria-label="Escáner de QR">
     <div class="scanner-card" [class.ingreso]="modo() === 'ingreso'" [class.candy]="modo() === 'candy'">
       <div class="scanner-viewport">
         <!-- Contenedor del video html5-qrcode -->
@@ -62,7 +72,7 @@
 
         <!-- Marco visual de encuadre láser -->
         @if (camaraActiva()) {
-          <div class="marco-laser">
+          <div class="marco-laser" aria-hidden="true">
             <span class="esquina sup-izq"></span>
             <span class="esquina sup-der"></span>
             <span class="esquina inf-izq"></span>
@@ -73,10 +83,10 @@
 
         @if (!camaraActiva()) {
           <div class="camara-apagada">
-            <span class="material-symbols-outlined icono-cam">videocam_off</span>
+            <span class="material-symbols-outlined icono-cam" aria-hidden="true">videocam_off</span>
             <p>Cámara inactiva</p>
             <button type="button" class="btn-iniciar-cam" (click)="iniciarCamara()">
-              <span class="material-symbols-outlined">videocam</span>
+              <span class="material-symbols-outlined" aria-hidden="true">videocam</span>
               <span>Activar Cámara</span>
             </button>
           </div>
@@ -87,12 +97,12 @@
       <div class="scanner-controles">
         @if (camaraActiva()) {
           <button type="button" class="btn-toggle-cam" (click)="detenerCamara()">
-            <span class="material-symbols-outlined">pause</span>
+            <span class="material-symbols-outlined" aria-hidden="true">pause</span>
             <span>Pausar Escáner</span>
           </button>
         } @else {
           <button type="button" class="btn-toggle-cam" (click)="iniciarCamara()">
-            <span class="material-symbols-outlined">play_arrow</span>
+            <span class="material-symbols-outlined" aria-hidden="true">play_arrow</span>
             <span>Reanudar Escáner</span>
           </button>
         }
@@ -100,28 +110,35 @@
 
       @if (errorCamara()) {
         <div class="alerta-camara">
-          <span class="material-symbols-outlined">info</span>
+          <span class="material-symbols-outlined" aria-hidden="true">info</span>
           <p>{{ errorCamara() }}</p>
         </div>
       }
     </div>
   </section>
 
-  <!-- Ingreso Manual de Código -->
+  <!-- Ingreso Manual de Código (siempre visible) -->
   <section class="manual-seccion">
     <div class="manual-header">
-      <span class="material-symbols-outlined">keyboard</span>
-      <span>O ingresar código manual:</span>
+      <span class="material-symbols-outlined" aria-hidden="true">keyboard</span>
+      <label for="codigo-manual">O ingresar código manual:</label>
     </div>
 
     <form class="manual-form" (submit)="$event.preventDefault(); validarManual()">
       <input
+        id="codigo-manual"
         type="text"
-        placeholder="Ej: CMP-9482 o token QR..."
+        placeholder="Ej: 0EC5458B o contenido del QR"
+        autocomplete="off"
+        autocapitalize="characters"
+        spellcheck="false"
+        maxlength="36"
         [ngModel]="codigoManual()"
-        (ngModelChange)="codigoManual.set($event)"
+        (ngModelChange)="codigoManual.set($event); errorFormato.set(null)"
         name="codManual"
         class="input-codigo-manual"
+        aria-describedby="ayuda-codigo error-codigo"
+        [attr.aria-invalid]="!!errorFormato()"
       />
       <button
         type="submit"
@@ -129,21 +146,23 @@
         [disabled]="cargandoValidacion() || !codigoManual().trim()"
       >
         @if (cargandoValidacion()) {
-          <span class="material-symbols-outlined girando">sync</span>
+          <span class="material-symbols-outlined girando" aria-hidden="true">sync</span>
         } @else {
-          <span class="material-symbols-outlined">qr_code_scanner</span>
+          <span class="material-symbols-outlined" aria-hidden="true">qr_code_scanner</span>
         }
         <span>Validar</span>
       </button>
     </form>
+    <p id="ayuda-codigo" class="ayuda-codigo">El código de retiro tiene 8 caracteres (0-9 y A-F), como figura en la entrada.</p>
+    <p id="error-codigo" class="error-codigo" role="alert">{{ errorFormato() }}</p>
   </section>
 
-  <!-- Historial de Validaciones de la Sesión -->
-  <section class="historial-seccion">
+  <!-- Historial de Validaciones de la Sesión (últimos 10) -->
+  <section class="historial-seccion" aria-labelledby="titulo-historial">
     <div class="historial-header">
       <div class="historial-titulos">
-        <span class="material-symbols-outlined">history</span>
-        <h3>Historial Reciente ({{ empleadoService.historial().length }})</h3>
+        <span class="material-symbols-outlined" aria-hidden="true">history</span>
+        <h3 id="titulo-historial">Historial Reciente ({{ empleadoService.historial().length }})</h3>
       </div>
       @if (empleadoService.historial().length > 0) {
         <button
@@ -161,12 +180,12 @@
         <span>No se registraron escaneos en esta sesión.</span>
       </div>
     } @else {
-      <div class="historial-lista">
+      <ul class="historial-lista" role="list">
         @for (item of empleadoService.historial(); track item.timestamp) {
-          <div class="historial-card" [class]="item.estado">
-            <div class="h-estado-icono">
+          <li class="historial-card" [class]="item.estado">
+            <div class="h-estado-icono" aria-hidden="true">
               <span class="material-symbols-outlined">
-                {{ item.estado === 'valido' ? 'check_circle' : 'warning' }}
+                {{ item.estado === 'valido' ? 'check_circle' : item.estado === 'error' ? 'wifi_off' : 'warning' }}
               </span>
             </div>
 
@@ -178,74 +197,80 @@
                 <span class="h-hora">{{ item.timestamp | fechaLocal: 'hora' }}</span>
               </div>
               <div class="h-linea-2">
-                <span class="h-codigo">#{{ item.codigo }}</span>
-                <span class="h-badge" [class]="item.estado">
-                  {{ item.estado | uppercase }}
-                </span>
+                <span class="h-codigo">#{{ item.codigo }} · {{ item.modo === 'candy' ? 'Candy' : 'Ingreso' }}</span>
+                <span class="h-badge" [class]="item.estado">{{ etiquetaEstado(item) }}</span>
               </div>
             </div>
-          </div>
+          </li>
         }
-      </div>
+      </ul>
     }
   </section>
 
   <!-- ======================================================== -->
-  <!-- OVERLAY A PANTALLA COMPLETA DE RESULTADO DE VALIDACIÓN -->
+  <!-- RESULTADO DE LA VALIDACIÓN A PANTALLA COMPLETA -->
   <!-- ======================================================== -->
   @if (resultadoActivo(); as res) {
     <div class="resultado-fullscreen" [class]="res.estado" (click)="cerrarResultado()">
-      <div class="resultado-contenido" (click)="$event.stopPropagation()">
-        <!-- Icono Gigante de Estado -->
-        <div class="icono-resultado-circulo">
+      <div
+        class="resultado-contenido"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="resultado-titulo"
+        aria-describedby="resultado-mensaje"
+        (click)="$event.stopPropagation()"
+      >
+        <span class="resultado-modo">{{ res.modo === 'candy' ? 'Candy bar' : 'Ingreso a sala' }}</span>
+
+        <div class="icono-resultado-circulo" aria-hidden="true">
           <span class="material-symbols-outlined icono-gigante">
             @switch (res.estado) {
               @case ('valido') { check }
               @case ('ya_usado') { history }
               @case ('fuera_de_horario') { schedule }
               @case ('sin_productos') { no_food }
+              @case ('error') { wifi_off }
               @default { close }
             }
           </span>
         </div>
 
-        <!-- Título de Estado -->
-        <h2 class="resultado-titulo">
-          @switch (res.estado) {
-            @case ('valido') { ¡ENTRADA VÁLIDA! }
-            @case ('ya_usado') { ¡TICKET YA USADO! }
-            @case ('fuera_de_horario') { FUERA DE HORARIO }
-            @case ('sin_productos') { SIN PRODUCTOS }
-            @case ('cancelada') { COMPRA CANCELADA }
-            @default { TICKET INVÁLIDO }
-          }
-        </h2>
+        <h2 id="resultado-titulo" class="resultado-titulo">{{ titulo(res) }}</h2>
+        <p id="resultado-mensaje" class="resultado-mensaje">{{ detalle(res) }}</p>
 
-        <!-- Mensaje o Motivo -->
-        <p class="resultado-mensaje">
-          {{ res.mensaje || (res.estado === 'valido' ? 'Acceso autorizado correctamente.' : 'El ticket no puede ser procesado.') }}
-        </p>
-
-        <!-- Información Detallada del Ticket Válido -->
-        @if (res.estado === 'valido' || res.pelicula) {
+        @if (res.estado !== 'invalido' && res.estado !== 'error' && (res.pelicula || res.fecha_hora)) {
           <div class="ticket-detalles-box">
             @if (res.pelicula) {
               <div class="detalle-row peli">
-                <span class="material-symbols-outlined">theaters</span>
+                <span class="material-symbols-outlined" aria-hidden="true">theaters</span>
                 <strong class="detalle-val">{{ res.pelicula }}</strong>
+              </div>
+            }
+
+            @if (res.fecha_hora) {
+              <div class="detalle-row">
+                <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
+                <span>Función: <strong>{{ res.fecha_hora | fechaLocal: 'completa' }} hs</strong></span>
               </div>
             }
 
             @if (res.sala) {
               <div class="detalle-row">
-                <span class="material-symbols-outlined">meeting_room</span>
+                <span class="material-symbols-outlined" aria-hidden="true">meeting_room</span>
                 <span>Sala: <strong>{{ res.sala }}</strong></span>
+              </div>
+            }
+
+            @if (avisoEdad(res.restriccion_edad); as aviso) {
+              <div class="detalle-row aviso-edad">
+                <span class="material-symbols-outlined" aria-hidden="true">family_restroom</span>
+                <strong>{{ aviso }}</strong>
               </div>
             }
 
             @if (res.butacas && res.butacas.length > 0) {
               <div class="detalle-row butacas">
-                <span class="material-symbols-outlined">event_seat</span>
+                <span class="material-symbols-outlined" aria-hidden="true">event_seat</span>
                 <div class="butacas-chips">
                   @for (b of res.butacas; track b) {
                     <span class="chip-butaca">{{ b }}</span>
@@ -256,7 +281,7 @@
 
             @if (res.productos && res.productos.length > 0) {
               <div class="detalle-productos-box">
-                <span class="detalle-sub">Items de Candy Bar a entregar:</span>
+                <span class="detalle-sub">{{ res.estado === 'valido' ? 'Productos a entregar:' : 'Productos de la compra:' }}</span>
                 <ul>
                   @for (prod of res.productos; track prod.nombre) {
                     <li>
@@ -269,17 +294,16 @@
 
             @if (res.usado_en) {
               <div class="detalle-row advertencia">
-                <span class="material-symbols-outlined">access_time</span>
-                <span>Usado previamente el: {{ res.usado_en | fechaLocal: 'completa' }}</span>
+                <span class="material-symbols-outlined" aria-hidden="true">access_time</span>
+                <span>Usado el: {{ res.usado_en | fechaLocal: 'completa' }}</span>
               </div>
             }
           </div>
         }
 
-        <!-- Botón para Escanear Siguiente -->
-        <button type="button" class="btn-siguiente-scan" (click)="cerrarResultado()">
-          <span class="material-symbols-outlined">qr_code_scanner</span>
-          <span>Escanear Siguiente</span>
+        <button #botonSiguiente type="button" class="btn-siguiente-scan" (click)="cerrarResultado()">
+          <span class="material-symbols-outlined" aria-hidden="true">{{ res.estado === 'error' ? 'refresh' : 'qr_code_scanner' }}</span>
+          <span>{{ res.estado === 'error' ? 'Cerrar y reintentar' : 'Escanear siguiente' }}</span>
         </button>
       </div>
     </div>

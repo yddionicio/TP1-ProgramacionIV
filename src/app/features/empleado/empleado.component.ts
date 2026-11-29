@@ -1,9 +1,13 @@
 import {
   Component,
+  ElementRef,
+  Injector,
   OnInit,
   OnDestroy,
+  afterNextRender,
   inject,
   signal,
+  viewChild,
   PLATFORM_ID,
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
@@ -11,8 +15,10 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
   EmpleadoService,
+  EstadoValidacion,
   ModoValidacion,
   ResultadoValidacionQR,
+  normalizarCodigo,
 } from '../../core/services/empleado.service';
 import { AutenticacionService } from '../../core/services/auth.service';
 import { FechaLocalPipe } from '../../core/pipes/fecha-local.pipe';
@@ -24,11 +30,25 @@ import { Html5Qrcode } from 'html5-qrcode';
   imports: [CommonModule, FormsModule, RouterLink, FechaLocalPipe],
   templateUrl: './empleado.component.html',
   styleUrl: './empleado.component.scss',
+  host: { '(document:keydown.escape)': 'cerrarResultado()' },
 })
 export class EmpleadoComponent implements OnInit, OnDestroy {
   protected empleadoService = inject(EmpleadoService);
   protected auth = inject(AutenticacionService);
   private platformId = inject(PLATFORM_ID);
+  private injector = inject(Injector);
+  private botonSiguiente = viewChild<ElementRef<HTMLButtonElement>>('botonSiguiente');
+  private focoPrevio: HTMLElement | null = null;
+
+  /** Error de formato del código manual (no se consulta a la base). */
+  errorFormato = signal<string | null>(null);
+  /** Texto que anuncian los lectores de pantalla (región aria-live). */
+  anuncio = signal('');
+
+  readonly descripcionModo: Record<ModoValidacion, string> = {
+    ingreso: 'Se valida la entrada para ingresar a la sala. Cada QR se usa una sola vez para el ingreso.',
+    candy: 'Se entregan los productos del candy de la compra. El mismo QR se usa para el ingreso y, por separado, para el candy.',
+  };
 
   modo = signal<ModoValidacion>('ingreso');
   camaraActiva = signal(false);
@@ -61,6 +81,55 @@ export class EmpleadoComponent implements OnInit, OnDestroy {
   cambiarModo(nuevoModo: ModoValidacion): void {
     this.modo.set(nuevoModo);
     this.resultadoActivo.set(null);
+    this.errorFormato.set(null);
+    this.anuncio.set(nuevoModo === 'ingreso' ? 'Modo ingreso a sala.' : 'Modo candy bar.');
+  }
+
+  /** Título del resultado según estado y modo. */
+  titulo(r: ResultadoValidacionQR): string {
+    const candy = r.modo === 'candy';
+    const titulos: Record<EstadoValidacion, string> = {
+      valido: candy ? 'Entrega autorizada' : 'Entrada válida',
+      ya_usado: candy ? 'Productos ya entregados' : 'Entrada ya usada',
+      invalido: 'Código inexistente',
+      cancelada: 'Compra cancelada',
+      fuera_de_horario: 'Fuera de horario',
+      sin_productos: 'Sin productos del candy',
+      error: 'Error de conexión',
+    };
+    return titulos[r.estado] ?? 'Código inexistente';
+  }
+
+  /** Explicación cuando validar_qr no trae un mensaje propio. */
+  detalle(r: ResultadoValidacionQR): string {
+    if (r.mensaje) return r.mensaje;
+    const candy = r.modo === 'candy';
+    switch (r.estado) {
+      case 'valido': return candy ? 'Entregá los productos de la compra.' : 'Puede ingresar a la sala.';
+      case 'ya_usado': return candy ? 'Los productos de esta compra ya se entregaron.' : 'Esta entrada ya se usó para ingresar.';
+      case 'invalido': return 'No existe ninguna compra con ese código. Revisá que esté bien escrito.';
+      case 'cancelada': return 'La compra fue cancelada: el QR ya no es válido.';
+      case 'fuera_de_horario': return 'La entrada no es para una función de este horario.';
+      case 'sin_productos': return 'Esta compra no incluye productos del candy.';
+      case 'error': return 'No se pudo consultar la base. No es un ticket inválido: reintentá.';
+    }
+  }
+
+  /** Aviso de edad de la película. */
+  avisoEdad(edad: number | null | undefined): string | null {
+    if (!edad || edad <= 0) return null;
+    return edad >= 18
+      ? `Película +${edad}: solo para mayores de ${edad} años.`
+      : `Película +${edad}: debe asistir acompañado de un adulto.`;
+  }
+
+  private mostrarResultado(res: ResultadoValidacionQR): void {
+    this.focoPrevio = document.activeElement as HTMLElement | null;
+    this.resultadoActivo.set(res);
+    const partes = [this.titulo(res), this.detalle(res), res.pelicula, res.sala ? 'Sala ' + res.sala : '', res.butacas?.length ? 'Butacas ' + res.butacas.join(', ') : '', this.avisoEdad(res.restriccion_edad) ?? ''];
+    // Sin punto final en cada parte: el separador ya lo agrega (evita "..")
+    this.anuncio.set(partes.filter(Boolean).map((p) => String(p).replace(/\.$/, '')).join('. ') + '.');
+    afterNextRender(() => this.botonSiguiente()?.nativeElement.focus(), { injector: this.injector });
   }
 
   async iniciarCamara(): Promise<void> {
@@ -114,8 +183,15 @@ export class EmpleadoComponent implements OnInit, OnDestroy {
     }
   }
 
-  async onQrDetectado(codigo: string): Promise<void> {
+  async onQrDetectado(contenido: string): Promise<void> {
     if (this.cargandoValidacion() || this.resultadoActivo()) return;
+    const codigo = normalizarCodigo(contenido);
+    if (!codigo) {
+      this.errorFormato.set('El QR escaneado no es de CineApp.');
+      this.anuncio.set('El QR escaneado no es de CineApp.');
+      return;
+    }
+    this.errorFormato.set(null);
 
     this.cargandoValidacion.set(true);
 
@@ -125,21 +201,27 @@ export class EmpleadoComponent implements OnInit, OnDestroy {
     }
 
     try {
-      const res = await this.empleadoService.validarQR(codigo, this.modo());
-      this.resultadoActivo.set(res);
+      this.mostrarResultado(await this.empleadoService.validarQR(codigo, this.modo()));
     } finally {
       this.cargandoValidacion.set(false);
     }
   }
 
   async validarManual(): Promise<void> {
-    const cod = this.codigoManual().trim();
-    if (!cod || this.cargandoValidacion()) return;
+    if (!this.codigoManual().trim() || this.cargandoValidacion()) return;
+    const cod = normalizarCodigo(this.codigoManual());
+    if (!cod) {
+      // Formato incorrecto: se avisa sin consultar a la base
+      const msg = 'Formato incorrecto: ingresá los 8 caracteres del código (números y letras de la A a la F, por ejemplo 0EC5458B) o el contenido completo del QR.';
+      this.errorFormato.set(msg);
+      this.anuncio.set(msg);
+      return;
+    }
+    this.errorFormato.set(null);
 
     this.cargandoValidacion.set(true);
     try {
-      const res = await this.empleadoService.validarQR(cod, this.modo());
-      this.resultadoActivo.set(res);
+      this.mostrarResultado(await this.empleadoService.validarQR(cod, this.modo()));
       this.codigoManual.set('');
     } finally {
       this.cargandoValidacion.set(false);
@@ -147,6 +229,13 @@ export class EmpleadoComponent implements OnInit, OnDestroy {
   }
 
   cerrarResultado(): void {
+    if (!this.resultadoActivo()) return;
     this.resultadoActivo.set(null);
+    this.focoPrevio?.focus();
+  }
+
+  /** Etiqueta corta para el historial. */
+  etiquetaEstado(r: ResultadoValidacionQR): string {
+    return this.titulo(r);
   }
 }
