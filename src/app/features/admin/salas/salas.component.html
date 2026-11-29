@@ -55,8 +55,8 @@
             {{ sala.nombre }} está <strong>{{ sala.activa === false ? 'desactivada' : 'activa' }}</strong>.
             {{ sala.activa === false ? 'No recibe funciones nuevas.' : '' }}
           </span>
-          <button type="button" class="btn-secundario" (click)="salaACambiarEstado.set(sala)">
-            {{ sala.activa === false ? 'Activar sala' : 'Desactivar sala' }}
+          <button type="button" class="btn-secundario" [disabled]="revisandoEstado()" (click)="pedirCambioEstado(sala)">
+            {{ revisandoEstado() ? 'Revisando...' : sala.activa === false ? 'Activar sala' : 'Desactivar sala' }}
           </button>
         } @else {
           <span class="pendiente-base">
@@ -242,7 +242,13 @@
     @if (s.activa === false) {
       La sala vuelve a recibir funciones nuevas.
     } @else {
-      La sala deja de recibir funciones nuevas. Las funciones ya programadas y sus entradas no cambian.
+      La sala deja de recibir funciones nuevas.
+      @if (funcionesFuturasSala() > 0) {
+        <br /><br />
+        Tiene <strong>{{ funcionesFuturasSala() }} {{ funcionesFuturasSala() === 1 ? 'función futura' : 'funciones futuras' }}</strong>: {{ funcionesFuturasSala() === 1 ? 'sigue programada' : 'siguen programadas' }}. Desactivar la sala no las cancela ni las mueve, y sus entradas siguen valiendo.
+      } @else {
+        No tiene funciones futuras.
+      }
     }
   </app-dialogo-confirmacion>
 }

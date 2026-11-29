@@ -389,7 +389,7 @@ export class CandyAdminComponent implements OnInit {
     if (item.tipo === 'producto') {
       const combos = this.combos().filter((c) => this.contenidoDe(c.id).some((i) => i.producto_id === item.id));
       if (combos.length) {
-        this.toast.aviso(`No se puede borrar "${item.nombre}": forma parte de ${combos.map((c) => c.nombre).join(', ')}. Sacalo de esos combos primero.`);
+        this.toast.aviso(this.mensajeProductoEnCombos(combos.map((c) => c.nombre)));
         return;
       }
     }
@@ -416,10 +416,28 @@ export class CandyAdminComponent implements OnInit {
       this.itemAEliminar.set(null);
     } catch (err: any) {
       console.error('Error al eliminar ítem:', err);
-      this.toast.error(mensajeErrorAdmin(err, `eliminar "${item.nombre}"`));
+      this.toast.error(await this.mensajeErrorEliminar(item, err));
+      if (item.tipo === 'producto') await this.recargarContenido().catch(() => {});
+      this.itemAEliminar.set(null);
     } finally {
       this.eliminando.set(false);
     }
+  }
+
+  private mensajeProductoEnCombos(combos: string[]): string {
+    return `Este producto forma parte de ${combos.length === 1 ? 'un combo' : 'uno o más combos'} (${combos.join(', ')}): sacalo de los combos primero.`;
+  }
+
+  /** Traduce el rechazo de la base (clave foránea) a un mensaje que explique qué hacer. */
+  private async mensajeErrorEliminar(item: ItemAEliminar, err: any): Promise<string> {
+    if (err?.code !== '23503') return mensajeErrorAdmin(err, `eliminar "${item.nombre}"`);
+    if (item.tipo === 'producto') {
+      const combos = await this.adminService.combosDeProducto(item.id as string).catch(() => [] as string[]);
+      if (combos.length) return this.mensajeProductoEnCombos(combos);
+      return `No se puede borrar "${item.nombre}": tiene ventas registradas y se necesita para el historial de compras.`;
+    }
+    if (item.tipo === 'combo') return `No se puede borrar "${item.nombre}": tiene ventas registradas y se necesita para el historial de compras.`;
+    return `No se puede borrar "${item.nombre}": todavía tiene productos.`;
   }
 
   etiquetaTipo(t: ItemAEliminar['tipo']): string {

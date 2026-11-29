@@ -194,6 +194,22 @@ export class SalasComponent implements OnInit {
   }
 
   // ---------- Activar / desactivar sala ----------
+  /** Funciones futuras de la sala que se va a desactivar (siguen programadas). */
+  funcionesFuturasSala = signal(0);
+  revisandoEstado = signal(false);
+
+  async pedirCambioEstado(sala: SalaAdmin): Promise<void> {
+    this.revisandoEstado.set(true);
+    try {
+      this.funcionesFuturasSala.set(sala.activa === false ? 0 : await this.adminService.contarFuncionesFuturasDeSala(sala.id));
+      this.salaACambiarEstado.set(sala);
+    } catch (err: any) {
+      this.toast.error(err?.message ? `No pudimos revisar las funciones de la sala: ${err.message}` : 'No pudimos revisar las funciones de la sala.');
+    } finally {
+      this.revisandoEstado.set(false);
+    }
+  }
+
   async confirmarEstadoSala(): Promise<void> {
     const sala = this.salaACambiarEstado();
     if (!sala) return;

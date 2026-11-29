@@ -167,8 +167,10 @@
             <h3>Pochoclos, Bebidas y Golosinas</h3>
           </div>
 
+          @for (g of productosPorCategoria(); track g.categoria) {
+          <h4 class="candy-categoria">{{ g.categoria }}</h4>
           <div class="grid-candy-items">
-            @for (p of productos(); track p.id) {
+            @for (p of g.productos; track p.id) {
               <div class="card-candy-item">
                 <div class="item-textos">
                   <strong class="item-nombre">{{ p.nombre }}</strong>
@@ -181,6 +183,7 @@
               </div>
             }
           </div>
+          }
         </div>
       </section>
 

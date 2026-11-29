@@ -58,6 +58,17 @@ export class CheckoutComponent implements OnInit, OnDestroy {
 
   // Candy Bar
   productos = signal<any[]>([]);
+  /** Productos agrupados por categoría, en el orden que define el panel (ya vienen ordenados). */
+  productosPorCategoria = computed(() => {
+    const grupos: { categoria: string; productos: any[] }[] = [];
+    for (const p of this.productos()) {
+      const nombre = p.categorias_producto?.nombre ?? 'Otros';
+      const g = grupos.find((x) => x.categoria === nombre);
+      if (g) g.productos.push(p);
+      else grupos.push({ categoria: nombre, productos: [p] });
+    }
+    return grupos;
+  });
   combos = signal<any[]>([]);
   /** Contenido de cada combo (combo_productos); null mientras la tabla no exista. */
   contenidoCombos = signal<ContenidoCombos | null>(null);

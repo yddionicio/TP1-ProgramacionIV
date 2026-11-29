@@ -865,23 +865,35 @@ export class AdminService {
     return { datos: (data ?? []) as unknown as FuncionAdmin[], total: count ?? 0 };
   }
 
-  /** Funciones de una sala que empiezan entre dos instantes (para revisar solapamientos antes de mover). */
-  async funcionesDeSalaEntre(salaId: string, desde: string, hasta: string): Promise<FuncionAdmin[]> {
-    const { data, error } = await this.supabase.client
-      .from('funciones')
-      .select('id, pelicula_id, sala_id, fecha_hora, precio_base, precio_preventa, fin_preventa, peliculas(nombre, duracion_min)')
-      .eq('sala_id', salaId)
-      .gte('fecha_hora', desde)
-      .lt('fecha_hora', hasta)
-      .order('fecha_hora');
-    if (error) throw error;
-    return (data ?? []) as unknown as FuncionAdmin[];
-  }
-
   async horaServidor(): Promise<Date> {
     const { data, error } = await this.supabase.client.rpc('hora_servidor');
     if (error || !data) return new Date();
     return new Date(data as string);
+  }
+
+  /** Funciones de la sala que todavía no empezaron (para avisar al desactivarla). */
+  async contarFuncionesFuturasDeSala(salaId: string): Promise<number> {
+    const ahora = (await this.horaServidor()).toISOString();
+    const { count, error } = await this.supabase.client
+      .from('funciones')
+      .select('id', { count: 'exact', head: true })
+      .eq('sala_id', salaId)
+      .gt('fecha_hora', ahora);
+    if (error) throw error;
+    return count ?? 0;
+  }
+
+  /** Combos que incluyen un producto (tabla combo_productos). */
+  async combosDeProducto(productoId: string): Promise<string[]> {
+    const { data, error } = await this.supabase.client
+      .from('combo_productos')
+      .select('combos(nombre)')
+      .eq('producto_id', productoId);
+    if (error) {
+      if (esObjetoInexistente(error)) return [];
+      throw error;
+    }
+    return (data ?? []).map((f: any) => f.combos?.nombre).filter(Boolean);
   }
 
   async contarComprasDeFuncion(funcionId: string): Promise<number> {

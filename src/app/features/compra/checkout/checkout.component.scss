@@ -852,3 +852,13 @@
   0%, 100% { opacity: 1; transform: scale(1); }
   50% { opacity: 0.4; transform: scale(1.15); }
 }
+
+/* 5E: candy agrupado por categoría (orden del panel) */
+.candy-categoria {
+  margin: 14px 0 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-texto-secundario, #94a3b8);
+}

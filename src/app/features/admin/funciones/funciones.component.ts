@@ -342,8 +342,15 @@ export class FuncionesComponent implements OnInit {
   edFinMinutos = '00';
   private horarioOriginal = '';
 
-  /** Minutos que se dejan entre una función y la siguiente en la misma sala. */
-  private static readonly MARGEN_MIN = 30;
+  /** true si la sala de la función que se edita está desactivada (salas.activa = false). */
+  salaEnEdicionInactiva = computed(() => {
+    const f = this.funcionEnEdicion();
+    return !!f && this.salas().find((s) => s.id === f.sala_id)?.activa === false;
+  });
+
+  salaInactiva(f: FuncionAdmin): boolean {
+    return this.salas().find((s) => s.id === f.sala_id)?.activa === false;
+  }
 
   minutosEdicion = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '0'));
 
@@ -419,6 +426,11 @@ export class FuncionesComponent implements OnInit {
     this.funcionEnEdicion.set(null);
   }
 
+  /**
+   * Guarda la preventa (UPDATE directo) y/o mueve el horario con la RPC editar_funcion.
+   * Mover lo valida la base (compras, horario pasado, sala activa, preventa y solapamiento con 30 min):
+   * acá solo se revisa que el formulario esté completo y se muestra el mensaje que devuelve la base.
+   */
   async guardarEdicion(): Promise<void> {
     const f = this.funcionEnEdicion();
     if (!f || this.procesando()) return;
@@ -432,17 +444,7 @@ export class FuncionesComponent implements OnInit {
     let finPreventa: string | null = null;
     if (this.edTienePreventa) {
       precioPreventa = Number(this.edPrecioPreventa);
-      if (!Number.isFinite(precioPreventa) || precioPreventa <= 0) {
-        return this.errorEdicion.set('El precio de preventa tiene que ser mayor a 0.');
-      }
-      if (precioPreventa >= f.precio_base) {
-        return this.errorEdicion.set(`El precio de preventa tiene que ser menor al precio base ($${f.precio_base}).`);
-      }
       finPreventa = this.isoBA(+this.edFinDia, +this.edFinMes, +this.edFinAnio, this.edFinHora, this.edFinMinutos);
-      if (!finPreventa) return this.errorEdicion.set('La fecha de fin de preventa no existe. Revisá el día y el mes.');
-      if (new Date(finPreventa) >= new Date(nuevoInicio)) {
-        return this.errorEdicion.set('La preventa tiene que terminar antes de que empiece la función.');
-      }
     }
     const cambiaPreventa =
       precioPreventa !== (f.precio_preventa ?? null) ||
@@ -453,42 +455,47 @@ export class FuncionesComponent implements OnInit {
       return;
     }
 
+    // Validaciones del formulario de preventa (solo si se cambió)
+    if (cambiaPreventa && this.edTienePreventa) {
+      if (!Number.isFinite(precioPreventa) || (precioPreventa as number) <= 0) {
+        return this.errorEdicion.set('El precio de preventa tiene que ser mayor a 0.');
+      }
+      if ((precioPreventa as number) >= f.precio_base) {
+        return this.errorEdicion.set(`El precio de preventa tiene que ser menor al precio base ($${f.precio_base}).`);
+      }
+      if (!finPreventa) return this.errorEdicion.set('La fecha de fin de preventa no existe. Revisá el día y el mes.');
+      if (new Date(finPreventa) >= new Date(nuevoInicio)) {
+        return this.errorEdicion.set('La preventa tiene que terminar antes de que empiece la función.');
+      }
+    }
+
     this.procesando.set(true);
+    let preventaGuardada = false;
     try {
       if (cambiaPreventa && finPreventa && new Date(finPreventa) <= (await this.adminService.horaServidor())) {
         this.errorEdicion.set('La fecha de fin de preventa ya pasó. Elegí una fecha futura o sacá la preventa.');
         return;
       }
-      if (mueve) {
-        const compras = await this.adminService.contarComprasDeFuncion(f.id);
-        if (compras > 0) {
-          this.errorEdicion.set(
-            `No se puede cambiar el horario: la función tiene ${compras} ${compras === 1 ? 'compra' : 'compras'}. Solo se puede editar la preventa.`
-          );
-          return;
-        }
-        const ahora = await this.adminService.horaServidor();
-        if (new Date(nuevoInicio) <= ahora) {
-          this.errorEdicion.set('El nuevo horario ya pasó. Elegí una fecha y hora futuras.');
-          return;
-        }
-        const choque = await this.buscarSolapamiento(f, nuevoInicio);
-        if (choque) {
-          this.errorEdicion.set(choque);
-          return;
-        }
+
+      if (cambiaPreventa) {
+        await this.adminService.actualizarPreventaFuncion(f.id, precioPreventa, finPreventa);
+        preventaGuardada = true;
       }
 
-      if (cambiaPreventa) await this.adminService.actualizarPreventaFuncion(f.id, precioPreventa, finPreventa);
-
       if (mueve) {
-        const r = await this.adminService.moverFuncion(f.id, nuevoInicio);
-        if (!r.existe) {
+        try {
+          const r = await this.adminService.moverFuncion(f.id, nuevoInicio);
+          if (!r.existe) throw new Error('falta la función editar_funcion en la base');
+        } catch (err: any) {
+          // Si la base no deja mover, la preventa vuelve a como estaba: o se guarda todo o nada
+          if (preventaGuardada) {
+            await this.adminService.actualizarPreventaFuncion(f.id, f.precio_preventa ?? null, f.fin_preventa ?? null);
+          }
+          console.warn('La base no dejó mover la función:', err);
           this.errorEdicion.set(
-            (cambiaPreventa ? 'La preventa se guardó. ' : '') +
-              'Cambiar el horario está pendiente de base: falta la función editar_funcion (SQL de la 5E), que valida el solapamiento en la base.'
+            `No se pudo cambiar el horario: ${err?.message ?? 'error desconocido'}` +
+              (preventaGuardada ? ' La preventa tampoco se cambió.' : '')
           );
-          await this.cargarFunciones();
           return;
         }
       }
@@ -502,34 +509,5 @@ export class FuncionesComponent implements OnInit {
     } finally {
       this.procesando.set(false);
     }
-  }
-
-  /** Misma regla que la programación: en la sala no puede haber otra función que se cruce (duración + 30 min). */
-  private async buscarSolapamiento(f: FuncionAdmin, nuevoInicio: string): Promise<string | null> {
-    const inicio = new Date(nuevoInicio).getTime();
-    const fin = inicio + ((f.peliculas?.duracion_min ?? 0) + FuncionesComponent.MARGEN_MIN) * 60000;
-    const ventana = 8 * 3600 * 1000; // ninguna película dura más de 8 h
-    const vecinas = await this.adminService.funcionesDeSalaEntre(
-      f.sala_id,
-      new Date(inicio - ventana).toISOString(),
-      new Date(fin).toISOString()
-    );
-    for (const o of vecinas) {
-      if (o.id === f.id) continue;
-      const oIni = new Date(o.fecha_hora).getTime();
-      const oFin = oIni + ((o.peliculas?.duracion_min ?? 0) + FuncionesComponent.MARGEN_MIN) * 60000;
-      if (oIni < fin && inicio < oFin) {
-        const hora = new Intl.DateTimeFormat('es-AR', {
-          timeZone: 'America/Argentina/Buenos_Aires',
-          day: '2-digit',
-          month: '2-digit',
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: false,
-        }).format(new Date(oIni));
-        return `Se superpone con ${o.peliculas?.nombre ?? 'otra función'} del ${hora} en la misma sala (se dejan ${FuncionesComponent.MARGEN_MIN} min entre funciones).`;
-      }
-    }
-    return null;
   }
 }

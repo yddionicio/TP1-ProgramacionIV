@@ -113,7 +113,12 @@
                   </div>
                 </div>
               </td>
-              <td data-label="Sala"><span class="badge-sala">{{ f.salas?.nombre ?? 'Sala' }}</span></td>
+              <td data-label="Sala">
+                <span class="badge-sala">{{ f.salas?.nombre ?? 'Sala' }}</span>
+                @if (salaInactiva(f)) {
+                  <span class="badge-sala-inactiva">Desactivada</span>
+                }
+              </td>
               <td data-label="Fecha y hora">
                 <div class="celda-fecha">
                   <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
@@ -371,7 +376,12 @@
 
           <fieldset class="grupo-edicion">
             <legend class="campo-label">Fecha y hora de inicio</legend>
-            @if (comprasEnEdicion() > 0) {
+            @if (salaEnEdicionInactiva()) {
+              <p class="aviso-edicion" role="note">
+                <span class="material-symbols-outlined" aria-hidden="true">block</span>
+                {{ f.salas?.nombre }} está desactivada: el horario de sus funciones no se puede cambiar. Activala desde Salas y Butacas para moverla. Podés editar la preventa.
+              </p>
+            } @else if (comprasEnEdicion() > 0) {
               <p class="aviso-edicion" role="note">
                 <span class="material-symbols-outlined" aria-hidden="true">lock</span>
                 Tiene {{ comprasEnEdicion() }} {{ comprasEnEdicion() === 1 ? 'compra' : 'compras' }}: el horario no se puede cambiar. Podés editar la preventa.
@@ -379,23 +389,23 @@
             }
             <div class="fila-selects">
               <label class="sr-only" for="ed-dia">Día</label>
-              <select id="ed-dia" class="form-select" [(ngModel)]="edDia" name="edDia" [disabled]="comprasEnEdicion() > 0">
+              <select id="ed-dia" class="form-select" [(ngModel)]="edDia" name="edDia" [disabled]="comprasEnEdicion() > 0 || salaEnEdicionInactiva()">
                 @for (d of dias; track d) { <option [ngValue]="d">{{ d }}</option> }
               </select>
               <label class="sr-only" for="ed-mes">Mes</label>
-              <select id="ed-mes" class="form-select" [(ngModel)]="edMes" name="edMes" [disabled]="comprasEnEdicion() > 0">
+              <select id="ed-mes" class="form-select" [(ngModel)]="edMes" name="edMes" [disabled]="comprasEnEdicion() > 0 || salaEnEdicionInactiva()">
                 @for (m of meses; track m.num) { <option [ngValue]="m.num">{{ m.nombre }}</option> }
               </select>
               <label class="sr-only" for="ed-anio">Año</label>
-              <select id="ed-anio" class="form-select" [(ngModel)]="edAnio" name="edAnio" [disabled]="comprasEnEdicion() > 0">
+              <select id="ed-anio" class="form-select" [(ngModel)]="edAnio" name="edAnio" [disabled]="comprasEnEdicion() > 0 || salaEnEdicionInactiva()">
                 @for (a of aniosEdicion(); track a) { <option [ngValue]="a">{{ a }}</option> }
               </select>
               <label class="sr-only" for="ed-hora">Hora</label>
-              <select id="ed-hora" class="form-select" [(ngModel)]="edHora" name="edHora" [disabled]="comprasEnEdicion() > 0">
+              <select id="ed-hora" class="form-select" [(ngModel)]="edHora" name="edHora" [disabled]="comprasEnEdicion() > 0 || salaEnEdicionInactiva()">
                 @for (h of horasDisponibles; track h) { <option [value]="h">{{ h }}</option> }
               </select>
               <label class="sr-only" for="ed-min">Minutos</label>
-              <select id="ed-min" class="form-select" [(ngModel)]="edMinutos" name="edMin" [disabled]="comprasEnEdicion() > 0">
+              <select id="ed-min" class="form-select" [(ngModel)]="edMinutos" name="edMin" [disabled]="comprasEnEdicion() > 0 || salaEnEdicionInactiva()">
                 @for (m of minutosEdicion; track m) { <option [value]="m">{{ m }}</option> }
               </select>
             </div>

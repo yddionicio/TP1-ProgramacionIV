@@ -7,11 +7,20 @@ import { ContenidoCombos } from '../utils/comprobante';
 export class CandyService {
   constructor(private supabase: SupabaseService) {}
 
+  /** Productos ordenados como las categorías del panel (categorias_producto.orden) y por nombre. */
   async listarProductos() {
-    const { data, error } = await this.supabase.client
-      .from('productos').select('*, categorias_producto(nombre)').order('categoria_id');
-    if (error) throw error;
-    return data;
+    let r: any = await this.supabase.client.from('productos').select('*, categorias_producto(nombre, orden)');
+    if (r.error && esObjetoInexistente(r.error)) {
+      r = await this.supabase.client.from('productos').select('*, categorias_producto(nombre)');
+    }
+    if (r.error) throw r.error;
+    const orden = (p: any) => p.categorias_producto?.orden ?? Number.MAX_SAFE_INTEGER;
+    return ((r.data ?? []) as any[]).sort(
+      (a, b) =>
+        orden(a) - orden(b) ||
+        (a.categorias_producto?.nombre ?? '').localeCompare(b.categorias_producto?.nombre ?? '', 'es') ||
+        a.nombre.localeCompare(b.nombre, 'es')
+    );
   }
 
   async listarCombos() {
