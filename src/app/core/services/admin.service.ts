@@ -155,8 +155,21 @@ export class AdminService {
   // ==========================================
   // DASHBOARD
   // ==========================================
+  /**
+   * Fecha de hoy (YYYY-MM-DD) en America/Argentina/Buenos_Aires, a partir de la hora del servidor
+   * (hora_servidor). Antes se usaba toISOString(), que da la fecha UTC: entre las 21 y las 24 h de
+   * Buenos Aires mostraba el día siguiente.
+   */
+  private async hoyBuenosAires(): Promise<string> {
+    let ahora = new Date();
+    const { data, error } = await this.supabase.client.rpc('hora_servidor');
+    if (!error && data) ahora = new Date(data as string);
+    return ahora.toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' });
+  }
+
   async obtenerMetricasDashboard(): Promise<MetricasDashboard> {
-    const hoy = new Date().toISOString().slice(0, 10);
+    const hoy = await this.hoyBuenosAires();
+    const mesActual = hoy.slice(0, 7) + '-01'; // la vista reporte_peliculas_vistas guarda el mes como YYYY-MM-01
     const metricas: MetricasDashboard = {
       facturacionHoy: 0,
       entradasHoy: 0,
@@ -176,19 +189,20 @@ export class AdminService {
         metricas.entradasHoy = Number(facturacion.entradas_vendidas) || 0;
       }
 
-      const { data: peliTop } = await this.supabase.client
+      // La vista tiene una fila por película y semana: se suman todas las semanas del mes en curso
+      const { data: filasMes } = await this.supabase.client
         .from('reporte_peliculas_vistas')
-        .select('nombre, entradas')
-        .order('entradas', { ascending: false })
-        .limit(1)
-        .maybeSingle();
+        .select('pelicula_id, nombre, entradas')
+        .eq('mes', mesActual);
 
-      if (peliTop) {
-        metricas.peliculaMasVistaMes = {
-          nombre: peliTop.nombre,
-          entradas: Number(peliTop.entradas) || 0,
-        };
+      const porPelicula = new Map<string, { nombre: string; entradas: number }>();
+      for (const f of filasMes ?? []) {
+        const actual = porPelicula.get(f.pelicula_id) ?? { nombre: f.nombre, entradas: 0 };
+        actual.entradas += Number(f.entradas) || 0;
+        porPelicula.set(f.pelicula_id, actual);
       }
+      const top = [...porPelicula.values()].sort((a, b) => b.entradas - a.entradas)[0];
+      if (top) metricas.peliculaMasVistaMes = top;
 
       const { data: prodTop } = await this.supabase.client
         .from('reporte_productos_vendidos')
@@ -661,28 +675,5 @@ export class AdminService {
       datos: (data || []) as unknown as LogActividadItem[],
       total: count || 0,
     };
-  }
-
-  async registrarLog(
-    accion: string,
-    entidad: string,
-    entidadId?: string | null,
-    detalle: any = {}
-  ): Promise<void> {
-    try {
-      const { data: sesion } = await this.supabase.client.auth.getSession();
-      const usuarioId = sesion.session?.user.id;
-      if (!usuarioId) return;
-
-      await this.supabase.client.from('log_actividad').insert({
-        usuario_id: usuarioId,
-        accion,
-        entidad,
-        entidad_id: entidadId ?? null,
-        detalle,
-      });
-    } catch (e) {
-      console.warn('No se pudo registrar log de actividad:', e);
-    }
   }
 }

@@ -28,43 +28,29 @@ export function passwordPoliticaValidador(control: AbstractControl): ValidationE
   return null;
 }
 
-// Validador de fecha real, no futura y con año razonable (sin bloquear por edad)
+/** "DD/MM/AAAA" -> { dia, mes, anio } o null si no tiene ese formato. */
+export function partesFecha(valor: string | null | undefined): { dia: number; mes: number; anio: number } | null {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec((valor ?? '').trim());
+  return m ? { dia: Number(m[1]), mes: Number(m[2]), anio: Number(m[3]) } : null;
+}
+
+// Validador de fecha real, no futura y con año razonable (sin bloquear por edad: los menores
+// pueden registrarse; la restricción por edad se aplica al comprar películas +13/+18)
 export function fechaNacimientoValidador(group: AbstractControl): ValidationErrors | null {
-  const diaRaw = group.get('diaNacimiento')?.value;
-  const mesRaw = group.get('mesNacimiento')?.value;
-  const anioRaw = group.get('anioNacimiento')?.value;
+  const valor = group.get('fechaNacimiento')?.value as string;
+  if (!valor || !valor.trim()) return { fechaIncompleta: true };
+  const p = partesFecha(valor);
+  if (!p) return { fechaFormato: true };
 
-  if (diaRaw === '' || mesRaw === '' || anioRaw === '' || diaRaw == null || mesRaw == null || anioRaw == null) {
-    return { fechaIncompleta: true };
-  }
-
-  const dia = Number(diaRaw);
-  const mes = Number(mesRaw);
-  const anio = Number(anioRaw);
-
-  if (isNaN(dia) || isNaN(mes) || isNaN(anio) || dia <= 0 || mes <= 0 || anio <= 0) {
-    return { fechaIncompleta: true };
-  }
-
-  const fecha = new Date(anio, mes - 1, dia);
-  if (
-    fecha.getFullYear() !== anio ||
-    fecha.getMonth() !== mes - 1 ||
-    fecha.getDate() !== dia
-  ) {
+  const fecha = new Date(p.anio, p.mes - 1, p.dia);
+  if (fecha.getFullYear() !== p.anio || fecha.getMonth() !== p.mes - 1 || fecha.getDate() !== p.dia) {
     return { fechaInvalida: true };
   }
 
   const hoy = new Date();
   hoy.setHours(23, 59, 59, 999);
-  if (fecha > hoy) {
-    return { fechaFutura: true };
-  }
-
-  if (anio < 1900) {
-    return { anioInvalido: true };
-  }
-
+  if (fecha > hoy) return { fechaFutura: true };
+  if (p.anio < 1900) return { anioInvalido: true };
   return null;
 }
 
@@ -96,7 +82,7 @@ export class RegisterComponent {
   private route = inject(ActivatedRoute);
 
   @ViewChild('nombreInput') nombreInput!: ElementRef<HTMLInputElement>;
-  @ViewChild('diaSelect') diaSelect!: ElementRef<HTMLSelectElement>;
+  @ViewChild('fechaInput') fechaInput!: ElementRef<HTMLInputElement>;
 
   readonly PORCENTAJE_DESCUENTO = 20;
 
@@ -106,22 +92,22 @@ export class RegisterComponent {
   mensajeError = signal<string | null>(null);
 
   // Opciones para los selectores
-  dias = Array.from({ length: 31 }, (_, i) => i + 1);
-  meses = [
-    { valor: 1, nombre: 'Enero' },
-    { valor: 2, nombre: 'Febrero' },
-    { valor: 3, nombre: 'Marzo' },
-    { valor: 4, nombre: 'Abril' },
-    { valor: 5, nombre: 'Mayo' },
-    { valor: 6, nombre: 'Junio' },
-    { valor: 7, nombre: 'Julio' },
-    { valor: 8, nombre: 'Agosto' },
-    { valor: 9, nombre: 'Septiembre' },
-    { valor: 10, nombre: 'Octubre' },
-    { valor: 11, nombre: 'Noviembre' },
-    { valor: 12, nombre: 'Diciembre' },
-  ];
-  anios = Array.from({ length: 110 }, (_, i) => new Date().getFullYear() - i);
+  /** true si el campo de fecha ya se tocó y tiene algún error (para aria-invalid). */
+  fechaConError(): boolean {
+    const errores = ['fechaIncompleta', 'fechaFormato', 'fechaInvalida', 'fechaFutura', 'anioInvalido'];
+    return !!this.form.get('fechaNacimiento')?.touched && errores.some((e) => this.form.hasError(e));
+  }
+
+  /** Escribe la fecha como DD/MM/AAAA agregando las barras mientras se tipea. */
+  formatearFecha(evento: Event): void {
+    const input = evento.target as HTMLInputElement;
+    const digitos = input.value.replace(/\D/g, '').slice(0, 8);
+    let texto = digitos;
+    if (digitos.length > 4) texto = `${digitos.slice(0, 2)}/${digitos.slice(2, 4)}/${digitos.slice(4)}`;
+    else if (digitos.length > 2) texto = `${digitos.slice(0, 2)}/${digitos.slice(2)}`;
+    if (texto !== input.value) input.value = texto;
+    this.form.get('fechaNacimiento')?.setValue(texto, { emitEvent: true });
+  }
 
   gruposSanguineos = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
   coloresOjos = [
@@ -143,9 +129,7 @@ export class RegisterComponent {
       confirmarPassword: ['', [Validators.required]],
 
       // Paso 2: Tu perfil (Empieza con valores vacíos en la fecha)
-      diaNacimiento: ['', [Validators.required]],
-      mesNacimiento: ['', [Validators.required]],
-      anioNacimiento: ['', [Validators.required]],
+      fechaNacimiento: ['', [Validators.required]],
       grupo_sanguineo: ['O+', [Validators.required]],
       color_ojos: ['marrones', [Validators.required]],
       dias_vacaciones: [14, [Validators.required, Validators.min(0), Validators.max(365)]],
@@ -180,7 +164,7 @@ export class RegisterComponent {
 
     this.mensajeError.set(null);
     this.pasoActual.set(2);
-    setTimeout(() => this.diaSelect?.nativeElement?.focus(), 100);
+    setTimeout(() => this.fechaInput?.nativeElement?.focus(), 100);
   }
 
   volverPaso() {
@@ -211,9 +195,8 @@ export class RegisterComponent {
     const v = this.form.getRawValue();
 
     // Formatear fecha_nacimiento como YYYY-MM-DD
-    const diaStr = String(v.diaNacimiento).padStart(2, '0');
-    const mesStr = String(v.mesNacimiento).padStart(2, '0');
-    const fechaNac = `${v.anioNacimiento}-${mesStr}-${diaStr}`;
+    const p = partesFecha(v.fechaNacimiento)!; // el validador ya garantizó el formato
+    const fechaNac = `${p.anio}-${String(p.mes).padStart(2, '0')}-${String(p.dia).padStart(2, '0')}`;
 
     const datosPerfil = {
       nombre: v.nombre.trim(),

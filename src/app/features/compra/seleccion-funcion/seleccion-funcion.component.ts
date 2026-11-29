@@ -8,10 +8,11 @@ import { Movie } from '../../../core/models/movie.model';
 import { FechaLocalPipe } from '../../../core/pipes/fecha-local.pipe';
 import { PrecioArsPipe } from '../../../core/pipes/precio-ars.pipe';
 
+import { ImgFallbackDirective } from '../../../core/directives/img-fallback.directive';
 @Component({
   selector: 'app-seleccion-funcion',
   standalone: true,
-  imports: [CommonModule, RouterLink, FechaLocalPipe, PrecioArsPipe],
+  imports: [CommonModule, RouterLink, FechaLocalPipe, PrecioArsPipe, ImgFallbackDirective],
   templateUrl: './seleccion-funcion.component.html',
   styleUrl: './seleccion-funcion.component.scss',
 })

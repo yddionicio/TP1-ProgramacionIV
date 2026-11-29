@@ -167,10 +167,16 @@
 }
 
 // ---------- Selectores de Fecha de Nacimiento (3 Selectores) ----------
-.selectores-fecha-grid {
-  display: grid;
-  grid-template-columns: 80px 1fr 100px;
-  gap: var(--espacio-2);
+// Fecha de nacimiento DD/MM/AAAA
+.input-fecha {
+  max-width: 220px;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+
+.ayuda-text {
+  font-size: 0.78rem;
+  color: var(--color-texto-atenuado);
 }
 
 // ---------- Contador de Días de Vacaciones (− / +) ----------

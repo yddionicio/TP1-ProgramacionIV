@@ -26,6 +26,8 @@ export class FuncionesComponent implements OnInit {
 
   cargando = signal(true);
   ejecutandoRpc = signal(false);
+  /** Parámetros de la última tanda programada con éxito: evita volver a enviar la misma (duplicaría funciones). */
+  private ultimaTandaProgramada: string | null = null;
 
   funciones = signal<FuncionAdmin[]>([]);
   peliculas = signal<PeliculaAdmin[]>([]);
@@ -88,15 +90,16 @@ export class FuncionesComponent implements OnInit {
     { num: 11, nombre: 'Noviembre' },
     { num: 12, nombre: 'Diciembre' },
   ];
-  anios = [2026, 2027];
+  /** Año actual y el siguiente, calculados desde la fecha actual (antes estaban fijos en [2026, 2027]). */
+  anios = [new Date().getFullYear(), new Date().getFullYear() + 1];
 
   formDesdeDia = 1;
   formDesdeMes = 1;
-  formDesdeAnio = 2026;
+  formDesdeAnio = new Date().getFullYear();
 
   formHastaDia = 15;
   formHastaMes = 1;
-  formHastaAnio = 2026;
+  formHastaAnio = new Date().getFullYear();
 
   formPrecioBase = 9500;
 
@@ -130,6 +133,7 @@ export class FuncionesComponent implements OnInit {
 
   abrirModalProgramar(): void {
     this.resultadoRpc.set(null);
+    this.ultimaTandaProgramada = null;
     if (this.peliculas().length > 0) {
       this.formPeliculaId = this.peliculas()[0].id || '';
     }
@@ -170,6 +174,16 @@ export class FuncionesComponent implements OnInit {
 
   async ejecutarProgramacionRpc(): Promise<void> {
     if (!this.formPeliculaId || this.formDiasSemanaSeleccionados.length === 0) return;
+    // Bloqueo inmediato: un doble clic llega antes de que el botón se vea deshabilitado
+    if (this.ejecutandoRpc()) return;
+    const tanda = JSON.stringify([
+      this.formPeliculaId, [...this.formDiasSemanaSeleccionados].sort(), this.formHora, this.formMinutos,
+      this.formDesdeDia, this.formDesdeMes, this.formDesdeAnio, this.formHastaDia, this.formHastaMes, this.formHastaAnio, this.formPrecioBase,
+    ]);
+    if (tanda === this.ultimaTandaProgramada) {
+      this.toast.aviso('Esa tanda ya se programó. Cambiá algún dato (película, días, horario o fechas) para programar otra.');
+      return;
+    }
 
     this.ejecutandoRpc.set(true);
     this.resultadoRpc.set(null);
@@ -189,12 +203,13 @@ export class FuncionesComponent implements OnInit {
       });
 
       this.resultadoRpc.set(res);
+      this.ultimaTandaProgramada = tanda;
       // Recargar lista de funciones en segundo plano
       const funcsActualizadas = await this.adminService.listarFunciones();
       this.funciones.set(funcsActualizadas);
     } catch (err) {
       console.error('Error al programar funciones RPC:', err);
-      this.toast.error('Error al ejecutar la función RPC programar_funciones.');
+      this.toast.error((err as any)?.message ? `No se pudieron programar las funciones: ${(err as any).message}` : 'No se pudieron programar las funciones.');
     } finally {
       this.ejecutandoRpc.set(false);
     }

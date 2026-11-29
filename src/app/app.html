@@ -48,164 +48,166 @@
     </div>
   }
 
-  <!-- Navbar Superior de Vidrio -->
-  <header class="navbar-header">
-    <div class="navbar-contenido">
-      <!-- Logo Oficial CineApp -->
-      <a routerLink="/peliculas" class="navbar-brand">
-        <div class="brand-icon-box">
-          <span class="material-symbols-outlined">theaters</span>
-        </div>
-        <span class="brand-text">CINE<span class="brand-accent">APP</span></span>
-      </a>
-
-      <!-- Navegación Desktop -->
-      @if (!esPanelInterno()) {
-        <nav class="navbar-nav-desktop">
-          <a routerLink="/peliculas" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }" class="nav-link">
-            <span class="material-symbols-outlined">movie</span>
-            Cartelera
-          </a>
-          <a routerLink="/peliculas" [queryParams]="{ tab: 'proximamente' }" routerLinkActive="activo" class="nav-link">
-            <span class="material-symbols-outlined">upcoming</span>
-            Próximamente
-          </a>
-        </nav>
-      }
-
-      <!-- Acciones de Cuenta / Admin / Empleado -->
-      <div class="navbar-acciones">
-        @if (pwaService.puedeInstalar()) {
-          <button
-            type="button"
-            class="btn-instalar-pwa"
-            (click)="pwaService.instalarApp()"
-            title="Instalar CineApp en tu dispositivo"
-          >
-            <span class="material-symbols-outlined">download_for_offline</span>
-            <span class="instalar-txt">Instalar App</span>
-          </button>
-        }
-
-        @if (alertasService.alertasAbiertas().length > 0) {
-          <button
-            type="button"
-            class="btn-campana-alerta"
-            (click)="alertasService.modalAlertaAbierto.set(true)"
-            title="¡Tenés películas con preventa abierta!"
-          >
-            <span class="material-symbols-outlined">notifications_active</span>
-            <span class="badge-contador-alerta">{{ alertasService.alertasAbiertas().length }}</span>
-          </button>
-        }
-
-        <!-- ESTADO DE SESIÓN / USUARIO EN NAVBAR -->
-        @if (cargandoPerfil()) {
-          <!-- Esqueleto mientras se resuelve la sesión: nunca se muestra "Ingresar" por un instante -->
-          <div class="nav-usuario-skeleton" role="status" aria-label="Cargando tu cuenta">
-            <div class="skeleton-chip"></div>
-            <div class="skeleton-avatar"></div>
+  <!-- Navbar Superior de Vidrio (en /admin no se muestra: el panel tiene su propia barra y sus enlaces para volver al sitio) -->
+  @if (!esAdmin()) {
+    <header class="navbar-header">
+      <div class="navbar-contenido">
+        <!-- Logo Oficial CineApp -->
+        <a routerLink="/peliculas" class="navbar-brand">
+          <div class="brand-icon-box">
+            <span class="material-symbols-outlined">theaters</span>
           </div>
-        } @else if (usuario(); as u) {
-          <!-- Chip con puntos y crédito -->
-          <a routerLink="/perfil" [queryParams]="{ tab: 'puntos' }" class="nav-billetera-chip" aria-label="Mis puntos y crédito: {{ u.puntos_fidelizacion || 0 }} puntos y {{ u.credito_cuenta | precioArs }} de crédito">
-            <span class="chip-item chip-puntos">
-              <span class="material-symbols-outlined icono-puntos" aria-hidden="true">stars</span>
-              <span class="chip-valor">{{ u.puntos_fidelizacion || 0 }} pts</span>
-            </span>
-            <span class="chip-divisor" aria-hidden="true"></span>
-            <span class="chip-item chip-credito">
-              <span class="material-symbols-outlined icono-credito" aria-hidden="true">account_balance_wallet</span>
-              <span class="chip-valor">{{ u.credito_cuenta | precioArs }}</span>
-            </span>
-          </a>
+          <span class="brand-text">CINE<span class="brand-accent">APP</span></span>
+        </a>
 
-          <!-- Menú de usuario (patrón disclosure: botón + lista de enlaces) -->
-          <div class="menu-usuario-container" #menuContenedor>
+        <!-- Navegación Desktop -->
+        @if (!esPanelInterno()) {
+          <nav class="navbar-nav-desktop">
+            <a routerLink="/peliculas" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }" class="nav-link">
+              <span class="material-symbols-outlined">movie</span>
+              Cartelera
+            </a>
+            <a routerLink="/peliculas" [queryParams]="{ tab: 'proximamente' }" routerLinkActive="activo" class="nav-link">
+              <span class="material-symbols-outlined">upcoming</span>
+              Próximamente
+            </a>
+          </nav>
+        }
+
+        <!-- Acciones de Cuenta / Admin / Empleado -->
+        <div class="navbar-acciones">
+          @if (pwaService.puedeInstalar()) {
             <button
-              #botonMenu
               type="button"
-              class="btn-usuario-avatar"
-              (click)="alternarMenuUsuario()"
-              [attr.aria-expanded]="menuUsuarioAbierto()"
-              aria-controls="menu-usuario-panel"
-              [attr.aria-label]="'Menú de la cuenta de ' + nombreCorto()"
+              class="btn-instalar-pwa"
+              (click)="pwaService.instalarApp()"
+              title="Instalar CineApp en tu dispositivo"
             >
-              <span class="avatar-circulo" aria-hidden="true">
-                <span class="avatar-iniciales">{{ inicialesUsuario() }}</span>
-              </span>
-              <span class="nombre-corto-navbar" aria-hidden="true">{{ nombreCorto() }}</span>
-              <span class="material-symbols-outlined flecha-dropdown" aria-hidden="true" [class.abierto]="menuUsuarioAbierto()">expand_more</span>
+              <span class="material-symbols-outlined">download_for_offline</span>
+              <span class="instalar-txt">Instalar App</span>
             </button>
+          }
 
-            @if (menuUsuarioAbierto()) {
-              <div id="menu-usuario-panel" class="dropdown-usuario-panel" (keydown)="navegarMenuConFlechas($event)">
-                <div class="dropdown-header-info">
-                  <p class="dropdown-nombre">{{ u.nombre }} {{ u.apellido }}</p>
-                  <p class="dropdown-email">{{ u.email }}</p>
-                  <span class="dropdown-rol-badge" [class.admin]="u.rol === 'administrador'" [class.empleado]="u.rol === 'empleado'">
-                    {{ u.rol === 'administrador' ? 'Administrador' : (u.rol === 'empleado' ? 'Empleado' : 'Cliente') }}
-                  </span>
-                  <!-- En pantallas chicas el chip del navbar se oculta: se muestra acá -->
-                  <p class="dropdown-billetera">
-                    <span><span class="material-symbols-outlined" aria-hidden="true">stars</span>{{ u.puntos_fidelizacion || 0 }} pts</span>
-                    <span><span class="material-symbols-outlined" aria-hidden="true">account_balance_wallet</span>{{ u.credito_cuenta | precioArs }}</span>
-                  </p>
+          @if (alertasService.alertasAbiertas().length > 0) {
+            <button
+              type="button"
+              class="btn-campana-alerta"
+              (click)="alertasService.modalAlertaAbierto.set(true)"
+              title="¡Tenés películas con preventa abierta!"
+            >
+              <span class="material-symbols-outlined">notifications_active</span>
+              <span class="badge-contador-alerta">{{ alertasService.alertasAbiertas().length }}</span>
+            </button>
+          }
+
+          <!-- ESTADO DE SESIÓN / USUARIO EN NAVBAR -->
+          @if (cargandoPerfil()) {
+            <!-- Esqueleto mientras se resuelve la sesión: nunca se muestra "Ingresar" por un instante -->
+            <div class="nav-usuario-skeleton" role="status" aria-label="Cargando tu cuenta">
+              <div class="skeleton-chip"></div>
+              <div class="skeleton-avatar"></div>
+            </div>
+          } @else if (usuario(); as u) {
+            <!-- Chip con puntos y crédito -->
+            <a routerLink="/perfil" [queryParams]="{ tab: 'puntos' }" class="nav-billetera-chip" aria-label="Mis puntos y crédito: {{ u.puntos_fidelizacion || 0 }} puntos y {{ u.credito_cuenta | precioArs }} de crédito">
+              <span class="chip-item chip-puntos">
+                <span class="material-symbols-outlined icono-puntos" aria-hidden="true">stars</span>
+                <span class="chip-valor">{{ u.puntos_fidelizacion || 0 }} pts</span>
+              </span>
+              <span class="chip-divisor" aria-hidden="true"></span>
+              <span class="chip-item chip-credito">
+                <span class="material-symbols-outlined icono-credito" aria-hidden="true">account_balance_wallet</span>
+                <span class="chip-valor">{{ u.credito_cuenta | precioArs }}</span>
+              </span>
+            </a>
+
+            <!-- Menú de usuario (patrón disclosure: botón + lista de enlaces) -->
+            <div class="menu-usuario-container" #menuContenedor>
+              <button
+                #botonMenu
+                type="button"
+                class="btn-usuario-avatar"
+                (click)="alternarMenuUsuario()"
+                [attr.aria-expanded]="menuUsuarioAbierto()"
+                aria-controls="menu-usuario-panel"
+                [attr.aria-label]="'Menú de la cuenta de ' + nombreCorto()"
+              >
+                <span class="avatar-circulo" aria-hidden="true">
+                  <span class="avatar-iniciales">{{ inicialesUsuario() }}</span>
+                </span>
+                <span class="nombre-corto-navbar" aria-hidden="true">{{ nombreCorto() }}</span>
+                <span class="material-symbols-outlined flecha-dropdown" aria-hidden="true" [class.abierto]="menuUsuarioAbierto()">expand_more</span>
+              </button>
+
+              @if (menuUsuarioAbierto()) {
+                <div id="menu-usuario-panel" class="dropdown-usuario-panel" (keydown)="navegarMenuConFlechas($event)">
+                  <div class="dropdown-header-info">
+                    <p class="dropdown-nombre">{{ u.nombre }} {{ u.apellido }}</p>
+                    <p class="dropdown-email">{{ u.email }}</p>
+                    <span class="dropdown-rol-badge" [class.admin]="u.rol === 'administrador'" [class.empleado]="u.rol === 'empleado'">
+                      {{ u.rol === 'administrador' ? 'Administrador' : (u.rol === 'empleado' ? 'Empleado' : 'Cliente') }}
+                    </span>
+                    <!-- En pantallas chicas el chip del navbar se oculta: se muestra acá -->
+                    <p class="dropdown-billetera">
+                      <span><span class="material-symbols-outlined" aria-hidden="true">stars</span>{{ u.puntos_fidelizacion || 0 }} pts</span>
+                      <span><span class="material-symbols-outlined" aria-hidden="true">account_balance_wallet</span>{{ u.credito_cuenta | precioArs }}</span>
+                    </p>
+                  </div>
+
+                  <div class="dropdown-divisor" aria-hidden="true"></div>
+
+                  <ul class="dropdown-lista">
+                    <li>
+                      <a routerLink="/perfil" class="dropdown-item">
+                        <span class="material-symbols-outlined" aria-hidden="true">person</span>
+                        <span>Mi perfil</span>
+                      </a>
+                    </li>
+                    <li>
+                      <a routerLink="/perfil" [queryParams]="{ tab: 'entradas' }" class="dropdown-item">
+                        <span class="material-symbols-outlined" aria-hidden="true">confirmation_number</span>
+                        <span>Mis entradas</span>
+                      </a>
+                    </li>
+                    <li>
+                      <a routerLink="/perfil" [queryParams]="{ tab: 'peliculas' }" class="dropdown-item">
+                        <span class="material-symbols-outlined" aria-hidden="true">theaters</span>
+                        <span>Mis películas</span>
+                      </a>
+                    </li>
+                    <li *appSoloRol="'administrador'">
+                      <a routerLink="/admin" class="dropdown-item admin-item">
+                        <span class="material-symbols-outlined" aria-hidden="true">admin_panel_settings</span>
+                        <span>Panel de administración</span>
+                      </a>
+                    </li>
+                    <li *appSoloRol="['empleado', 'administrador']">
+                      <a routerLink="/empleado" class="dropdown-item staff-item">
+                        <span class="material-symbols-outlined" aria-hidden="true">qr_code_scanner</span>
+                        <span>Validar entradas</span>
+                      </a>
+                    </li>
+                    <li class="dropdown-divisor" aria-hidden="true"></li>
+                    <li>
+                      <button type="button" class="dropdown-item btn-cerrar-sesion" (click)="cerrarSesion()">
+                        <span class="material-symbols-outlined" aria-hidden="true">logout</span>
+                        <span>Cerrar sesión</span>
+                      </button>
+                    </li>
+                  </ul>
                 </div>
-
-                <div class="dropdown-divisor" aria-hidden="true"></div>
-
-                <ul class="dropdown-lista">
-                  <li>
-                    <a routerLink="/perfil" class="dropdown-item">
-                      <span class="material-symbols-outlined" aria-hidden="true">person</span>
-                      <span>Mi perfil</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a routerLink="/perfil" [queryParams]="{ tab: 'entradas' }" class="dropdown-item">
-                      <span class="material-symbols-outlined" aria-hidden="true">confirmation_number</span>
-                      <span>Mis entradas</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a routerLink="/perfil" [queryParams]="{ tab: 'peliculas' }" class="dropdown-item">
-                      <span class="material-symbols-outlined" aria-hidden="true">theaters</span>
-                      <span>Mis películas</span>
-                    </a>
-                  </li>
-                  <li *appSoloRol="'administrador'">
-                    <a routerLink="/admin" class="dropdown-item admin-item">
-                      <span class="material-symbols-outlined" aria-hidden="true">admin_panel_settings</span>
-                      <span>Panel de administración</span>
-                    </a>
-                  </li>
-                  <li *appSoloRol="['empleado', 'administrador']">
-                    <a routerLink="/empleado" class="dropdown-item staff-item">
-                      <span class="material-symbols-outlined" aria-hidden="true">qr_code_scanner</span>
-                      <span>Validar entradas</span>
-                    </a>
-                  </li>
-                  <li class="dropdown-divisor" aria-hidden="true"></li>
-                  <li>
-                    <button type="button" class="dropdown-item btn-cerrar-sesion" (click)="cerrarSesion()">
-                      <span class="material-symbols-outlined" aria-hidden="true">logout</span>
-                      <span>Cerrar sesión</span>
-                    </button>
-                  </li>
-                </ul>
-              </div>
-            }
-          </div>
-        } @else {
-          <a routerLink="/auth/login" class="btn btn-primary btn-ingresar">
-            <span class="material-symbols-outlined" aria-hidden="true">login</span>
-            Ingresar
-          </a>
-        }
+              }
+            </div>
+          } @else {
+            <a routerLink="/auth/login" class="btn btn-primary btn-ingresar">
+              <span class="material-symbols-outlined" aria-hidden="true">login</span>
+              Ingresar
+            </a>
+          }
+        </div>
       </div>
-    </div>
-  </header>
+    </header>
+  }
 
   <!-- Contenedor Principal -->
   <main class="app-main">

@@ -184,12 +184,16 @@
                 <button
                   type="button"
                   class="btn-cambiar-rol"
+                  [disabled]="esPropio(u)"
+                  [attr.aria-describedby]="esPropio(u) ? 'nota-rol-propio' : null"
                   (click)="abrirCambioRol(u)"
-                  title="Cambiar rol con RPC"
                 >
-                  <span class="material-symbols-outlined">manage_accounts</span>
+                  <span class="material-symbols-outlined" aria-hidden="true">manage_accounts</span>
                   <span>Cambiar Rol</span>
                 </button>
+                @if (esPropio(u)) {
+                  <span id="nota-rol-propio" class="nota-rol-propio">Es tu cuenta: no podés cambiar tu propio rol.</span>
+                }
               </td>
             </tr>
           }

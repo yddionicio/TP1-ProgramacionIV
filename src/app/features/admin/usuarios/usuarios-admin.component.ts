@@ -6,6 +6,7 @@ import { PerfilUsuario } from '../../../core/models/perfil-usuario.model';
 import { PrecioArsPipe } from '../../../core/pipes/precio-ars.pipe';
 
 import { ToastService } from '../../../core/services/toast.service';
+import { AutenticacionService } from '../../../core/services/auth.service';
 @Component({
   selector: 'app-usuarios-admin',
   standalone: true,
@@ -16,6 +17,12 @@ import { ToastService } from '../../../core/services/toast.service';
 export class UsuariosAdminComponent implements OnInit {
   private adminService = inject(AdminService);
   private toast = inject(ToastService);
+  private auth = inject(AutenticacionService);
+
+  /** Un administrador no puede cambiar su propio rol (también lo bloquea la base: ver SQL del reporte 5B). */
+  esPropio(u: PerfilUsuario): boolean {
+    return u.id === this.auth.usuarioActual()?.id;
+  }
 
   cargando = signal(true);
   cambiandoRol = signal(false);
@@ -73,6 +80,7 @@ export class UsuariosAdminComponent implements OnInit {
   }
 
   abrirCambioRol(u: PerfilUsuario): void {
+    if (this.esPropio(u)) return;
     this.usuarioSeleccionado.set(u);
     this.nuevoRolSeleccionado = u.rol;
     this.modalRolAbierto.set(true);
@@ -85,7 +93,7 @@ export class UsuariosAdminComponent implements OnInit {
 
   async confirmarCambioRol(): Promise<void> {
     const u = this.usuarioSeleccionado();
-    if (!u || u.rol === this.nuevoRolSeleccionado) {
+    if (!u || this.esPropio(u) || u.rol === this.nuevoRolSeleccionado) {
       this.cerrarModalRol();
       return;
     }
@@ -102,7 +110,7 @@ export class UsuariosAdminComponent implements OnInit {
       this.cerrarModalRol();
     } catch (err) {
       console.error('Error al cambiar rol con RPC:', err);
-      this.toast.error('Error al asignar el nuevo rol en la base de datos.');
+      this.toast.error((err as any)?.message ? `No se pudo cambiar el rol: ${(err as any).message}` : 'No se pudo cambiar el rol.');
     } finally {
       this.cambiandoRol.set(false);
     }

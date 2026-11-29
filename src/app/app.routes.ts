@@ -35,5 +35,10 @@ export const routes: Routes = [
       import('./features/empleado/empleado.component').then((m) => m.EmpleadoComponent),
     title: 'Validación de Entradas • Modo Staff',
   },
-  { path: '**', redirectTo: 'peliculas' },
+  {
+    path: '**',
+    loadComponent: () =>
+      import('./features/no-encontrada/no-encontrada.component').then((m) => m.NoEncontradaComponent),
+    title: 'Página no encontrada • CineApp',
+  },
 ];

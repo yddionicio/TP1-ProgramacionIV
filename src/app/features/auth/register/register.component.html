@@ -207,57 +207,38 @@
     <!-- ===================================================== -->
     @if (pasoActual() === 2) {
       <div class="paso-contenedor">
-        <!-- Fecha de Nacimiento: 3 Selectores (día, mes, año) - Empiezan vacíos -->
+        <!-- Fecha de Nacimiento: un solo campo DD/MM/AAAA (sin listas largas ni calendario, RF-37) -->
         <div class="input-group">
-          <label id="fecha-nac-label">Fecha de nacimiento</label>
-          <div class="selectores-fecha-grid" role="group" aria-labelledby="fecha-nac-label">
-            <select
-              #diaSelect
-              formControlName="diaNacimiento"
-              class="input input-select"
-              aria-label="Día de nacimiento"
-            >
-              <option value="" disabled selected>Día</option>
-              @for (d of dias; track d) {
-                <option [value]="d">{{ d }}</option>
-              }
-            </select>
+          <label for="reg-fecha-nac">Fecha de nacimiento</label>
+          <input
+            #fechaInput
+            id="reg-fecha-nac"
+            type="text"
+            inputmode="numeric"
+            autocomplete="bday"
+            maxlength="10"
+            placeholder="DD/MM/AAAA"
+            class="input input-fecha"
+            formControlName="fechaNacimiento"
+            (input)="formatearFecha($event)"
+            aria-describedby="ayuda-fecha-nac error-fecha-nac"
+            [attr.aria-invalid]="fechaConError()"
+          />
+          <span id="ayuda-fecha-nac" class="ayuda-text">Escribí solo los números: las barras se agregan solas.</span>
 
-            <select
-              formControlName="mesNacimiento"
-              class="input input-select"
-              aria-label="Mes de nacimiento"
-            >
-              <option value="" disabled selected>Mes</option>
-              @for (m of meses; track m.valor) {
-                <option [value]="m.valor">{{ m.nombre }}</option>
-              }
-            </select>
-
-            <select
-              formControlName="anioNacimiento"
-              class="input input-select"
-              aria-label="Año de nacimiento"
-            >
-              <option value="" disabled selected>Año</option>
-              @for (a of anios; track a) {
-                <option [value]="a">{{ a }}</option>
-              }
-            </select>
-          </div>
-
-          @if (
-            (form.get('diaNacimiento')?.touched || form.get('mesNacimiento')?.touched || form.get('anioNacimiento')?.touched) &&
-            form.hasError('fechaIncompleta')
-          ) {
-            <span class="error-text">Seleccioná día, mes y año de nacimiento.</span>
-          } @else if (form.hasError('fechaInvalida')) {
-            <span class="error-text">La fecha ingresada no existe (verificá el día y mes).</span>
-          } @else if (form.hasError('fechaFutura')) {
-            <span class="error-text">La fecha de nacimiento no puede ser futura.</span>
-          } @else if (form.hasError('anioInvalido')) {
-            <span class="error-text">Ingresá un año válido.</span>
-          }
+          <span id="error-fecha-nac" class="error-text" aria-live="polite">
+            @if (form.get('fechaNacimiento')?.touched && form.hasError('fechaIncompleta')) {
+              Ingresá tu fecha de nacimiento.
+            } @else if (form.get('fechaNacimiento')?.touched && form.hasError('fechaFormato')) {
+              Usá el formato DD/MM/AAAA, por ejemplo 15/06/1995.
+            } @else if (form.hasError('fechaInvalida')) {
+              La fecha ingresada no existe (verificá el día y el mes).
+            } @else if (form.hasError('fechaFutura')) {
+              La fecha de nacimiento no puede ser futura.
+            } @else if (form.hasError('anioInvalido')) {
+              Ingresá un año válido (desde 1900).
+            }
+          </span>
         </div>
 
         <!-- Grupo Sanguíneo y Vacaciones en 2 columnas -->

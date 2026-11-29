@@ -71,6 +71,13 @@ export const ADMIN_ROUTES: Routes = [
           import('./log/log-admin.component').then((m) => m.LogAdminComponent),
         title: 'Log de Actividad • CineApp Admin',
       },
+      {
+        // Sección inexistente del panel (p. ej. /admin/configuracion): 404 dentro del panel
+        path: '**',
+        loadComponent: () =>
+          import('../no-encontrada/no-encontrada.component').then((m) => m.NoEncontradaComponent),
+        title: 'Sección no encontrada • CineApp Admin',
+      },
     ],
   },
 ];

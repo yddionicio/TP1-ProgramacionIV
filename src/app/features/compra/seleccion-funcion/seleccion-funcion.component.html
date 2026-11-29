@@ -14,7 +14,7 @@
     } @else if (pelicula(); as p) {
       <header class="header-pelicula">
         <div class="poster-mini">
-          <img [src]="p.imagen_url" [alt]="p.nombre" />
+          <img [src]="p.imagen_url || ''" [alt]="'Póster de ' + p.nombre" [appImgFallback]="p.nombre" />
         </div>
         <div class="titulos-pelicula">
           <span class="badge-cine">Selección de Función</span>
