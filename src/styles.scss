@@ -1,2 +1,11 @@
 @use './styles/tokens';
 @use './styles/base';
+
+// Insignia "Powered by Netlify" (iframe que inyecta Netlify en el plan gratuito, fuera de app-root).
+// En el celular tapaba la mitad derecha del menú inferior (fijo, 72 px de alto): la subimos por encima,
+// sin ocultarla. En escritorio el menú inferior no existe y la insignia queda donde la pone Netlify.
+@media (max-width: 767px) {
+  #nl-badge-frame {
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
