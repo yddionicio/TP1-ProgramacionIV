@@ -60,6 +60,19 @@
         "timeout": "4s",
         "strategy": "freshness"
       }
+    },
+    {
+      "name": "supabase-horarios-resenas",
+      "urls": [
+        "https://*.supabase.co/rest/v1/funciones*",
+        "https://*.supabase.co/rest/v1/resenas_publicas*"
+      ],
+      "cacheConfig": {
+        "maxSize": 60,
+        "maxAge": "1h",
+        "timeout": "4s",
+        "strategy": "freshness"
+      }
     }
   ]
 }
