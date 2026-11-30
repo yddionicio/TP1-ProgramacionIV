@@ -4,7 +4,7 @@ Aplicación web progresiva (PWA) para un complejo de cine: cartelera, compra de 
 
 Trabajo práctico final de **Programación IV** (UTN). Autora: **Yamila Dionicio**.
 
-**Aplicación publicada:** PENDIENTE: URL de Netlify
+**Aplicación publicada:** https://cineapp-yd.netlify.app
 
 ---
 
@@ -247,7 +247,7 @@ Pasos:
 
 1. En Netlify, *Add new site → Import an existing project* y elegir el repositorio. La configuración se toma del `netlify.toml`.
 2. En Supabase, en *Authentication → URL Configuration*, agregar la URL de Netlify como *Site URL* y en *Redirect URLs*.
-3. Completar la dirección publicada al principio de este README.
+3. Cada push a `main` vuelve a publicar el sitio. La versión actual está en https://cineapp-yd.netlify.app.
 
 Al final de `netlify.toml` hay notas equivalentes para Vercel y Firebase Hosting.
 
@@ -314,7 +314,11 @@ Con el build de producción, en 375, 768 y 1280 px:
 - **Imágenes rotas en los datos.** Algunas películas tienen URLs de póster que ya no existen o que apuntan a una página y no a una imagen. Se ve el póster de reemplazo, pero la consola registra el error (Buenas prácticas: 96). Se corrige editando la película desde el panel.
 - **Modo sin conexión parcial:**
   - Sin red se consulta lo que ya se vio en la última hora: cartelera, detalle, horarios y reseñas. Los pósters se guardan una vez vistos.
-  - Elegir butacas, comprar, validar QR y el panel necesitan conexión. Sin red, el panel muestra un aviso y deshabilita guardar, editar, eliminar y los filtros. Algunas secciones muestran su estado vacío o de error debajo del aviso.
+  - Elegir butacas, comprar, validar QR y el panel necesitan conexión. Sin red, el panel muestra un aviso y deshabilita guardar, editar, eliminar y los filtros.
+  - **Panel sin red, sin corregir:**
+    - Varias secciones muestran debajo del aviso su estado vacío ("0 títulos encontrados", "Crear la primera") o de error, en lugar de un estado propio de "sin conexión".
+    - Si se llega a Funciones sin red desde otra sección, la lista guardada no aparece: la pantalla primero consulta `hora_servidor`, una RPC que no se guarda en caché, y muestra su error con Reintentar.
+    - En `/sin-conexion` la barra de navegación muestra "Ingresar" aunque la sesión siga abierta, porque el perfil no pudo cargarse. Tocarlo lleva a la cartelera.
   - Abrir la app sin conexión no cierra la sesión: las rutas protegidas muestran "Sin conexión" y vuelven solas a la página pedida cuando se recupera la red.
   - Los horarios en caché pueden estar desactualizados, y la pantalla lo avisa.
 - **Reloj del dispositivo.** La ventana del QR y la cancelación las controla la base con su propia hora. Algunos textos informativos del front usan la hora del dispositivo.
