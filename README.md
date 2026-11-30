@@ -149,7 +149,7 @@ Esta lista se armó leyendo el código: qué `.from()`, `.rpc()`, canales de Rea
 |---|---|---|
 | `resenas_publicas` | Reseñas con el autor abreviado ("María E."), legibles con y sin sesión. | `reviews.service` |
 | `peliculas_puntuacion`, `peliculas_mas_vendidas` | Promedio de estrellas y ranking para la cartelera. | `cartelera.service` |
-| `reporte_facturacion_diaria`, `reporte_peliculas_vistas` | Reportes del panel. | `admin.service` |
+| `reporte_facturacion_diaria`, `reporte_peliculas_vistas`, `reporte_candy_vendido` | Reportes del panel: facturación por día, películas más vistas por semana y mes (dashboard y reportes), y productos y combos más vendidos del candy (solo reportes). | `admin.service` |
 
 ### Funciones (RPC)
 
