@@ -41,6 +41,20 @@
     </div>
   }
 
+  @if (oferta(); as of) {
+    <div class="banner-oferta" [class.vencida]="ofertaVencida()" role="status">
+      <span class="material-symbols-outlined" aria-hidden="true">hourglass_top</span>
+      @if (ofertaVencida()) {
+        <span>Se venció tu tiempo: las butacas reservadas pasaron a la siguiente persona de la lista de espera.</span>
+      } @else {
+        <span>
+          Tenés <strong>{{ of.butacas_reservadas }} {{ of.butacas_reservadas === 1 ? 'butaca reservada' : 'butacas reservadas' }}</strong>
+          hasta las <strong>{{ horaBA(of.vence_en) }}</strong> (te quedan <strong>{{ restanteOferta() }}</strong>). Ya están seleccionadas.
+        </span>
+      }
+    </div>
+  }
+
   @if (cargando()) {
     <div class="estado-cargando">
       <div class="spinner"></div>

@@ -11,6 +11,8 @@ import { AutenticacionService } from '../../../core/services/auth.service';
 import { Butaca } from '../../../core/models/butaca.model';
 import { PrecioArsPipe } from '../../../core/pipes/precio-ars.pipe';
 import { PwaService } from '../../../core/services/pwa.service';
+import { ListaEsperaService } from '../../../core/services/lista-espera.service';
+import { MiEspera, formatoCuentaRegresiva, horaBA, msRestantes } from '../../../core/utils/lista-espera';
 import { EstadoSinConexionComponent } from '../../../core/componentes/estado-sin-conexion/estado-sin-conexion.component';
 import { FuncionCanceladaComponent } from '../../../core/componentes/funcion-cancelada/funcion-cancelada.component';
 import { esSinConexion } from '../../../core/utils/red';
@@ -51,6 +53,15 @@ export class MapaButacasComponent implements OnInit, OnDestroy {
   protected auth = inject(AutenticacionService);
   private toastService = inject(ToastService);
   protected pwa = inject(PwaService);
+  private espera = inject(ListaEsperaService);
+
+  /** Oferta activa de la lista de espera para esta función (butacas reservadas para el usuario). */
+  oferta = signal<MiEspera | null>(null);
+  ahoraMs = signal(Date.now());
+  private intervaloOferta: ReturnType<typeof setInterval> | null = null;
+  readonly horaBA = horaBA;
+  restanteOferta = computed(() => formatoCuentaRegresiva(msRestantes(this.oferta()?.vence_en, this.ahoraMs())));
+  ofertaVencida = computed(() => !!this.oferta() && msRestantes(this.oferta()?.vence_en, this.ahoraMs()) === 0);
 
   funcionId = this.route.snapshot.paramMap.get('funcionId')!;
 
@@ -177,6 +188,9 @@ export class MapaButacasComponent implements OnInit, OnDestroy {
       this.funcionCancelada.set(!!f.cancelada);
       if (f.cancelada) return;
 
+      // Lista de espera: respaldo de la tarea periódica (reparte butacas liberadas y vence ofertas)
+      if (this.auth.usuarioActual()) await this.espera.procesar(this.funcionId);
+
       const [butacas, ocupadasIds] = await Promise.all([
         this.butacasService.listarPorSala(f.sala_id),
         this.butacasService.listarButacasOcupadas(this.funcionId),
@@ -200,6 +214,8 @@ export class MapaButacasComponent implements OnInit, OnDestroy {
         this.toastService.aviso(`Las butacas ${nombres} ya fueron compradas y se quitaron de tu selección.`);
       }
 
+      await this.cargarOferta(butacas, ocupadasIds);
+
       this.iniciarTiempoReal();
       if (!this.observadoresIniciados) {
         this.observadoresIniciados = true;
@@ -217,8 +233,27 @@ export class MapaButacasComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** Si el usuario tiene butacas reservadas por la lista de espera en esta función, se preseleccionan. */
+  private async cargarOferta(butacas: Butaca[], ocupadasIds: string[]): Promise<void> {
+    if (!this.auth.usuarioActual()) return;
+    try {
+      const of = (await this.espera.misListas()).find((e) => e.funcion_id === this.funcionId && e.estado === 'notificada') ?? null;
+      this.oferta.set(of);
+      if (!of) return;
+      const ocupadas = new Set(ocupadasIds);
+      for (const id of of.butaca_ids ?? []) {
+        const b = butacas.find((x) => x.id === id);
+        if (b && !ocupadas.has(id) && !this.estaSeleccionada(id)) this.estadoCompra.agregarButaca(b);
+      }
+      if (!this.intervaloOferta) this.intervaloOferta = setInterval(() => this.ahoraMs.set(Date.now()), 1000);
+    } catch (e) {
+      console.warn('No se pudo leer la lista de espera:', e);
+    }
+  }
+
   ngOnDestroy() {
     this.butacasService.desuscribirCanal();
+    if (this.intervaloOferta) clearInterval(this.intervaloOferta);
 
     if (isPlatformBrowser(this.platformId)) {
       if (this.intervaloRefrescoPeriodico) {

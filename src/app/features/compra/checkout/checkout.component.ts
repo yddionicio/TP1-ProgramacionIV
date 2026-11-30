@@ -17,6 +17,8 @@ import { PrecioArsPipe } from '../../../core/pipes/precio-ars.pipe';
 import { ContenidoCombos } from '../../../core/utils/comprobante';
 import { calcularTotales } from '../../../core/utils/precios';
 import { PwaService } from '../../../core/services/pwa.service';
+import { ListaEsperaService } from '../../../core/services/lista-espera.service';
+import { esReservaVencida } from '../../../core/utils/lista-espera';
 import { FuncionCanceladaComponent } from '../../../core/componentes/funcion-cancelada/funcion-cancelada.component';
 
 export interface ItemCarrito {
@@ -47,6 +49,9 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   protected estadoCompra = inject(EstadoCompraService);
   private toastService = inject(ToastService);
   protected pwa = inject(PwaService);
+  private espera = inject(ListaEsperaService);
+  /** El usuario llegó con una oferta de la lista de espera para esta función. */
+  private teniaOferta = false;
 
   funcionId = this.route.snapshot.paramMap.get('funcionId')!;
 
@@ -211,6 +216,9 @@ export class CheckoutComponent implements OnInit, OnDestroy {
 
       this.funcion.set(funcData);
       if (funcData?.cancelada) return;
+      if (this.auth.usuarioActual()) {
+        this.espera.misListas().then((l) => (this.teniaOferta = l.some((e) => e.funcion_id === this.funcionId && e.estado === 'notificada'))).catch(() => {});
+      }
       this.recargoVipPct.set(recargoPct);
       this.productos.set(prods || []);
       this.combos.set(cmbs || []);
@@ -408,6 +416,13 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       console.error('Error al confirmar compra con RPC:', e);
       const msg = e.message || 'Error inesperado al procesar la compra.';
       const msgMin = msg.toLowerCase();
+
+      // Reserva de la lista de espera vencida: mensaje claro y vuelta al mapa
+      if (this.teniaOferta && esReservaVencida(msg)) {
+        this.toastService.error('Se venció tu tiempo: las butacas reservadas pasaron a la siguiente persona de la lista de espera.');
+        await this.volverAlMapaSiHayButacasTomadas(false);
+        return;
+      }
 
       // confirmar_compra rechazó porque alguna butaca ya se vendió (otra compra confirmó antes):
       // recargar ocupadas, quitar solo las tomadas, conservar el resto y el candy, avisar y volver al mapa.
