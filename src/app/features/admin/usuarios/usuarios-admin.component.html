@@ -133,6 +133,7 @@
             <th>Puntos</th>
             <th>Crédito</th>
             <th>Datos Perfil</th>
+            <th>Rol personalizado</th>
             <th class="th-acciones">Asignar Rol</th>
           </tr>
         </thead>
@@ -179,6 +180,28 @@
                     <span class="tag-extra" title="Días de vacaciones">{{ u.dias_vacaciones }}d vac.</span>
                   }
                 </div>
+              </td>
+              <td>
+                @if (rolPersonalizadoDe(u); as rp) {
+                  <span class="tag-rol-personalizado">{{ rp.nombre }}</span>
+                }
+                @if (u.rol !== 'administrador') {
+                  <label class="sr-only" [attr.for]="'rol-pers-' + u.id">Rol personalizado de {{ u.nombre }} {{ u.apellido }}</label>
+                  <select
+                    class="select-rol-personalizado"
+                    [id]="'rol-pers-' + u.id"
+                    [disabled]="asignandoId() === u.id"
+                    [value]="rolPersonalizadoDe(u)?.id ?? ''"
+                    (change)="asignarRolPersonalizado(u, $any($event.target).value)"
+                  >
+                    <option value="">Ninguno</option>
+                    @for (r of rolesPersonalizados(); track r.id) {
+                      <option [value]="r.id" [selected]="rolPersonalizadoDe(u)?.id === r.id">{{ r.nombre }}</option>
+                    }
+                  </select>
+                } @else {
+                  <span class="nota-admin-todo">Administrador: ve todo</span>
+                }
               </td>
               <td class="td-acciones">
                 <button

@@ -7,6 +7,8 @@ import { PrecioArsPipe } from '../../../core/pipes/precio-ars.pipe';
 
 import { ToastService } from '../../../core/services/toast.service';
 import { AutenticacionService } from '../../../core/services/auth.service';
+import { RolesService, RolPersonalizado } from '../../../core/services/roles.service';
+import { mensajeErrorAdmin } from '../../../core/utils/mensaje-error';
 @Component({
   selector: 'app-usuarios-admin',
   standalone: true,
@@ -63,8 +65,45 @@ export class UsuariosAdminComponent implements OnInit {
   usuarioSeleccionado = signal<PerfilUsuario | null>(null);
   nuevoRolSeleccionado: 'cliente' | 'empleado' | 'administrador' = 'cliente';
 
+  // ---------- Roles personalizados ----------
+  private rolesService = inject(RolesService);
+  rolesPersonalizados = signal<RolPersonalizado[]>([]);
+  /** usuario_id -> rol_id (usuario_rol_personalizado). */
+  asignaciones = signal<Map<string, string>>(new Map());
+  asignandoId = signal<string | null>(null);
+
+  rolPersonalizadoDe(u: PerfilUsuario): RolPersonalizado | null {
+    const id = this.asignaciones().get(u.id);
+    return id ? this.rolesPersonalizados().find((r) => r.id === id) ?? null : null;
+  }
+
+  private async cargarRolesPersonalizados(): Promise<void> {
+    try {
+      const [roles, asig] = await Promise.all([this.rolesService.listar(), this.rolesService.asignaciones()]);
+      this.rolesPersonalizados.set(roles);
+      this.asignaciones.set(asig);
+    } catch (e) {
+      console.error('No se pudieron leer los roles personalizados:', e);
+    }
+  }
+
+  async asignarRolPersonalizado(u: PerfilUsuario, rolId: string): Promise<void> {
+    if (this.asignandoId()) return;
+    this.asignandoId.set(u.id);
+    try {
+      await this.rolesService.asignar(u.id, rolId || null);
+      const rol = this.rolesPersonalizados().find((r) => r.id === rolId);
+      this.toast.exito(rol ? `${u.nombre} ${u.apellido} ahora tiene el rol "${rol.nombre}". Le avisamos.` : `Le quitamos el rol personalizado a ${u.nombre} ${u.apellido}.`);
+    } catch (e: any) {
+      this.toast.error(mensajeErrorAdmin(e, 'asignar el rol personalizado'));
+    } finally {
+      this.asignandoId.set(null);
+      await this.cargarRolesPersonalizados();
+    }
+  }
+
   async ngOnInit(): Promise<void> {
-    await this.cargarUsuarios();
+    await Promise.all([this.cargarUsuarios(), this.cargarRolesPersonalizados()]);
   }
 
   async cargarUsuarios(): Promise<void> {
