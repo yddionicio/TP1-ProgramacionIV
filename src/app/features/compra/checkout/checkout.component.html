@@ -19,10 +19,24 @@
           Butacas seleccionadas: <strong>{{ butacasSeleccionadas().length }}</strong> (se bloquean definitivamente al confirmar el pago).
         </span>
       </div>
-      <a [routerLink]="['/compra', funcionId, 'butacas']" class="link-cambiar-butacas">
+      <a [routerLink]="['/compra', funcionId, 'butacas']" queryParamsHandling="preserve" class="link-cambiar-butacas">
         Modificar butacas
       </a>
     </div>
+
+    @if (reubicar && auth.usuarioActual()) {
+      <div class="banner-oferta-checkout banner-reubicacion" role="status">
+        <span class="material-symbols-outlined" aria-hidden="true">event_repeat</span>
+        <span>
+          <strong>Reubicación: usá tu crédito.</strong>
+          @if (creditoAplicado() > 0) {
+            Aplicamos {{ creditoAplicado() | precioArs }} de crédito; te queda por pagar {{ totalPagar() | precioArs }}.
+          } @else {
+            Activá "Usar saldo en cuenta" para aplicar tu crédito; la diferencia se paga normal.
+          }
+        </span>
+      </div>
+    }
 
     <!-- Oferta de la lista de espera: cuenta regresiva y aviso al vencer -->
     @if (oferta(); as of) {

@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { authGuard } from '../../core/guards/auth.guard';
 
 export const COMPRA_ROUTES: Routes = [
   {
@@ -16,6 +17,12 @@ export const COMPRA_ROUTES: Routes = [
   {
     path: ':funcionId/checkout',
     loadComponent: () => import('./checkout/checkout.component').then(m => m.CheckoutComponent),
+  },
+  {
+    // Reubicación tras una función cancelada por el cine: solo cuentas (los invitados tienen reintegro manual)
+    path: 'reubicar/:compraId',
+    canActivate: [authGuard],
+    loadComponent: () => import('./reubicacion/reubicacion.component').then(m => m.ReubicacionComponent),
   },
   {
     path: 'confirmacion/:compraId',

@@ -41,6 +41,16 @@
     </div>
   }
 
+  @if (reubicar && !funcionCancelada()) {
+    <div class="banner-oferta banner-reubicacion" role="status">
+      <span class="material-symbols-outlined" aria-hidden="true">event_repeat</span>
+      <span>
+        <strong>Reubicación: usá tu crédito.</strong> Elegí tus butacas; en el pago se aplica tu crédito
+        ({{ (auth.usuarioActual()?.credito_cuenta ?? 0) | precioArs }}) y si falta algo, la diferencia se paga normal.
+      </span>
+    </div>
+  }
+
   @if (oferta(); as of) {
     <div class="banner-oferta" [class.vencida]="ofertaVencida()" role="status">
       <span class="material-symbols-outlined" aria-hidden="true">hourglass_top</span>

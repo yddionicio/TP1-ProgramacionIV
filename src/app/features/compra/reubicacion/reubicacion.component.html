@@ -1,0 +1,48 @@
+<section class="reubicacion" aria-labelledby="titulo-reubicacion">
+  <h1 id="titulo-reubicacion" class="titulo">
+    <span class="material-symbols-outlined" aria-hidden="true">event_repeat</span>
+    Reubicación
+  </h1>
+
+  @switch (estado()) {
+    @case ('cargando') {
+      <p class="mensaje" role="status">Buscando otras funciones…</p>
+    }
+    @case ('no_corresponde') {
+      <p class="mensaje">Esta compra no tiene reubicación: solo se ofrece cuando el cine cancela la función.</p>
+      <a class="btn-accion" routerLink="/perfil" [queryParams]="{ tab: 'entradas' }">Ir a Mis entradas</a>
+    }
+    @case ('error') {
+      <p class="mensaje">No pudimos cargar las funciones. Probá de nuevo en un rato: tu crédito sigue en tu cuenta.</p>
+      <a class="btn-accion" routerLink="/perfil" [queryParams]="{ tab: 'entradas' }">Ir a Mis entradas</a>
+    }
+    @case ('ok') {
+      <p class="mensaje">
+        El cine canceló tu función de <strong>{{ pelicula() }}</strong>@if (fechaCancelada()) { del {{ fechaCancelada() | fechaLocal }}}
+        ({{ cantidad() }} {{ cantidad() === 1 ? 'butaca' : 'butacas' }}). Te acreditamos
+        <strong>{{ creditoCompra() | precioArs }}</strong> y hoy tenés <strong>{{ creditoCuenta() | precioArs }}</strong> de crédito.
+      </p>
+
+      @if (opciones().length === 0) {
+        <p class="sin-funciones" role="status">{{ sinFunciones }}</p>
+        <a class="btn-accion" routerLink="/peliculas">Ver la cartelera</a>
+      } @else {
+        <p class="mensaje">
+          Elegí otra función con lugar para {{ cantidad() === 1 ? 'tu butaca' : 'tus ' + cantidad() + ' butacas' }} (la más cercana primero):
+        </p>
+        <ul class="lista-funciones">
+          @for (o of opciones(); track o.id) {
+            <li>
+              <button type="button" class="opcion" (click)="elegir(o)">
+                <span class="fecha">{{ o.fecha_hora | fechaLocal }}</span>
+                <span class="detalle">{{ o.sala }} · {{ o.libres }} {{ o.libres === 1 ? 'butaca libre' : 'butacas libres' }}</span>
+                <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+              </button>
+            </li>
+          }
+        </ul>
+        <p class="nota">En el pago se aplica tu crédito; si la compra nueva cuesta más, la diferencia se paga normal.</p>
+      }
+    }
+  }
+</section>

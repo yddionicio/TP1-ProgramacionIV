@@ -5,7 +5,7 @@ import { AutenticacionService } from './auth.service';
 import { ToastService } from './toast.service';
 import { esObjetoInexistente } from './recompensas.service';
 import { esSinConexion } from '../utils/red';
-import { MAX_NOTIFICACIONES, Notificacion, agregarNotificacion, contarNoLeidas, urlInterna } from '../utils/notificaciones';
+import { MAX_NOTIFICACIONES, Notificacion, agregarNotificacion, contarNoLeidas, destinoNotificacion } from '../utils/notificaciones';
 
 export type EstadoNotificaciones = 'inactivo' | 'cargando' | 'ok' | 'sin_conexion' | 'error' | 'pendiente_base';
 /** Permiso de avisos del navegador ('no_soportado' si no hay Notification API). */
@@ -168,7 +168,7 @@ export class NotificacionesService {
     const reg = this.permisoAvisos() === 'granted' ? await this.registroServiceWorker() : null;
     if (reg) {
       try {
-        const url = urlInterna(n.url) ?? '/';
+        const url = destinoNotificacion(n) ?? '/';
         await reg.showNotification(n.titulo, {
           body: n.mensaje,
           icon: '/icons/icon-192x192.png',

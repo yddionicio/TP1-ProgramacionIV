@@ -135,7 +135,7 @@
                 }
                 <p class="credito-cine">Te acreditamos <strong>{{ creditoAcreditado(c) | precioArs }}</strong> como crédito en tu cuenta.</p>
                 @if (c.peliculaId) {
-                  <a class="btn-reubicar" [routerLink]="['/compra', c.peliculaId, 'funciones']" [queryParams]="{ reubicar: 1 }">
+                  <a class="btn-reubicar" [routerLink]="['/compra', 'reubicar', c.id]">
                     <span class="material-symbols-outlined" aria-hidden="true">event_repeat</span>
                     <span>Reubicarme</span>
                   </a>

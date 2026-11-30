@@ -64,6 +64,11 @@ export class MapaButacasComponent implements OnInit, OnDestroy {
   ofertaVencida = computed(() => !!this.oferta() && msRestantes(this.oferta()?.vence_en, this.ahoraMs()) === 0);
 
   funcionId = this.route.snapshot.paramMap.get('funcionId')!;
+  /** Compra cancelada por el cine desde la que se reubica (?reubicar=<compraId>); se pasa al checkout. */
+  reubicar = this.route.snapshot.queryParamMap.get('reubicar');
+  private get extrasNavegacion() {
+    return this.reubicar ? { queryParams: { reubicar: this.reubicar } } : {};
+  }
 
   cargando = signal<boolean>(true);
   error = signal<string | null>(null);
@@ -421,12 +426,12 @@ export class MapaButacasComponent implements OnInit, OnDestroy {
 
   continuarADulceria() {
     if (!this.puedeContinuar() || this.funcionCancelada()) return;
-    this.router.navigate(['/compra', this.funcionId, 'candy']);
+    this.router.navigate(['/compra', this.funcionId, 'candy'], this.extrasNavegacion);
   }
 
   omitirDulceria() {
     if (!this.puedeContinuar() || this.funcionCancelada()) return;
-    this.router.navigate(['/compra', this.funcionId, 'checkout']);
+    this.router.navigate(['/compra', this.funcionId, 'checkout'], this.extrasNavegacion);
   }
 
   // --- Formateadores visuales ---

@@ -53,6 +53,18 @@ export function urlInterna(url: string | null | undefined): string | null {
   return url && url.startsWith('/') && !url.startsWith('//') ? url : null;
 }
 
+/**
+ * Adónde lleva tocar una notificación. "Función cancelada" con la compra en `datos.compra_id` va directo a la
+ * oferta de reubicación; el resto, a su `url` interna.
+ */
+export function destinoNotificacion(n: Pick<Notificacion, 'tipo' | 'url' | 'datos'>): string | null {
+  const compraId = n.datos?.['compra_id'];
+  if (n.tipo === 'funcion_cancelada' && typeof compraId === 'string' && /^[0-9a-f-]{36}$/i.test(compraId)) {
+    return `/compra/reubicar/${compraId}`;
+  }
+  return urlInterna(n.url);
+}
+
 /** Ícono (Material Symbols) según el tipo de notificación; uno genérico para tipos nuevos. */
 export function iconoNotificacion(tipo: string | null | undefined): string {
   switch (tipo) {

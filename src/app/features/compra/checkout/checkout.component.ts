@@ -98,6 +98,8 @@ export class CheckoutComponent implements OnInit, OnDestroy {
 
   // Crédito de Cuenta
   usarCredito = signal(false);
+  /** Viene de la reubicación de una función cancelada (?reubicar=<compraId>): el crédito se activa solo. */
+  reubicar = this.route.snapshot.queryParamMap.get('reubicar');
 
   // Recompensas de Fidelización
   recompensasDisponibles = signal<Recompensa[]>([]);
@@ -201,8 +203,14 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     // Función cancelada por el cine: se muestra el aviso y no se redirige al mapa
     if (this.funcion()?.cancelada) return;
 
+    if (this.auth.usuarioActual()) {
+      // Saldo de crédito actualizado (una cancelación del cine pudo acreditar después de iniciar sesión)
+      try { await this.auth.refrescarPerfil(); } catch (e) { console.warn('No se pudo releer el perfil:', e); }
+    }
+    if (this.reubicar && Number(this.auth.usuarioActual()?.credito_cuenta || 0) > 0) this.usarCredito.set(true);
+
     if (this.estadoCompra.cantidadButacas() === 0) {
-      this.router.navigate(['/compra', this.funcionId, 'butacas']);
+      this.router.navigate(['/compra', this.funcionId, 'butacas'], { queryParamsHandling: 'preserve' });
       return;
     }
   }
@@ -394,7 +402,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
 
       if (this.estadoCompra.cantidadButacas() === 0) {
         this.toastService.error('No tenés butacas seleccionadas.');
-        this.router.navigate(['/compra', this.funcionId, 'butacas']);
+        this.router.navigate(['/compra', this.funcionId, 'butacas'], { queryParamsHandling: 'preserve' });
         return;
       }
 
@@ -486,11 +494,11 @@ export class CheckoutComponent implements OnInit, OnDestroy {
         ? `Las butacas ${nombres} ya fueron compradas por otra persona. Elegí otras en el mapa.${resto}`
         : 'Una de tus butacas ya fue comprada por otra persona. Revisá el mapa y elegí otra.'
     );
-    this.router.navigate(['/compra', this.funcionId, 'butacas']);
+    this.router.navigate(['/compra', this.funcionId, 'butacas'], { queryParamsHandling: 'preserve' });
     return true;
   }
 
   volverAlMapa(): void {
-    this.router.navigate(['/compra', this.funcionId, 'butacas']);
+    this.router.navigate(['/compra', this.funcionId, 'butacas'], { queryParamsHandling: 'preserve' });
   }
 }

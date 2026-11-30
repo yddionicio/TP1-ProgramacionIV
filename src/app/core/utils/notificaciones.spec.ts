@@ -1,4 +1,4 @@
-import { Notificacion, agregarNotificacion, contarNoLeidas, horaRelativa, urlInterna } from './notificaciones';
+import { Notificacion, agregarNotificacion, contarNoLeidas, horaRelativa, urlInterna, destinoNotificacion } from './notificaciones';
 
 const n = (id: string, creada_en: string, leida = false): Notificacion => ({
   id, usuario_id: 'u1', tipo: 'propuesta', titulo: 't' + id, mensaje: 'm', url: null, datos: null, leida, creada_en,
@@ -54,5 +54,12 @@ describe('urlInterna', () => {
     expect(urlInterna('https://otro.sitio')).toBeNull();
     expect(urlInterna('//otro.sitio')).toBeNull();
     expect(urlInterna(null)).toBeNull();
+  });
+
+  it('función cancelada con compra lleva a la reubicación; sin compra, a su url', () => {
+    const compra = '26bc189a-82e2-422a-a02c-a092efb36191';
+    expect(destinoNotificacion({ tipo: 'funcion_cancelada', url: '/perfil?tab=entradas', datos: { compra_id: compra } })).toBe(`/compra/reubicar/${compra}`);
+    expect(destinoNotificacion({ tipo: 'funcion_cancelada', url: '/perfil?tab=entradas', datos: { compra_id: '../x' } })).toBe('/perfil?tab=entradas');
+    expect(destinoNotificacion({ tipo: 'propuesta', url: '/perfil', datos: { compra_id: compra } })).toBe('/perfil');
   });
 });
