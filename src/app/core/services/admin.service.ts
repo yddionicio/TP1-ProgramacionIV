@@ -419,18 +419,8 @@ export class AdminService {
   }
 
   // ==========================================
-  // FASE 3: CANDY BAR
+  // CANDY BAR
   // ==========================================
-  async listarCategoriasCandy(): Promise<CategoriaProducto[]> {
-    const { data, error } = await this.supabase.client
-      .from('categorias_producto')
-      .select('*')
-      .order('nombre');
-
-    if (error) throw error;
-    return (data || []) as CategoriaProducto[];
-  }
-
   async listarProductosCandy(): Promise<ProductoCandy[]> {
     const { data, error } = await this.supabase.client
       .from('productos')

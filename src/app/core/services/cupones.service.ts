@@ -80,10 +80,4 @@ export class CuponesService {
       return null;
     }
   }
-
-  // Compatibilidad con código previo si algún otro componente lo llamaba
-  async obtenerDescuentoPrimeraCompra(usuarioId: string): Promise<number> {
-    const c = await this.obtenerCuponAutomatico(usuarioId);
-    return c ? c.porcentaje / 100 : 0;
-  }
 }

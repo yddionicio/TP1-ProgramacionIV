@@ -136,18 +136,4 @@ export class RecompensasService {
     }
     return { existe: true, datos: (data || []) as MovimientoPuntos[] };
   }
-
-  async obtenerMovimientosUsuario(usuarioId: string): Promise<MovimientoPuntos[]> {
-    const { data, error } = await this.supabase.client
-      .from('movimientos_puntos')
-      .select('*, recompensas(nombre)')
-      .eq('usuario_id', usuarioId)
-      .order('creado_en', { ascending: false });
-
-    if (error) {
-      console.warn('Error al obtener movimientos de puntos:', error);
-      return [];
-    }
-    return (data || []) as MovimientoPuntos[];
-  }
 }

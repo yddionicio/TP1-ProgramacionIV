@@ -63,10 +63,9 @@ describe('Validación del QR (partes puras)', () => {
     expect(normalizarCodigo('')).toBeNull();
   });
 
-  it('textoItem muestra el contenido del combo', () => {
+  it('textoItemHablado lee el contenido del combo (sin el signo ×)', () => {
     const combo = { nombre: 'Combo Pareja', cantidad: 1, contenido: [{ nombre: 'Gaseosa chica', cantidad: 2 }, { nombre: 'Pochoclo grande', cantidad: 1 }] };
-    expect(EmpleadoService.textoItem(combo)).toBe('Combo Pareja ×1: 2× Gaseosa chica + 1× Pochoclo grande');
     expect(EmpleadoService.textoItemHablado(combo)).toBe('Combo Pareja, 1: 2 Gaseosa chica, 1 Pochoclo grande');
-    expect(EmpleadoService.textoItem({ nombre: 'Combo Pareja', cantidad: 1, contenido: [] })).toBe('Combo Pareja ×1');
+    expect(EmpleadoService.textoItemHablado({ nombre: 'Combo Pareja', cantidad: 1, contenido: [] })).toBe('Combo Pareja, 1');
   });
 });

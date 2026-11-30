@@ -157,13 +157,7 @@ export class EmpleadoService {
     }));
   }
 
-  /** "Combo Pareja ×1: 1× Pochoclo grande + 2× Gaseosa chica" o "Chocolate ×2". */
-  static textoItem(p: ItemEntrega): string {
-    const base = `${p.nombre} ×${p.cantidad}`;
-    return p.contenido?.length ? `${base}: ${p.contenido.map((c) => `${c.cantidad}× ${c.nombre}`).join(' + ')}` : base;
-  }
-
-  /** Lo mismo para lectores de pantalla (sin el signo ×). */
+  /** Producto o combo para lectores de pantalla: "Combo Pareja, 1: 2 Gaseosa chica, 1 Pochoclo grande". */
   static textoItemHablado(p: ItemEntrega): string {
     const base = `${p.nombre}, ${p.cantidad}`;
     return p.contenido?.length ? `${base}: ${p.contenido.map((c) => `${c.cantidad} ${c.nombre}`).join(', ')}` : base;

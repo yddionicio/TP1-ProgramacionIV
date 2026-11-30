@@ -1,6 +1,5 @@
 import { Injectable, signal, computed, inject, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { Router } from '@angular/router';
 import { Butaca } from '../models/butaca.model';
 import { ButacasService } from './butacas.service';
 import { ToastService } from './toast.service';
@@ -31,7 +30,6 @@ export interface ProductosInvitado {
 @Injectable({ providedIn: 'root' })
 export class EstadoCompraService {
   private platformId = inject(PLATFORM_ID);
-  private router = inject(Router);
   private butacasService = inject(ButacasService);
   private toastService = inject(ToastService);
 
@@ -135,15 +133,6 @@ export class EstadoCompraService {
 
   quitarButaca(butacaId: string) {
     this.butacasSeleccionadas.set(this.butacasSeleccionadas().filter(b => b.id !== butacaId));
-    this.persistir();
-  }
-
-  actualizarCarrito(items: ItemCarrito[]) {
-    this.carrito.set(items);
-  }
-
-  limpiarSeleccion() {
-    this.butacasSeleccionadas.set([]);
     this.persistir();
   }
 
