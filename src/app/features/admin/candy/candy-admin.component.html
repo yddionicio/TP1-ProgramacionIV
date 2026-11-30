@@ -243,34 +243,51 @@
           </button>
         </header>
 
-        <form class="modal-body" (submit)="$event.preventDefault(); guardarProducto()">
+        <form class="modal-body" (submit)="$event.preventDefault(); guardarProducto()" novalidate>
+          @let errP = intentoProducto() ? erroresProducto() : {};
+          @if (categorias().length === 0) {
+            <!-- La base exige categoría: sin categorías no se puede crear un producto -->
+            <div class="aviso-sin-categorias" role="alert">
+              <span class="material-symbols-outlined" aria-hidden="true">category</span>
+              <p>Todavía no hay categorías: creá una antes de cargar productos.</p>
+              <button type="button" class="btn-cyan" (click)="irACrearCategoria()">Crear categoría</button>
+            </div>
+          }
           <div class="campo-grupo">
             <label class="campo-label" for="prod-nombre">Nombre *</label>
-            <input id="prod-nombre" type="text" [(ngModel)]="formProdNombre" name="prodNombre" required maxlength="80" placeholder="Ej: Pochoclos grandes" class="form-input" />
+            <input id="prod-nombre" type="text" [(ngModel)]="formProdNombre" name="prodNombre" required maxlength="80" placeholder="Ej: Pochoclos grandes" class="form-input"
+              [attr.aria-invalid]="!!errP.nombre" aria-describedby="prod-nombre-error" />
+            <span id="prod-nombre-error" class="error-campo-prod" aria-live="polite">{{ errP.nombre ?? '' }}</span>
           </div>
           <div class="campos-row-2">
             <div class="campo-grupo">
-              <label class="campo-label" for="prod-cat">Categoría</label>
-              <select id="prod-cat" [(ngModel)]="formProdCategoriaId" name="prodCat" class="form-select">
-                <option [ngValue]="null">Sin categoría</option>
+              <label class="campo-label" for="prod-cat">Categoría *</label>
+              <select id="prod-cat" [(ngModel)]="formProdCategoriaId" name="prodCat" class="form-select" required
+                [disabled]="categorias().length === 0" [attr.aria-invalid]="!!errP.categoria" aria-describedby="prod-cat-error">
+                <option [ngValue]="null" disabled>Elegí una categoría</option>
                 @for (c of categorias(); track c.id) {
                   <option [ngValue]="c.id">{{ c.nombre }}</option>
                 }
               </select>
+              <span id="prod-cat-error" class="error-campo-prod" aria-live="polite">{{ errP.categoria ?? '' }}</span>
             </div>
             <div class="campo-grupo">
               <label class="campo-label" for="prod-precio">Precio ($) *</label>
-              <input id="prod-precio" type="number" [(ngModel)]="formProdPrecio" name="prodPrecio" min="0" step="100" required class="form-input" />
+              <input id="prod-precio" type="number" [(ngModel)]="formProdPrecio" name="prodPrecio" min="0" step="100" required class="form-input"
+                [attr.aria-invalid]="!!errP.precio" aria-describedby="prod-precio-error" />
+              <span id="prod-precio-error" class="error-campo-prod" aria-live="polite">{{ errP.precio ?? '' }}</span>
             </div>
           </div>
           <div class="campo-grupo">
             <label class="campo-label" for="prod-img">Imagen (opcional)</label>
-            <input id="prod-img" type="url" [(ngModel)]="formProdImagenUrl" name="prodImg" placeholder="https://..." class="form-input" />
-            <span class="campo-ayuda">Dirección de una imagen. Si la dejás vacía se muestra un ícono.</span>
+            <input id="prod-img" type="url" [(ngModel)]="formProdImagenUrl" name="prodImg" placeholder="https://..." class="form-input"
+              [attr.aria-invalid]="!!errP.imagen" aria-describedby="prod-img-ayuda prod-img-error" />
+            <span id="prod-img-ayuda" class="campo-ayuda">Dirección de una imagen. Si la dejás vacía se muestra un ícono.</span>
+            <span id="prod-img-error" class="error-campo-prod" aria-live="polite">{{ errP.imagen ?? '' }}</span>
           </div>
           <footer class="modal-footer">
             <button type="button" class="btn-cancelar" (click)="cerrarModalProducto()" [disabled]="guardando()">Cancelar</button>
-            <button type="submit" class="btn-cyan" [disabled]="guardando() || !productoValido">
+            <button type="submit" class="btn-cyan" [disabled]="guardando() || categorias().length === 0">
               {{ guardando() ? 'Guardando...' : 'Guardar producto' }}
             </button>
           </footer>

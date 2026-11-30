@@ -795,3 +795,29 @@
     overflow-y: auto;
   }
 }
+
+// Validación del producto (la categoría es obligatoria en la base)
+.error-campo-prod {
+  min-height: 1.1em;
+  font-size: 0.8rem;
+  color: var(--color-peligro, #ff5c7a);
+}
+
+.form-input[aria-invalid='true'],
+.form-select[aria-invalid='true'] {
+  border-color: var(--color-peligro, #ff5c7a);
+}
+
+.aviso-sin-categorias {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-2, 8px);
+  padding: var(--espacio-3, 12px);
+  color: var(--color-texto, #fff);
+  background: var(--color-secundario-suave, rgba(255, 92, 122, 0.12));
+  border: 1px solid var(--color-secundario, #ff5c7a);
+  border-radius: var(--radio-md, 8px);
+
+  p { flex: 1 1 180px; margin: 0; }
+}

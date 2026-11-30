@@ -11,6 +11,7 @@ import {
 import { PrecioArsPipe } from '../../../core/pipes/precio-ars.pipe';
 import { ToastService } from '../../../core/services/toast.service';
 import { mensajeErrorAdmin } from '../../../core/utils/mensaje-error';
+import { ErroresProducto, esProductoValido, validarProducto } from '../../../core/utils/candy';
 import { DialogoConfirmacionComponent } from '../../../core/componentes/dialogo-confirmacion/dialogo-confirmacion.component';
 
 type Tab = 'productos' | 'combos' | 'categorias';
@@ -87,6 +88,7 @@ export class CandyAdminComponent implements OnInit {
   // Modal Producto
   modalProductoAbierto = signal(false);
   productoEnEdicion = signal<ProductoCandy | null>(null);
+  intentoProducto = signal(false);
   formProdNombre = '';
   formProdPrecio: number | null = 3500;
   formProdCategoriaId: number | null = null;
@@ -162,7 +164,9 @@ export class CandyAdminComponent implements OnInit {
     this.productoEnEdicion.set(p ?? null);
     this.formProdNombre = p?.nombre ?? '';
     this.formProdPrecio = p?.precio ?? 3500;
+    // Al crear, la primera categoría preseleccionada. Al editar, la del producto (si ya no existe, queda vacía y obliga a elegir)
     this.formProdCategoriaId = p ? (p.categoria_id ?? null) : (this.categorias()[0]?.id ?? null);
+    this.intentoProducto.set(false);
     this.formProdImagenUrl = p?.imagen_url ?? '';
     this.modalProductoAbierto.set(true);
   }
@@ -172,21 +176,25 @@ export class CandyAdminComponent implements OnInit {
     this.modalProductoAbierto.set(false);
   }
 
-  get productoValido(): boolean {
-    const precio = Number(this.formProdPrecio);
-    return !!this.formProdNombre.trim() && this.formProdPrecio !== null && Number.isFinite(precio) && precio >= 0;
+  /** Errores del formulario de producto (la base exige categoría: categoria_id NOT NULL). */
+  erroresProducto(): ErroresProducto {
+    return validarProducto(
+      { nombre: this.formProdNombre, precio: this.formProdPrecio, categoriaId: this.formProdCategoriaId, imagenUrl: this.formProdImagenUrl },
+      this.categorias().map((c) => c.id).filter((id): id is number => id !== null && id !== undefined)
+    );
+  }
+
+  /** Sin categorías no se puede cargar un producto: lleva a crear una. */
+  irACrearCategoria(): void {
+    this.modalProductoAbierto.set(false);
+    this.tabActivo.set('categorias');
+    this.abrirModalCategoria();
   }
 
   async guardarProducto(): Promise<void> {
-    if (!this.productoValido) {
-      this.toast.aviso('Completá el nombre y un precio válido (0 o más).');
-      return;
-    }
+    this.intentoProducto.set(true);
+    if (!esProductoValido(this.erroresProducto()) || this.guardando()) return;
     const url = this.formProdImagenUrl.trim();
-    if (url && !/^https?:\/\//i.test(url)) {
-      this.toast.aviso('La imagen tiene que ser una dirección que empiece con http:// o https://.');
-      return;
-    }
     this.guardando.set(true);
     const editando = !!this.productoEnEdicion();
     try {

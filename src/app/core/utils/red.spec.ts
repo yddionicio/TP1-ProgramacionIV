@@ -51,6 +51,9 @@ describe('mensajeErrorAdmin', () => {
     );
     expect(mensajeErrorAdmin({ code: '23505' }, 'crear el género')).toBe('No se pudo crear el género: ya existe uno con ese nombre.');
     expect(mensajeErrorAdmin({ code: '42501' }, 'guardar')).toContain('no tiene permiso');
+    expect(mensajeErrorAdmin({ code: '23502', message: 'null value in column "categoria_id" of relation "productos" violates not-null constraint' }, 'guardar el producto')).toBe(
+      'No se pudo guardar el producto: falta completar un dato obligatorio (categoria_id).'
+    );
     expect(mensajeErrorAdmin({ message: 'otro' }, 'guardar')).toBe('No se pudo guardar: otro');
     expect(mensajeErrorAdmin(null, 'guardar')).toBe('No se pudo guardar.');
   });
