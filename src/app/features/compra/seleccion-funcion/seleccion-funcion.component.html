@@ -95,6 +95,9 @@
               <div class="tarjeta-funcion" [class.sin-conexion]="!pwa.estaConectado()" (click)="elegir(f.id)">
                 <div class="funcion-hora-col">
                   <span class="hora-texto">{{ f.fecha_hora | fechaLocal:'hora' }} hs</span>
+                  @if (agotada(f)) {
+                    <span class="badge-agotada">Agotada</span>
+                  }
                   <span class="sala-nombre">{{ f.salas?.nombre || 'Sala Principal' }}</span>
                 </div>
 
@@ -112,6 +115,27 @@
                     </div>
                   }
 
+                  @if (agotada(f)) {
+                    @if (miEspera(f); as me) {
+                      <div class="estado-espera" (click)="$event.stopPropagation()">
+                        @if (me.estado === 'notificada') {
+                          <a class="btn-seleccionar" [routerLink]="['/compra', f.id, 'butacas']">¡Te toca comprar!</a>
+                        } @else {
+                          <span class="texto-posicion">Estás en la lista: posición {{ me.posicion }}</span>
+                        }
+                        <button type="button" class="btn-salir-espera" [disabled]="procesandoEspera()" (click)="salirEspera(f, $event)">Salir de la lista</button>
+                      </div>
+                    } @else if (auth.usuarioActual()) {
+                      <button type="button" class="btn-espera" [disabled]="!pwa.estaConectado()" (click)="abrirEspera(f, $event)">
+                        <span class="material-symbols-outlined" aria-hidden="true">hourglass_top</span>
+                        <span>Anotarme en la lista de espera</span>
+                      </button>
+                    } @else {
+                      <a class="btn-espera" routerLink="/auth/login" [queryParams]="{ returnUrl: '/compra/' + f.pelicula_id + '/funciones' }" (click)="$event.stopPropagation()">
+                        Iniciá sesión para anotarte
+                      </a>
+                    }
+                  } @else {
                   <button
                     type="button"
                     class="btn-seleccionar"
@@ -122,6 +146,7 @@
                     <span>Elegir Butacas</span>
                     <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
                   </button>
+                  }
                 </div>
               </div>
             }
@@ -136,3 +161,32 @@
     }
   </div>
 </div>
+
+@if (modalEspera(); as f) {
+  <div class="espera-fondo" (click)="modalEspera.set(null)">
+    <div class="espera-dialogo" role="dialog" aria-modal="true" aria-labelledby="titulo-espera" (click)="$event.stopPropagation()" (keydown.escape)="modalEspera.set(null)">
+      <h2 id="titulo-espera">Lista de espera</h2>
+      <p class="espera-funcion">{{ pelicula()?.nombre }} · {{ f.fecha_hora | fechaLocal: 'completa' }} hs · {{ f.salas?.nombre }}</p>
+      <ul class="espera-reglas">
+        <li>La función está agotada. Si alguien cancela, te avisamos (en la campana y, si los activaste, con un aviso del navegador).</li>
+        <li>Cuando te toque, te reservamos las butacas que se liberen y tenés unos minutos para comprarlas antes de que pasen a la siguiente persona.</li>
+        <li>Podés salir de la lista cuando quieras desde "Mis esperas".</li>
+      </ul>
+      <label for="cantidad-espera">¿Cuántas butacas querés?</label>
+      <select id="cantidad-espera" [(ngModel)]="cantidadEspera" name="cantidadEspera">
+        @for (n of cantidades; track n) {
+          <option [ngValue]="n">{{ n }}</option>
+        }
+      </select>
+      @if (errorEspera()) {
+        <p class="espera-error" role="alert">{{ errorEspera() }}</p>
+      }
+      <div class="espera-botones">
+        <button type="button" class="btn-salir-espera" (click)="modalEspera.set(null)">Cancelar</button>
+        <button type="button" class="btn-seleccionar" [disabled]="procesandoEspera()" (click)="confirmarEspera()">
+          {{ procesandoEspera() ? 'Anotando...' : 'Anotarme' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
