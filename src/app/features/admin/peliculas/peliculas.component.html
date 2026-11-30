@@ -143,6 +143,15 @@
         </header>
 
         <form class="modal-body" (submit)="$event.preventDefault(); guardar()">
+          @if (propuestaEnCurso(); as prop) {
+            <p class="aviso-propuesta" role="status">
+              <span class="material-symbols-outlined" aria-hidden="true">lightbulb</span>
+              <span>
+                Película propuesta por un cliente: <strong>{{ prop.titulo }}</strong>. Cargamos el nombre y la sinopsis;
+                completá el resto. Al guardar se vincula con la propuesta.
+              </span>
+            </p>
+          }
           <div class="form-cols">
             <!-- Columna Izquierda: Póster y Previsualización -->
             <div class="col-poster">

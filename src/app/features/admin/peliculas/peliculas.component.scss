@@ -847,3 +847,22 @@
     background-position: -200% 0;
   }
 }
+
+// Alta que viene de una propuesta de cliente
+.aviso-propuesta {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espacio-2);
+  margin: 0 0 var(--espacio-3);
+  padding: var(--espacio-2) var(--espacio-3);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--color-texto);
+  background: var(--color-primario-suave);
+  border: 1px solid var(--color-primario-brillo);
+  border-radius: var(--radio-md);
+
+  .material-symbols-outlined {
+    color: var(--color-primario);
+  }
+}

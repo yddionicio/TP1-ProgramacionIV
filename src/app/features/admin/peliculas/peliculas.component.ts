@@ -5,6 +5,8 @@ import { AdminService, PeliculaAdmin, Genero } from '../../../core/services/admi
 import { PrecioArsPipe } from '../../../core/pipes/precio-ars.pipe';
 
 import { ToastService } from '../../../core/services/toast.service';
+import { PropuestasService, PropuestaParaPelicula } from '../../../core/services/propuestas.service';
+import { mensajeErrorAdmin } from '../../../core/utils/mensaje-error';
 import { DialogoConfirmacionComponent } from '../../../core/componentes/dialogo-confirmacion/dialogo-confirmacion.component';
 @Component({
   selector: 'app-peliculas',
@@ -16,6 +18,7 @@ import { DialogoConfirmacionComponent } from '../../../core/componentes/dialogo-
 export class PeliculasComponent implements OnInit {
   private adminService = inject(AdminService);
   private toast = inject(ToastService);
+  private propuestasService = inject(PropuestasService);
 
   cargando = signal(true);
   guardando = signal(false);
@@ -36,6 +39,8 @@ export class PeliculasComponent implements OnInit {
 
   // Modal Estado
   modalAbierto = signal(false);
+  /** Propuesta de un cliente que originó esta alta (llega en el state de la navegación desde Propuestas). */
+  propuestaEnCurso = signal<PropuestaParaPelicula | null>(null);
   modalModo = signal<'crear' | 'editar'>('crear');
   peliculaEnEdicion = signal<Partial<PeliculaAdmin> | null>(null);
 
@@ -89,6 +94,19 @@ export class PeliculasComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     await this.cargarDatos();
+    this.abrirDesdePropuesta();
+  }
+
+  /** Si se llegó desde Propuestas → Aceptar / Crear película, abre Crear con nombre y sinopsis cargados. */
+  private abrirDesdePropuesta(): void {
+    const p = (typeof history !== 'undefined' ? history.state?.propuesta : null) as PropuestaParaPelicula | null;
+    if (!p?.id) return;
+    // Se quita del state para que una recarga no vuelva a abrir el modal
+    history.replaceState({ ...history.state, propuesta: null }, '');
+    this.abrirModalCrear();
+    this.formNombre = p.titulo ?? '';
+    this.formSinopsis = p.descripcion ?? '';
+    this.propuestaEnCurso.set(p);
   }
 
   async cargarDatos(): Promise<void> {
@@ -108,6 +126,7 @@ export class PeliculasComponent implements OnInit {
   }
 
   abrirModalCrear(): void {
+    this.propuestaEnCurso.set(null);
     this.modalModo.set('crear');
     this.peliculaEnEdicion.set(null);
     this.formNombre = '';
@@ -131,6 +150,7 @@ export class PeliculasComponent implements OnInit {
   }
 
   abrirModalEditar(p: PeliculaAdmin): void {
+    this.propuestaEnCurso.set(null);
     this.modalModo.set('editar');
     this.peliculaEnEdicion.set(p);
     this.formNombre = p.nombre;
@@ -168,8 +188,10 @@ export class PeliculasComponent implements OnInit {
     this.modalAbierto.set(true);
   }
 
+  /** Si se cierra sin guardar, la propuesta queda aceptada sin película (se retoma desde Propuestas). */
   cerrarModal(): void {
     this.modalAbierto.set(false);
+    this.propuestaEnCurso.set(null);
   }
 
   toggleFormato(f: string): void {
@@ -232,11 +254,22 @@ export class PeliculasComponent implements OnInit {
         precio_preventa: this.formTienePreventa ? Number(this.formPrecioPreventa) : null,
       };
 
-      await this.adminService.guardarPelicula(
+      const guardada = await this.adminService.guardarPelicula(
         payload,
         this.formGenerosSeleccionados,
         this.archivoPosterSeleccionado
       );
+
+      const propuesta = this.propuestaEnCurso();
+      if (propuesta && !payload.id && guardada?.id) {
+        try {
+          await this.propuestasService.vincularPelicula(propuesta.id, guardada.id);
+          this.toast.exito(`Película creada y vinculada a la propuesta "${propuesta.titulo}".`);
+        } catch (e: any) {
+          console.error('No se pudo vincular la propuesta con la película:', e);
+          this.toast.error(mensajeErrorAdmin(e, 'vincular la propuesta con la película (la película sí se creó)'));
+        }
+      }
 
       this.cerrarModal();
       await this.cargarDatos();

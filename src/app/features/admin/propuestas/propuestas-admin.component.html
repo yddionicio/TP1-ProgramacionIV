@@ -1,0 +1,124 @@
+<div class="candy-page propuestas-page">
+  <header class="seccion-header">
+    <div class="header-titulos">
+      <div class="badge-seccion">
+        <span class="material-symbols-outlined" aria-hidden="true">lightbulb</span>
+        <span>Clientes</span>
+      </div>
+      <h1 class="titulo-principal">Propuestas de películas</h1>
+      <p class="subtitulo">
+        Películas que proponen los clientes. Al aceptar se abre Crear película con los datos cargados; al aceptar o
+        rechazar, el cliente recibe un aviso.
+      </p>
+    </div>
+  </header>
+
+  <div class="filtros-propuestas" role="group" aria-label="Filtrar por estado">
+    @for (f of filtros; track f.id) {
+      <button type="button" class="chip-filtro" [class.activo]="filtro() === f.id" [attr.aria-pressed]="filtro() === f.id" (click)="filtro.set(f.id)">
+        {{ f.etiqueta }} ({{ cantidad()[f.id] }})
+      </button>
+    }
+  </div>
+
+  @if (cargando()) {
+    <div class="cargando-box" role="status">
+      <span class="material-symbols-outlined girando" aria-hidden="true">sync</span>
+      <span>Cargando propuestas...</span>
+    </div>
+  } @else if (error()) {
+    <div class="estado-vacio" role="alert">
+      <span class="material-symbols-outlined icono-vacio" aria-hidden="true">error</span>
+      <h3>No pudimos cargar las propuestas</h3>
+      <p>{{ error() }}</p>
+      <button type="button" class="btn-cyan" (click)="cargar()">Reintentar</button>
+    </div>
+  } @else if (visibles().length === 0) {
+    <div class="estado-vacio">
+      <span class="material-symbols-outlined icono-vacio" aria-hidden="true">lightbulb</span>
+      <h3>{{ filtro() === 'todas' ? 'Todavía no hay propuestas' : 'No hay propuestas con ese estado' }}</h3>
+    </div>
+  } @else {
+    <ul class="lista-propuestas" role="list">
+      @for (p of visibles(); track p.id) {
+        <li class="propuesta-card" [class]="'propuesta-card ' + p.estado">
+          <div class="propuesta-cabecera">
+            <div>
+              <h2 class="propuesta-titulo">{{ p.titulo }}</h2>
+              <p class="propuesta-meta">
+                <span class="material-symbols-outlined" aria-hidden="true">person</span>
+                {{ autor(p) }} · {{ p.creada_en | fechaLocal: 'completa' }}
+              </p>
+            </div>
+            <span class="badge-estado" [class]="'badge-estado ' + p.estado">{{ etiquetaEstado[p.estado] }}</span>
+          </div>
+
+          <dl class="propuesta-datos">
+            <dt>Descripción</dt>
+            <dd>{{ p.descripcion }}</dd>
+            <dt>¿Por qué la quiere ver en el cine?</dt>
+            <dd>{{ p.motivo }}</dd>
+            @if (p.estado === 'rechazada' && p.motivo_resolucion) {
+              <dt>Motivo del rechazo</dt>
+              <dd>{{ p.motivo_resolucion }}</dd>
+            }
+            @if (p.resuelta_en) {
+              <dt>Resuelta</dt>
+              <dd>{{ p.resuelta_en | fechaLocal: 'completa' }}</dd>
+            }
+          </dl>
+
+          @if (p.estado === 'pendiente') {
+            <div class="propuesta-acciones">
+              <button type="button" class="btn-cyan" [disabled]="!!procesandoId()" (click)="aceptar(p)">
+                <span class="material-symbols-outlined" aria-hidden="true">check</span>
+                <span>{{ procesandoId() === p.id ? 'Aceptando...' : 'Aceptar' }}</span>
+              </button>
+              <button type="button" class="btn-rechazar" [disabled]="!!procesandoId()" (click)="pedirRechazo(p)">
+                <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                <span>Rechazar</span>
+              </button>
+            </div>
+          } @else if (p.estado === 'aceptada' && !p.pelicula_id) {
+            <div class="propuesta-acciones">
+              <p class="aviso-sin-pelicula">Aceptada, pero todavía no se creó la película.</p>
+              <button type="button" class="btn-cyan" (click)="irACrearPelicula(p)">
+                <span class="material-symbols-outlined" aria-hidden="true">movie</span>
+                <span>Crear película</span>
+              </button>
+            </div>
+          } @else if (p.estado === 'aceptada') {
+            <p class="aviso-vinculada">
+              <span class="material-symbols-outlined" aria-hidden="true">link</span>
+              Película creada y vinculada.
+            </p>
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  @if (aRechazar(); as p) {
+    <app-dialogo-confirmacion
+      titulo="¿Rechazar la propuesta?"
+      icono="block"
+      textoConfirmar="Rechazar"
+      iconoConfirmar="close"
+      textoProcesando="Rechazando..."
+      [procesando]="procesandoId() === p.id"
+      (cancelar)="aRechazar.set(null)"
+      (confirmar)="confirmarRechazo()"
+    >
+      <p>Vas a rechazar <strong>"{{ p.titulo }}"</strong> de {{ autor(p) }}. El cliente recibe un aviso.</p>
+      <label class="label-motivo" for="motivo-rechazo">Motivo (opcional, lo ve el cliente)</label>
+      <textarea
+        id="motivo-rechazo"
+        class="textarea-motivo"
+        rows="3"
+        maxlength="500"
+        [(ngModel)]="motivoRechazo"
+        name="motivoRechazo"
+      ></textarea>
+    </app-dialogo-confirmacion>
+  }
+</div>

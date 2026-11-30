@@ -60,6 +60,12 @@ export const ADMIN_ROUTES: Routes = [
         title: 'Recompensas y Fidelización • CineApp Admin',
       },
       {
+        path: 'propuestas',
+        loadComponent: () =>
+          import('./propuestas/propuestas-admin.component').then((m) => m.PropuestasAdminComponent),
+        title: 'Propuestas • CineApp Admin',
+      },
+      {
         path: 'usuarios',
         loadComponent: () =>
           import('./usuarios/usuarios-admin.component').then((m) => m.UsuariosAdminComponent),
