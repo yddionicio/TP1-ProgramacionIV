@@ -1,6 +1,6 @@
 # CineApp
 
-Aplicación web progresiva (PWA) para un complejo de cine: cartelera, compra de entradas con mapa de butacas en vivo, candy bar, cupones, puntos, crédito por cancelación, reseñas, lista de espera para funciones agotadas, propuestas de películas, notificaciones en vivo, validación de entradas con QR para el personal y un panel de administración (incluida la cancelación de una función completa).
+Aplicación web progresiva (PWA) para un complejo de cine: cartelera, compra de entradas con mapa de butacas en vivo, candy bar, cupones, puntos, crédito por cancelación, reseñas, lista de espera para funciones agotadas, propuestas de películas, notificaciones en vivo, validación de entradas con QR para el personal y un panel de administración (incluida la cancelación de una función completa) con roles personalizados que dan acceso solo a algunas secciones.
 
 Trabajo práctico final de **Programación IV** (UTN). Autora: **Yamila Dionicio**.
 
@@ -105,12 +105,12 @@ src/
 │   │   ├── componentes/               # diálogo de confirmación, estado "Sin conexión", campana de notificaciones,
 │   │   │                              #   "Función cancelada"
 │   │   ├── directives/                # alternar-password, img-fallback, solo-rol
-│   │   ├── guards/                    # auth, admin, staff, solo-invitados (+ desvío a /sin-conexion)
+│   │   ├── guards/                    # auth, staff, solo-invitados, panel y sección (permisos) y desvío a /sin-conexion
 │   │   ├── models/                    # interfaces de datos (película, función, butaca, ...)
 │   │   ├── pipes/                     # precio-ars, fecha-local, duracion, fuerza-password
 │   │   ├── services/                  # acceso a Supabase y estado de la compra (uno por dominio)
 │   │   └── utils/                     # funciones puras (con pruebas): comprobante, precios, validadores, red,
-│   │                                  #   errores, notificaciones, propuestas, cancelacion, lista-espera
+│   │                                  #   errores, notificaciones, propuestas, cancelacion, lista-espera, permisos
 │   └── features/                      # una carpeta por área, con carga diferida
 │       ├── movies/                    # cartelera, detalle, búsqueda, reseñas
 │       ├── compra/                    # selección de función, mapa de butacas, checkout, confirmación
@@ -118,7 +118,7 @@ src/
 │       │                              #   mis propuestas, puntos y crédito)
 │       ├── empleado/                  # validación de QR (ingreso y candy)
 │       ├── admin/                     # panel: películas, géneros, salas, funciones, candy, cupones,
-│       │                              #   recompensas, propuestas, usuarios, reportes, log
+│       │                              #   recompensas, propuestas, usuarios, roles, reportes, log
 │       ├── sin-conexion/              # ruta protegida abierta sin red (la sesión sigue abierta)
 │       └── no-encontrada/             # página 404
 ├── environments/                      # URL de Supabase y clave pública
@@ -154,6 +154,7 @@ Esta lista se armó leyendo el código: qué `.from()`, `.rpc()`, canales de Rea
 | `notificaciones` | Avisos para cada usuario (tipo, título, mensaje, url, leída). Las filas las crea solo la base; el usuario lee las suyas y solo puede cambiar `leida`. | `notificaciones.service` |
 | `propuestas_peliculas` | Películas que proponen los clientes (título, descripción, motivo; estado pendiente, aceptada o rechazada). Un índice único permite una sola pendiente por usuario. El cliente lee las suyas e inserta solo título, descripción y motivo; el administrador lee todas. | `propuestas.service` |
 | `lista_espera` | Lista de espera de funciones agotadas: usuario, función, cantidad (1 a 6), estado (`esperando`, `notificada`, `comprada`, `vencida`, `cancelada`), `vence_en` y butacas reservadas. Una sola entrada activa por usuario y función. El usuario lee las suyas y el administrador todas; está en Realtime. | `lista-espera.service` |
+| `roles_personalizados`, `roles_permisos`, `usuario_rol_personalizado` | Roles personalizados: nombre y descripción, los permisos por sección de cada rol y qué usuario tiene cuál (uno por usuario). El administrador las lee; cada usuario lee su propia asignación. Nadie escribe directo: solo por RPC. | `roles.service` |
 
 ### Vistas
 
@@ -182,6 +183,9 @@ Esta lista se armó leyendo el código: qué `.from()`, `.rpc()`, canales de Rea
 | `unirse_lista_espera`, `salir_lista_espera` | Anotarse (solo si no quedan butacas, 1 a 6) y salir o rechazar una oferta. | `lista-espera.service` |
 | `mis_listas_espera` | Listas propias (activas y de los últimos 7 días) con posición, oferta y `vence_en`; procesa los vencimientos propios al llamarla. | `lista-espera.service` |
 | `procesar_lista_espera` | Reparte butacas liberadas y vence ofertas de una función (respaldo de la tarea periódica; el mapa la llama al abrirse). | `lista-espera.service` |
+| `mis_permisos` | Permisos del panel del usuario con sesión: todos para el administrador (incluido `usuarios`), los de su rol personalizado para el resto, o ninguno. | `permisos.service` |
+| `guardar_rol_personalizado`, `eliminar_rol_personalizado` | Crear o editar un rol (nombre 2 a 50 y único, al menos un permiso) y eliminarlo (devuelve cuántos usuarios lo perdieron). Solo el administrador. | `roles.service` |
+| `asignar_rol_personalizado` | Asignar o quitar (`null`) el rol personalizado de un usuario; le envía una notificación `rol_asignado`. Solo el administrador. | `roles.service` |
 
 ### Realtime y Storage
 
@@ -208,10 +212,13 @@ El front oculta lo que no corresponde (guards y la directiva `*appSoloRol`), per
 | Lista de espera de funciones agotadas (Mis esperas) | Ve "Iniciá sesión para anotarte" | ✅ | ✅ | ✅ |
 | Proponer películas (una pendiente a la vez) en Mis propuestas | ❌ | ✅ | ✅ | ✅ |
 | Validar QR (ingreso y candy) en `/empleado` | ❌ | ❌ | ✅ | ✅ |
-| Panel `/admin`: catálogo, salas, funciones (incluida cancelar una función completa), candy, cupones, recompensas, propuestas, usuarios y roles, reportes, log | ❌ | ❌ | ❌ | ✅ |
+| Panel `/admin`: catálogo, salas, funciones (incluida cancelar una función completa), candy, cupones, recompensas, propuestas, reportes, log | ❌ | Solo las secciones de su rol personalizado | Solo las secciones de su rol personalizado | ✅ todas |
+| Usuarios y Roles del panel (asignar roles y roles personalizados) | ❌ | ❌ | ❌ | ✅ |
 | Reubicarse con el crédito si el cine cancela la función | Reintegro en boletería | ✅ | ✅ | ✅ |
 
-Guards: `authGuard` (perfil), `staffGuard` (empleado o administrador), `adminGuard` (administrador) y `soloInvitadosGuard` (login y registro solo sin sesión). Esperan a que cargue el perfil antes de decidir, para no expulsar a alguien que ya tenía sesión.
+**Roles personalizados.** Los tres roles (cliente, empleado, administrador) no cambian. Un rol personalizado es un conjunto de permisos por sección del panel que se asigna aparte a un usuario: `reportes` (Dashboard y Reportes), `peliculas` (Películas y Géneros), `salas`, `funciones`, `candy`, `cupones` (Cupones y Config), `recompensas`, `log` y `propuestas`. El administrador siempre puede todo.
+
+Guards: `authGuard` (perfil), `staffGuard` (empleado o administrador), `panelGuard` (administrador o alguien con al menos un permiso), `seccionGuard` (el permiso de cada sección; si no lo tiene, lo lleva a su primera sección) y `soloInvitadosGuard` (login y registro solo sin sesión). Esperan a que cargue el perfil antes de decidir, para no expulsar a alguien que ya tenía sesión.
 
 ## Decisiones de diseño
 
@@ -230,6 +237,7 @@ Guards: `authGuard` (perfil), `staffGuard` (empleado o administrador), `adminGua
 - **`credito_total` de `cancelar_funcion` incluye a los invitados.** Es el total devuelto (crédito a cuentas + reintegros en boletería). El panel lo separa: "Crédito acreditado a cuentas" (`credito_total` menos lo de `invitados`) y "Total devuelto".
 - **Lista de espera con reserva de las butacas liberadas.** Solo se puede anotar quien tiene cuenta y solo si la función está agotada; cada persona pide de 1 a 6 butacas. Cuando se libera una butaca (una cancelación, un rechazo o una oferta vencida), la base la **reserva** para la primera persona de la lista (hasta la cantidad que pidió; lo que sobra pasa a la siguiente) por `espera_minutos` minutos y le crea una notificación. Mientras dura la reserva, las butacas se ven ocupadas para los demás y libres y preseleccionadas para su dueño, que puede comprarlas con el checkout de siempre. Reservar en lugar de solo avisar evita que otra persona se las lleve mientras el avisado llega a comprar. El **vencimiento** lo hace una tarea de la base cada minuto (y además `mis_listas_espera` y el mapa lo procesan al abrirse); no depende de que el usuario tenga la app abierta. Los avisos son dentro de la app (campana y "Mis esperas" en vivo) y del navegador con la app abierta o instalada: no hay push con la app cerrada por la restricción de no tener backend propio. Si el cine cancela la función, la lista se cierra y cada persona recibe un aviso. Probado de punta a punta: [docs/PRUEBA_LISTA_ESPERA.md](docs/PRUEBA_LISTA_ESPERA.md).
 - **La lista de espera es un historial.** Si alguien compró con su oferta, su entrada de la lista queda `comprada` aunque después se cancele esa compra (por el cliente o porque el cine cancela la función): la cancelación se ve en la compra (Mis entradas), no en la lista. Es el comportamiento esperado.
+- **Roles personalizados por sección.** Un permiso por sección, sin separar "ver" de "gestionar": quien tiene `funciones` puede ver y operar esa sección (más simple de entender y de asignar). La asignación vive en una **tabla aparte** (`usuario_rol_personalizado`) y no en `usuarios.rol`: así un usuario no puede darse permisos editando su perfil, y solo el administrador la escribe por RPC (evita la escalada de privilegios). Las políticas RLS nuevas son **adicionales**: suman acceso a quien tiene el permiso y no reemplazan las del administrador. El front esconde el menú y protege las rutas, pero quien decide es la base (un 42501 se muestra como "tu usuario no tiene permiso"). Si `mis_permisos` fallara, el administrador conserva el panel completo. Probado de punta a punta: [docs/PRUEBA_ROLES.md](docs/PRUEBA_ROLES.md).
 - **Propuestas de películas.** Al aceptar, el administrador va a Crear película con nombre y sinopsis precargados (por el *state* de la navegación); al guardar, la película se vincula con la propuesta. Si cierra sin guardar, la propuesta queda aceptada sin película y se retoma con "Crear película" desde Propuestas.
 
 ## Cómo correrlo localmente
@@ -292,7 +300,7 @@ Al final de `netlify.toml` hay notas equivalentes para Vercel y Firebase Hosting
 npm test -- --watch=false
 ```
 
-Corren con el *builder* de pruebas de Angular (Vitest + jsdom). Son **93 pruebas en 9 archivos**, todas sobre lógica pura. **No consultan la base.**
+Corren con el *builder* de pruebas de Angular (Vitest + jsdom). Son **102 pruebas en 10 archivos**, todas sobre lógica pura. **No consultan la base.**
 
 | Archivo | Qué prueba |
 |---|---|
@@ -302,6 +310,7 @@ Corren con el *builder* de pruebas de Angular (Vitest + jsdom). Son **93 pruebas
 | [core/utils/comprobante.spec.ts](src/app/core/utils/comprobante.spec.ts) | Armado del comprobante desde la compra, nombres de butacas y contenido de los combos. |
 | [core/utils/red.spec.ts](src/app/core/utils/red.spec.ts) | "Sin conexión" frente a errores de la base, días y fecha-hora en hora de Buenos Aires, mensajes de error del panel y partes puras de la validación del QR. |
 | [core/utils/notificaciones.spec.ts](src/app/core/utils/notificaciones.spec.ts) | Contador de no leídas, alta en vivo sin duplicados y recortada a 50, hora relativa y URLs internas. |
+| [core/utils/permisos.spec.ts](src/app/core/utils/permisos.spec.ts) | Mapa sección → permiso, secciones permitidas en el orden del menú, primera sección, validación del formulario de roles e ícono de `rol_asignado`. |
 | [core/utils/cancelacion.spec.ts](src/app/core/utils/cancelacion.spec.ts) | Motivo de la cancelación (5 a 500), resultado de `cancelar_funcion`, filas de invitados a reintegrar, resumen previo (crédito y reintegro) e insignia según estado y `cancelada_por`. |
 | [core/utils/lista-espera.spec.ts](src/app/core/utils/lista-espera.spec.ts) | Cantidad de la lista de espera (1 a 6), insignias por estado, cuenta regresiva, hora en Buenos Aires, mensajes y reserva vencida. |
 | [core/utils/propuestas.spec.ts](src/app/core/utils/propuestas.spec.ts) | Límites del formulario (2–150 y 10–1000 sin contar espacios de los extremos), mensajes de error, traducción del índice único y orden (pendientes primero). |
@@ -321,6 +330,7 @@ Con el build de producción, en 375, 768 y 1280 px:
 - Propuestas y notificaciones: enviar, una segunda rechazada por el índice único con mensaje amable, aceptar (Crear película precargada) y rechazar con motivo; la notificación llega en vivo a la campana (unos 2 s) y, con permiso, como aviso del sistema por el service worker.
 - Cancelación de una función por el cine, con la RPC real: 3 compras (con cuenta, con crédito usado y de invitado), crédito y puntos exactos, aviso en vivo, reubicación con el crédito, comprobante del invitado y sala liberada ([docs/PRUEBA_CANCELACION.md](docs/PRUEBA_CANCELACION.md)).
 - Lista de espera en una sala de 3 butacas: Agotada, posiciones, oferta en vivo al cancelar (unos 2,5 s), butacas reservadas para el resto, compra con la oferta, vencimiento, rechazo y cierre al cancelar la función ([docs/PRUEBA_LISTA_ESPERA.md](docs/PRUEBA_LISTA_ESPERA.md)).
+- Roles personalizados con la base real: "Solo reportes" asignado a un cliente (aviso en vivo, panel solo con Dashboard y Reportes, los mismos números que el administrador, redirección al abrir otras secciones por URL), ampliado con Funciones y reemplazado por "Moderación" (Propuestas y Log con nombres de usuario); al eliminar los roles, el cliente vuelve a no tener panel ([docs/PRUEBA_ROLES.md](docs/PRUEBA_ROLES.md)).
 - Accesibilidad de las pantallas nuevas (Mis propuestas, Mis esperas, campana abierta, Propuestas del panel, modal de cancelar función): 0 violaciones con axe-core y Lighthouse móvil 100 en accesibilidad y buenas prácticas.
 
 ## Temas de la cursada aplicados
@@ -328,7 +338,7 @@ Con el build de producción, en 375, 768 y 1280 px:
 | Tema | Dónde |
 |---|---|
 | Rutas y *lazy loading* | [app.routes.ts](src/app/app.routes.ts) con `loadChildren` / `loadComponent`. Rutas por área en `features/*/…routes.ts`, más una página 404. |
-| Guards | [core/guards](src/app/core/guards): `authGuard`, `adminGuard`, `staffGuard`, `soloInvitadosGuard`. |
+| Guards | [core/guards](src/app/core/guards): `authGuard`, `staffGuard`, `soloInvitadosGuard`, y `panelGuard` / `seccionGuard` / `primeraSeccionGuard` con los permisos del rol personalizado ([permisos.guard.ts](src/app/core/guards/permisos.guard.ts)). |
 | Pipes propios | [core/pipes](src/app/core/pipes): `precioArs`, `fechaLocal`, `duracion`, `fuerzaPassword`. |
 | Directivas propias | [core/directives](src/app/core/directives): `*appSoloRol` (estructural), `appImgFallback` y `appAlternarPassword` (de atributo). |
 | Formularios reactivos con validadores | Registro con validadores propios ([core/utils/validadores.ts](src/app/core/utils/validadores.ts)): fecha, contraseña y confirmación cruzada. Propuestas de películas con largo mínimo y máximo sin contar espacios ([core/utils/propuestas.ts](src/app/core/utils/propuestas.ts)) y contadores de caracteres. También login, perfil y reseñas. |
@@ -345,7 +355,12 @@ Con el build de producción, en 375, 768 y 1280 px:
 
 - **Pago simulado.** No hay pasarela de pago: la compra se confirma sin datos de tarjeta.
 - **Sin verificar en la base:** que la vista `reporte_peliculas_vistas` corte las semanas y los meses en hora de Buenos Aires (los reportes cargan bien; no se probó con una compra cerca de la medianoche).
-- **Roles fijos.** Hay tres roles (cliente, empleado, administrador); los roles configurables por sección del panel están pendientes.
+- **Roles personalizados, límites:**
+  - Usuarios y Roles son solo del administrador (no se pueden asignar).
+  - Log y Propuestas leen el listado de usuarios para mostrar los nombres.
+  - Aceptar una propuesta y crear la película requieren dos permisos (`propuestas` y `peliculas`).
+  - No se separa ver de gestionar dentro de una sección.
+  - Un usuario tiene a lo sumo un rol personalizado.
 - **Sin push con la app cerrada** (notificaciones, lista de espera): requeriría un backend propio. Los avisos llegan en vivo con la app abierta o instalada, y lo pendiente se ve al abrirla.
 - **Lista de espera solo para usuarios con cuenta**, y los invitados de una función cancelada se reintegran a mano en boletería (no dejan contacto).
 - **Rendimiento (Lighthouse móvil, entre 33 y 55).** Las causas principales:

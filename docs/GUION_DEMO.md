@@ -12,7 +12,7 @@ Orden fijo, pensado para que cada paso pase dentro de la ventana horaria que exi
 | Recorrido | Pasos | Tiempo aproximado |
 |---|---|---|
 | **Principal** | 1, 2, 3, 4, 5, 6 y 8 | ~7 min 30 s |
-| Opcionales, si sobra tiempo o lo pide el profesor | 7 (propuestas, ~45 s), 9 (lista de espera, ~1 min) y el cierre (~30 s) | — |
+| Opcionales, si sobra tiempo o lo pide el profesor | 7 (propuestas, ~45 s), 9 (lista de espera, ~1 min), 10 (roles personalizados, ~1 min) y el cierre (~30 s) | — |
 
 El paso 1 se hace unos 15 minutos antes y no cuenta en el tiempo de la exposición (solo se muestra el resultado).
 
@@ -52,7 +52,7 @@ Dejá listo de antemano:
 - "La programación la hace una función de la base (`programar_funciones`) y un trigger impide usar salas desactivadas. El navegador no puede saltearlo."
 - "A este panel solo entra el administrador: lo protege un guard en la ruta y, sobre todo, las políticas de la base."
 
-**Temas de la cursada:** rutas con *lazy loading* (`/admin`), guards (`adminGuard`), formularios, funciones de base vía `rpc`.
+**Temas de la cursada:** rutas con *lazy loading* (`/admin`), guards (`panelGuard` y `seccionGuard`), formularios, funciones de base vía `rpc`.
 
 ---
 
@@ -195,6 +195,22 @@ Necesita una función agotada: una sala chica de prueba con 3 butacas y una func
 - "El aviso llega en vivo por Realtime, dentro de la app y del navegador; sin push con la app cerrada, porque no tenemos backend propio."
 
 **Temas de la cursada:** Realtime, funciones y tareas de la base, RLS, signals con temporizador (cuenta regresiva).
+
+---
+
+## 10. Roles personalizados (opcional, ~1 min)
+
+**Qué hacer:**
+
+1. A (administrador): Panel → **Roles** → **Nuevo rol** "Solo reportes" con el permiso Reportes. Después, Panel → **Usuarios y Roles** → en un cliente, "Rol personalizado" → "Solo reportes".
+2. Ese cliente (otra ventana, con la sesión abierta): le llega el aviso en la campana. Al tocarlo entra al panel y ve **solo Dashboard y Reportes**. Si escribe `/admin/peliculas` en la barra, vuelve a su primera sección con el aviso "No tenés permiso para esa sección".
+3. A: elimina el rol. El diálogo dice cuántos usuarios lo pierden, y el cliente ya no ve el panel.
+
+**Qué decir:**
+- "El rol principal no cambia: un rol personalizado es un conjunto de permisos por sección que se asigna aparte. El administrador siempre puede todo."
+- "La asignación está en una tabla aparte, que solo el administrador escribe por RPC: nadie puede darse permisos editando su perfil. Y aunque alguien se saltee el front, RLS no le deja leer lo que no le corresponde."
+
+**Temas de la cursada:** guards con datos de la ruta, formularios reactivos (casillas), RLS, Realtime (aviso).
 
 ---
 

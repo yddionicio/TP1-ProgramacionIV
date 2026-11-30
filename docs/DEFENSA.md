@@ -19,7 +19,7 @@ Material de apoyo para defender el trabajo práctico de Programación IV (UTN). 
 | Tema | Dónde (archivo y servicio) | Qué decir |
 |---|---|---|
 | Rutas y *lazy loading* | `src/app/app.routes.ts` (`loadChildren` / `loadComponent`); `features/admin/admin.routes.ts`, `features/compra/compra.routes.ts`, `features/movies/movies.routes.ts` y `features/auth/auth.routes.ts` | "Cada área se carga recién cuando se navega a ella: el panel de administración no viaja en el bundle inicial." |
-| Guards | `core/guards/auth.guard.ts`, `admin.guard.ts`, `staff.guard.ts`, `solo-invitados.guard.ts` y `sin-conexion.ts` | "Esperan a que cargue el perfil antes de decidir. Si no hay red, llevan a `/sin-conexion` sin cerrar la sesión. Igual, la seguridad real está en RLS." |
+| Guards | `core/guards/auth.guard.ts`, `staff.guard.ts`, `solo-invitados.guard.ts`, `permisos.guard.ts` (`panelGuard`, `seccionGuard` y `primeraSeccionGuard`) y `sin-conexion.ts` | "Esperan a que cargue el perfil antes de decidir. Si no hay red, llevan a `/sin-conexion` sin cerrar la sesión. Igual, la seguridad real está en RLS." |
 | Pipes propios | `core/pipes/precio-ars.pipe.ts`, `fecha-local.pipe.ts` (hora de Buenos Aires), `duracion.pipe.ts` y `fuerza-password.pipe.ts` | "Son puros y tienen pruebas unitarias. `fechaLocal` evita que una fecha sola caiga en el día anterior por la diferencia horaria." |
 | Directivas | `core/directives/solo-rol.directive.ts` (estructural, `*appSoloRol`), `img-fallback.directive.ts` y `alternar-password.directive.ts` | "`*appSoloRol` muestra u oculta según el rol y reacciona al signal del usuario." |
 | Formularios reactivos y validadores | `features/auth/register/register.component.ts` con `core/utils/validadores.ts` (fecha DD/MM/AAAA y contraseña); `features/auth/profile/mis-propuestas/mis-propuestas.component.ts` con `core/utils/propuestas.ts` | "Los validadores son funciones puras: se prueban sin cargar el componente. En las propuestas, el largo se mide sin contar los espacios de los extremos." |
@@ -120,17 +120,33 @@ La base guarda en UTC y la app muestra y agrupa en `America/Argentina/Buenos_Air
 **24. ¿Qué limitaciones tiene?**
 - El pago es simulado.
 - No hay push con la app cerrada.
-- Los roles son fijos (los configurables están pendientes).
+- Los roles personalizados no separan ver de gestionar dentro de una sección, y Usuarios y Roles son solo del administrador.
 - El rendimiento móvil es bajo (entre 33 y 55 en Lighthouse) por la fuente de íconos y el JavaScript inicial.
 - Los invitados de una función cancelada se reintegran a mano.
 - Algunas pantallas del panel sin red muestran estados vacíos en lugar de "sin conexión".
 
 **25. ¿Qué mejorarías con más tiempo?**
 - Cargar solo los íconos usados (o SVG) para mejorar el rendimiento.
-- Roles configurables por sección del panel.
+- Permisos más finos (solo ver o también gestionar) dentro de cada sección.
 - Pedir un contacto opcional al invitado para avisarle.
 - Pruebas automáticas de integración contra una base de prueba.
 - Si se permitiera un backend mínimo, push real.
+
+---
+
+### Preguntas sobre los roles personalizados
+
+**26. ¿Cómo funcionan los roles personalizados?**
+Los tres roles principales no cambian. Un rol personalizado es un conjunto de permisos por sección del panel (reportes, películas, salas, funciones, candy, cupones, recompensas, log y propuestas) que el administrador crea y asigna a un usuario. `mis_permisos()` devuelve los permisos de quien tiene sesión, y el front arma el menú y los guards con eso.
+
+**27. ¿Por qué la asignación está en una tabla aparte y no en `usuarios.rol`?**
+Para evitar la escalada de privilegios. Si el permiso estuviera en una columna que el usuario puede actualizar, alguien podría dárselo a sí mismo. `usuario_rol_personalizado` no admite escritura directa: solo la escribe el administrador con `asignar_rol_personalizado`.
+
+**28. ¿Alcanza con esconder el menú?**
+No. Esconder el menú y proteger las rutas es la parte de comodidad. Las políticas RLS nuevas dan acceso solo a las tablas de la sección permitida, y las funciones (programar, cancelar o resolver propuestas) aceptan el permiso de su sección. Esas políticas son adicionales: no reemplazan las del administrador. Si alguien consulta otra cosa, la base responde 42501 y el panel muestra "tu usuario no tiene permiso".
+
+**29. ¿Por qué no separaron "ver" de "gestionar"?**
+Por simplicidad: un permiso por sección se entiende y se asigna fácil. Es una mejora posible si hiciera falta.
 
 ---
 
@@ -138,7 +154,8 @@ La base guarda en UTC y la app muestra y agrupa en `America/Argentina/Buenos_Air
 
 | Qué | Resultado |
 |---|---|
-| Pruebas unitarias | **93 en 9 archivos**, todas pasan (`npm test -- --watch=false`) |
+| Pruebas unitarias | **102 en 10 archivos**, todas pasan (`npm test -- --watch=false`) |
+| Roles personalizados (prueba real) | 2 roles creados, ampliados, reasignados y eliminados desde el panel. Aviso en vivo, menú y redirecciones correctas, y los mismos números de Reportes que el administrador. El cliente quedó como estaba |
 | Cancelación de una función (prueba real) | 10 verificaciones, todas OK. 3 compras (con cuenta, con crédito usado y de invitado), $60.200 devueltos ($50.700 a cuentas y $9.500 de reintegro) y avisos en vivo en unos 2,3 s |
 | Lista de espera (prueba real) | Sala de 3 butacas: Agotada, 2 personas en la lista, oferta en vivo en unos 2,5 s, compra con la oferta, vencimiento a 1 minuto, rechazo que pasa a la siguiente persona y cierre al cancelar la función. Todo OK |
 | Regresión de `confirmar_compra` | Compra de invitado, de cliente con candy y cancelación: OK |
