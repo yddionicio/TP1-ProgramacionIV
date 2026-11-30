@@ -855,10 +855,32 @@
   }
 }
 
-/* 5E: contenido de los combos a entregar */
+/* 5E: lo que hay que entregar; en los combos, su contenido (detalle_productos de validar_qr) */
+.lista-entrega {
+  list-style: none;
+  margin: 6px 0 0 !important;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  li {
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.04);
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+}
+
 .contenido-combo {
   display: block;
-  margin-left: 1.6em;
-  font-size: 0.8rem;
-  color: var(--color-texto-secundario, #94a3b8);
+  margin-top: 2px;
+  font-size: 0.85rem;
+  color: var(--color-texto-secundario, #cbd5e1);
+}
+
+.productos-texto {
+  margin: 6px 0 0;
+  color: var(--color-texto, #ffffff);
 }

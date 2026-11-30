@@ -279,19 +279,23 @@
               </div>
             }
 
-            @if (res.productos && res.productos.length > 0) {
+            @if ((res.productos && res.productos.length > 0) || res.productosTexto) {
               <div class="detalle-productos-box">
                 <span class="detalle-sub">{{ res.estado === 'valido' ? 'Productos a entregar:' : 'Productos de la compra:' }}</span>
-                <ul>
-                  @for (prod of res.productos; track prod.nombre) {
-                    <li>
-                      <strong>{{ prod.cantidad }}x</strong> {{ prod.nombre }}
-                      @if (prod.contenido) {
-                        <span class="contenido-combo">Incluye: {{ prod.contenido }}</span>
-                      }
-                    </li>
-                  }
-                </ul>
+                @if (res.productos && res.productos.length > 0) {
+                  <ul class="lista-entrega">
+                    @for (prod of res.productos; track $index) {
+                      <li>
+                        <strong>{{ prod.nombre }} ×{{ prod.cantidad }}</strong>
+                        @if (prod.contenido && prod.contenido.length > 0) {
+                          <span class="contenido-combo">{{ contenidoTexto(prod) }}</span>
+                        }
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  <p class="productos-texto">{{ res.productosTexto }}</p>
+                }
               </div>
             }
 

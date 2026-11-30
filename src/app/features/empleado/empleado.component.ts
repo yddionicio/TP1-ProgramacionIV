@@ -15,6 +15,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
   EmpleadoService,
+  ItemEntrega,
   EstadoValidacion,
   ModoValidacion,
   ResultadoValidacionQR,
@@ -115,6 +116,11 @@ export class EmpleadoComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** "1× Pochoclo grande + 2× Gaseosa chica" (contenido del combo, ya multiplicado por validar_qr). */
+  contenidoTexto(p: ItemEntrega): string {
+    return (p.contenido ?? []).map((c) => `${c.cantidad}× ${c.nombre}`).join(' + ');
+  }
+
   /** Aviso de edad de la película. */
   avisoEdad(edad: number | null | undefined): string | null {
     if (!edad || edad <= 0) return null;
@@ -126,7 +132,10 @@ export class EmpleadoComponent implements OnInit, OnDestroy {
   private mostrarResultado(res: ResultadoValidacionQR): void {
     this.focoPrevio = document.activeElement as HTMLElement | null;
     this.resultadoActivo.set(res);
-    const partes = [this.titulo(res), this.detalle(res), res.pelicula, res.sala ? 'Sala ' + res.sala : '', res.butacas?.length ? 'Butacas ' + res.butacas.join(', ') : '', this.avisoEdad(res.restriccion_edad) ?? ''];
+    const entrega = res.productos?.length
+      ? 'Productos: ' + res.productos.map((p) => EmpleadoService.textoItemHablado(p)).join('; ')
+      : res.productosTexto ? 'Productos: ' + res.productosTexto : '';
+    const partes = [this.titulo(res), this.detalle(res), res.pelicula, res.sala ? (/^sala\b/i.test(res.sala) ? res.sala : 'Sala ' + res.sala) : '', res.butacas?.length ? 'Butacas ' + res.butacas.join(', ') : '', this.avisoEdad(res.restriccion_edad) ?? '', entrega];
     // Sin punto final en cada parte: el separador ya lo agrega (evita "..")
     this.anuncio.set(partes.filter(Boolean).map((p) => String(p).replace(/\.$/, '')).join('. ') + '.');
     afterNextRender(() => this.botonSiguiente()?.nativeElement.focus(), { injector: this.injector });

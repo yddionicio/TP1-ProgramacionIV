@@ -1,7 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { SupabaseService } from './supabase.service';
-import { CandyService } from './candy.service';
-import { conContenidoCombos } from '../utils/comprobante';
 
 export type ModoValidacion = 'ingreso' | 'candy';
 
@@ -18,6 +16,13 @@ export type EstadoValidacion =
   | 'sin_productos'
   | 'error';
 
+export interface ItemEntrega {
+  nombre: string;
+  cantidad: number;
+  tipo?: 'producto' | 'combo';
+  contenido?: { nombre: string; cantidad: number }[];
+}
+
 export interface ResultadoValidacionQR {
   estado: EstadoValidacion;
   modo: ModoValidacion;
@@ -27,8 +32,10 @@ export interface ResultadoValidacionQR {
   fecha_hora?: string;
   restriccion_edad?: number | null;
   butacas?: string[];
-  /** contenido = lo que trae cada combo (tabla combo_productos), si se conoce. */
-  productos?: { nombre: string; cantidad: number; contenido?: string | null }[];
+  /** Ítems a entregar (detalle_productos de validar_qr). En los combos, contenido = lo que incluye (ya multiplicado). */
+  productos?: ItemEntrega[];
+  /** Texto `productos` de validar_qr ("Combo Pareja x1"): respaldo si no vino detalle_productos. */
+  productosTexto?: string | null;
   usado_en?: string;
   codigo: string;
   timestamp: string;
@@ -54,7 +61,6 @@ export function normalizarCodigo(entrada: string): string | null {
 @Injectable({ providedIn: 'root' })
 export class EmpleadoService {
   private supabase = inject(SupabaseService);
-  private candy = inject(CandyService);
 
   /** Últimos MAX_HISTORIAL escaneos de la sesión (el más reciente primero). */
   historial = signal<ResultadoValidacionQR[]>([]);
@@ -86,11 +92,11 @@ export class EmpleadoService {
           fecha_hora: data?.fecha_hora,
           restriccion_edad: data?.restriccion_edad ?? null,
           butacas: this.normalizarButacas(data?.butacas),
-          productos: this.normalizarProductos(data?.productos),
+          productos: this.normalizarProductos(data?.detalle_productos ?? (Array.isArray(data?.productos) ? data.productos : null)),
+          productosTexto: typeof data?.productos === 'string' && data.productos.trim() ? data.productos.trim() : null,
           usado_en: data?.usado_en,
         };
-        const [, contenido] = await Promise.all([this.completarDatosFuncion(res), this.candy.contenidoCombos()]);
-        res.productos = conContenidoCombos(res.productos, contenido) ?? [];
+        await this.completarDatosFuncion(res);
       }
     } catch (err) {
       console.error('Sin conexión al validar el QR:', err);
@@ -133,9 +139,34 @@ export class EmpleadoService {
     return [];
   }
 
-  private normalizarProductos(valor: unknown): { nombre: string; cantidad: number }[] {
+  /**
+   * detalle_productos de validar_qr: [{ nombre, cantidad, tipo, contenido: [{ nombre, cantidad }] }].
+   * También acepta una lista simple de nombres. Lo que no sea una lista se ignora (queda el texto de respaldo).
+   */
+  private normalizarProductos(valor: unknown): ItemEntrega[] {
     if (!Array.isArray(valor)) return [];
-    return valor.map((p: any) => ({ nombre: p?.nombre ?? String(p), cantidad: Number(p?.cantidad) || 1 }));
+    return valor.map((p: any) => ({
+      nombre: p?.nombre ?? String(p),
+      cantidad: Number(p?.cantidad) || 1,
+      tipo: p?.tipo === 'combo' ? 'combo' : p?.tipo === 'producto' ? 'producto' : undefined,
+      contenido: Array.isArray(p?.contenido)
+        ? p.contenido
+            .filter((c: any) => c?.nombre)
+            .map((c: any) => ({ nombre: String(c.nombre), cantidad: Number(c.cantidad) || 1 }))
+        : [],
+    }));
+  }
+
+  /** "Combo Pareja ×1: 1× Pochoclo grande + 2× Gaseosa chica" o "Chocolate ×2". */
+  static textoItem(p: ItemEntrega): string {
+    const base = `${p.nombre} ×${p.cantidad}`;
+    return p.contenido?.length ? `${base}: ${p.contenido.map((c) => `${c.cantidad}× ${c.nombre}`).join(' + ')}` : base;
+  }
+
+  /** Lo mismo para lectores de pantalla (sin el signo ×). */
+  static textoItemHablado(p: ItemEntrega): string {
+    const base = `${p.nombre}, ${p.cantidad}`;
+    return p.contenido?.length ? `${base}: ${p.contenido.map((c) => `${c.cantidad} ${c.nombre}`).join(', ')}` : base;
   }
 
   limpiarHistorial(): void {
