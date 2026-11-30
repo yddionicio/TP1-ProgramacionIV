@@ -10,10 +10,19 @@ import {
 } from '../../../core/services/admin.service';
 import { FechaLocalPipe } from '../../../core/pipes/fecha-local.pipe';
 import { fechaHoraBA } from '../../../core/utils/red';
+import { mensajeErrorAdmin } from '../../../core/utils/mensaje-error';
+import {
+  FilaReintegro,
+  MOTIVO_CANCELACION_MAX,
+  ResultadoCancelacion,
+  ResumenACancelar,
+  filasReintegro,
+  resumirComprasACancelar,
+  validarMotivoCancelacion,
+} from '../../../core/utils/cancelacion';
 import { PrecioArsPipe } from '../../../core/pipes/precio-ars.pipe';
 
 import { ToastService } from '../../../core/services/toast.service';
-import { mensajeErrorAdmin } from '../../../core/utils/mensaje-error';
 import { DialogoConfirmacionComponent } from '../../../core/componentes/dialogo-confirmacion/dialogo-confirmacion.component';
 @Component({
   selector: 'app-funciones',
@@ -50,6 +59,10 @@ export class FuncionesComponent implements OnInit {
   filtroSalaId = signal<string>('');
   /** 'proximas' | 'pasadas' | 'todas' | 'AAAA-MM' (un mes puntual, en hora de Buenos Aires). */
   filtroPeriodo = signal<string>('proximas');
+  /** Las funciones canceladas por el cine se ven por defecto (con insignia); se pueden ocultar. */
+  mostrarCanceladas = signal(true);
+  /** Hora del servidor de la última carga (para saber qué funciones todavía no empezaron). */
+  ahoraServidorMs = signal(Date.now());
 
   /** Meses elegibles: 3 hacia atrás y 12 hacia adelante desde el mes actual. */
   mesesFiltro = (() => {
@@ -65,6 +78,85 @@ export class FuncionesComponent implements OnInit {
 
   comprasDe(f: FuncionAdmin): number {
     return f.compras?.[0]?.count ?? 0;
+  }
+
+  /** Solo funciones futuras (según la hora del servidor) y no canceladas. */
+  esCancelable(f: FuncionAdmin): boolean {
+    return !f.cancelada && new Date(f.fecha_hora).getTime() > this.ahoraServidorMs();
+  }
+
+  // ---------- Cancelar una función completa (RPC cancelar_funcion) ----------
+  readonly motivoMax = MOTIVO_CANCELACION_MAX;
+  funcionACancelar = signal<FuncionAdmin | null>(null);
+  resumenCancelacion = signal<ResumenACancelar | null>(null);
+  errorResumen = signal<string | null>(null);
+  motivoCancelacion = '';
+  entiendoIrreversible = false;
+  intentoCancelar = signal(false);
+  cancelandoFuncion = signal(false);
+  errorCancelacion = signal<string | null>(null);
+  resultadoCancelacion = signal<{ res: ResultadoCancelacion; filas: FilaReintegro[]; totalReintegro: number; codigosLeidos: boolean } | null>(null);
+
+  errorMotivo(): string | null {
+    return validarMotivoCancelacion(this.motivoCancelacion);
+  }
+
+  async pedirCancelacion(f: FuncionAdmin): Promise<void> {
+    this.funcionACancelar.set(f);
+    this.resumenCancelacion.set(null);
+    this.errorResumen.set(null);
+    this.errorCancelacion.set(null);
+    this.resultadoCancelacion.set(null);
+    this.motivoCancelacion = '';
+    this.entiendoIrreversible = false;
+    this.intentoCancelar.set(false);
+    try {
+      this.resumenCancelacion.set(resumirComprasACancelar(await this.adminService.comprasConfirmadasDeFuncion(f.id)));
+    } catch (e: any) {
+      console.error('No se pudieron leer las compras de la función:', e);
+      this.errorResumen.set(mensajeErrorAdmin(e, 'leer las compras de la función'));
+    }
+  }
+
+  cerrarCancelacion(): void {
+    if (this.cancelandoFuncion()) return;
+    const huboResultado = !!this.resultadoCancelacion();
+    this.funcionACancelar.set(null);
+    this.resultadoCancelacion.set(null);
+    if (huboResultado) this.cargarFunciones();
+  }
+
+  async confirmarCancelacionFuncion(): Promise<void> {
+    const f = this.funcionACancelar();
+    if (!f || this.cancelandoFuncion()) return;
+    this.intentoCancelar.set(true);
+    if (this.errorMotivo() || !this.entiendoIrreversible) return;
+    this.cancelandoFuncion.set(true);
+    this.errorCancelacion.set(null);
+    try {
+      const r = await this.adminService.cancelarFuncion(f.id, this.motivoCancelacion);
+      if (!r.existe || !r.datos) {
+        this.errorCancelacion.set('Pendiente de base: la función cancelar_funcion todavía no existe. No se canceló nada.');
+        return;
+      }
+      // Código de comprobante de los invitados (lo que presentan en boletería); si no se puede leer, queda el id corto
+      let codigos = new Map<string, string | null>();
+      let codigosLeidos = true;
+      try {
+        codigos = await this.adminService.codigosDeCompras(r.datos.invitados.map((i) => i.compra_id));
+      } catch (e) {
+        console.warn('No se pudieron leer los códigos de las compras de invitados:', e);
+        codigosLeidos = false;
+      }
+      const { filas, total } = filasReintegro(r.datos.invitados, codigos);
+      this.resultadoCancelacion.set({ res: r.datos, filas, totalReintegro: total, codigosLeidos });
+      this.toast.exito(`Función cancelada: ${r.datos.compras_canceladas} compras canceladas y ${r.datos.usuarios_notificados} usuarios notificados.`);
+    } catch (e: any) {
+      console.error('Error al cancelar la función:', e);
+      this.errorCancelacion.set(mensajeErrorAdmin(e, 'cancelar la función') + ' La operación es atómica: no se canceló ninguna compra ni se acreditó crédito.');
+    } finally {
+      this.cancelandoFuncion.set(false);
+    }
   }
 
   // Modal Programación Masiva RPC
@@ -153,8 +245,10 @@ export class FuncionesComponent implements OnInit {
       let desde: string | undefined;
       let hasta: string | undefined;
       let descendente = false;
+      const ahoraServidor = await this.adminService.horaServidor();
+      this.ahoraServidorMs.set(ahoraServidor.getTime());
       if (periodo === 'proximas' || periodo === 'pasadas') {
-        const ahora = (await this.adminService.horaServidor()).toISOString();
+        const ahora = ahoraServidor.toISOString();
         if (periodo === 'proximas') desde = ahora;
         else {
           hasta = ahora;
@@ -174,6 +268,7 @@ export class FuncionesComponent implements OnInit {
         descendente,
         pagina: this.pagina(),
         porPagina: this.porPagina,
+        incluirCanceladas: this.mostrarCanceladas(),
       });
       this.total.set(total);
       if (datos.length === 0 && total > 0 && this.pagina() > 1) {
@@ -190,9 +285,10 @@ export class FuncionesComponent implements OnInit {
     }
   }
 
-  async aplicarFiltro(tipo: 'pelicula' | 'sala' | 'periodo', valor: string): Promise<void> {
+  async aplicarFiltro(tipo: 'pelicula' | 'sala' | 'periodo' | 'canceladas', valor: string): Promise<void> {
     if (tipo === 'pelicula') this.filtroPeliculaId.set(valor);
     else if (tipo === 'sala') this.filtroSalaId.set(valor);
+    else if (tipo === 'canceladas') this.mostrarCanceladas.set(valor === 'mostrar');
     else this.filtroPeriodo.set(valor);
     this.pagina.set(1);
     await this.cargarFunciones();

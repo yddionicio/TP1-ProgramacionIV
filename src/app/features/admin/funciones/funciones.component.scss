@@ -882,3 +882,205 @@
   background: rgba(255, 51, 102, 0.12);
   color: #ff6b8e;
 }
+
+// ---------- Funciones canceladas por el cine ----------
+.fila-cancelada td {
+  opacity: 0.75;
+}
+
+.badge-cancelada {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 8px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--color-badge-texto);
+  background: var(--color-secundario);
+  border-radius: var(--radio-pill);
+}
+
+.motivo-cancelada {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.78rem;
+  color: var(--color-texto-atenuado);
+}
+
+.sin-acciones {
+  font-size: 0.8rem;
+  color: var(--color-texto-atenuado);
+}
+
+.btn-cancelar-fn {
+  padding: 6px;
+  color: var(--color-aviso);
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:hover {
+    color: #ff3366;
+    background: rgba(255, 51, 102, 0.1);
+  }
+
+  .material-symbols-outlined {
+    font-size: 18px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primario);
+  }
+}
+
+@media (max-width: 900px) {
+  .btn-cancelar-fn {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}
+
+// ---------- Modal Cancelar función ----------
+.icono-peligro {
+  color: var(--color-secundario) !important;
+}
+
+.resultado-cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--espacio-2);
+  margin: 0 0 var(--espacio-3);
+
+  div {
+    padding: var(--espacio-2) var(--espacio-3);
+    background: var(--color-superficie-alt);
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio-md);
+  }
+
+  dt {
+    font-size: 0.75rem;
+    color: var(--color-texto-atenuado);
+  }
+
+  dd {
+    margin: 2px 0 0;
+    font-family: var(--fuente-titulo);
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--color-texto);
+  }
+}
+
+.nota-cancelar {
+  margin: 0 0 var(--espacio-3);
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--color-texto-atenuado);
+}
+
+.textarea-motivo {
+  resize: vertical;
+  min-height: 80px;
+}
+
+.error-campo {
+  display: block;
+  min-height: 1.1em;
+  margin-top: 4px;
+  font-size: 0.8rem;
+  color: var(--color-peligro);
+}
+
+.check-irreversible {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  margin-top: var(--espacio-2);
+  font-weight: 700;
+  color: var(--color-texto);
+  cursor: pointer;
+
+  input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--color-secundario);
+  }
+}
+
+.error-cancelacion {
+  margin: var(--espacio-3) 0 0;
+  padding: var(--espacio-2) var(--espacio-3);
+  font-size: 0.88rem;
+  color: var(--color-texto);
+  background: var(--color-secundario-suave);
+  border: 1px solid var(--color-secundario);
+  border-radius: var(--radio-md);
+}
+
+.btn-confirmar-cancelacion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-1);
+  min-height: 40px;
+  padding: 0 var(--espacio-3);
+  font: inherit;
+  font-weight: 700;
+  color: var(--color-secundario-contraste);
+  background: var(--color-secundario-oscuro);
+  border: none;
+  border-radius: var(--radio-md);
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+.subtitulo-reintegro {
+  margin: var(--espacio-3) 0 var(--espacio-2);
+  font-size: 1rem;
+  color: var(--color-texto);
+}
+
+.sin-invitados {
+  margin: 0;
+  color: var(--color-texto-atenuado);
+}
+
+.tabla-reintegro {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+
+  th,
+  td {
+    padding: var(--espacio-1) var(--espacio-2);
+    text-align: left;
+    border-bottom: 1px solid var(--color-borde);
+  }
+
+  th {
+    font-size: 0.75rem;
+    color: var(--color-texto-atenuado);
+  }
+
+  td {
+    color: var(--color-texto);
+  }
+
+  tfoot th,
+  tfoot td {
+    font-weight: 800;
+    color: var(--color-texto);
+    border-bottom: none;
+  }
+
+  code {
+    font-family: ui-monospace, monospace;
+    letter-spacing: 0.04em;
+  }
+}

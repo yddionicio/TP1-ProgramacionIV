@@ -48,6 +48,14 @@
       </div>
 
       <div class="filtro-item">
+        <label class="filtro-label" for="filtro-canceladas">Canceladas:</label>
+        <select id="filtro-canceladas" [ngModel]="mostrarCanceladas() ? 'mostrar' : 'ocultar'" (ngModelChange)="aplicarFiltro('canceladas', $event)" class="filtro-select">
+          <option value="mostrar">Mostrar</option>
+          <option value="ocultar">Ocultar</option>
+        </select>
+      </div>
+
+      <div class="filtro-item">
         <label class="filtro-label" for="filtro-sala">Sala:</label>
         <select id="filtro-sala" [ngModel]="filtroSalaId()" (ngModelChange)="aplicarFiltro('sala', $event)" class="filtro-select">
           <option value="">Todas las salas</option>
@@ -101,7 +109,7 @@
         </thead>
         <tbody>
           @for (f of funciones(); track f.id) {
-            <tr>
+            <tr [class.fila-cancelada]="f.cancelada">
               <td data-label="Película">
                 <div class="celda-pelicula">
                   <span class="material-symbols-outlined icono-peli" aria-hidden="true">theaters</span>
@@ -109,6 +117,12 @@
                     <strong class="nombre-peli">{{ f.peliculas?.nombre ?? 'Película' }}</strong>
                     @if (f.peliculas?.duracion_min) {
                       <span class="duracion-peli">{{ f.peliculas?.duracion_min }} min</span>
+                    }
+                    @if (f.cancelada) {
+                      <span class="badge-cancelada">Cancelada</span>
+                      @if (f.motivo_cancelacion) {
+                        <span class="motivo-cancelada">Motivo: {{ f.motivo_cancelacion }}</span>
+                      }
                     }
                   </div>
                 </div>
@@ -140,6 +154,20 @@
                 <span class="badge-compras" [class.con-compras]="comprasDe(f) > 0">{{ comprasDe(f) }}</span>
               </td>
               <td class="td-acciones">
+                @if (f.cancelada) {
+                  <span class="sin-acciones">Sin acciones</span>
+                } @else {
+                @if (esCancelable(f)) {
+                  <button
+                    type="button"
+                    class="btn-cancelar-fn"
+                    (click)="pedirCancelacion(f)"
+                    [attr.aria-label]="'Cancelar la función de ' + (f.peliculas?.nombre ?? '')"
+                    title="Cancelar función"
+                  >
+                    <span class="material-symbols-outlined" aria-hidden="true">event_busy</span>
+                  </button>
+                }
                 <button type="button" class="btn-editar-fn" (click)="abrirEdicion(f)" [attr.aria-label]="'Editar función de ' + (f.peliculas?.nombre ?? '')" title="Editar función">
                   <span class="material-symbols-outlined" aria-hidden="true">edit</span>
                 </button>
@@ -152,6 +180,7 @@
                 >
                   <span class="material-symbols-outlined" aria-hidden="true">delete</span>
                 </button>
+                }
               </td>
             </tr>
           }
@@ -460,6 +489,119 @@
             </button>
           </footer>
         </form>
+      </div>
+    </div>
+  }
+
+  <!-- Cancelar una función completa (RPC cancelar_funcion) -->
+  @if (funcionACancelar(); as f) {
+    <div class="modal-backdrop" (click)="cerrarCancelacion()">
+      <div class="modal-dialog modal-cancelar" role="dialog" aria-modal="true" aria-labelledby="titulo-cancelar-fn" (click)="$event.stopPropagation()" (keydown.escape)="cerrarCancelacion()">
+        <header class="modal-header">
+          <div class="modal-titulo-box">
+            <span class="material-symbols-outlined icono-modal icono-peligro" aria-hidden="true">event_busy</span>
+            <h2 class="modal-titulo" id="titulo-cancelar-fn">{{ resultadoCancelacion() ? 'Función cancelada' : 'Cancelar función' }}</h2>
+          </div>
+          <button type="button" class="btn-cerrar-modal" aria-label="Cerrar" [disabled]="cancelandoFuncion()" (click)="cerrarCancelacion()">
+            <span class="material-symbols-outlined" aria-hidden="true">close</span>
+          </button>
+        </header>
+
+        <div class="modal-body">
+          <p class="resumen-edicion">
+            <strong>{{ f.peliculas?.nombre }}</strong> · {{ f.salas?.nombre }} · {{ f.fecha_hora | fechaLocal: 'completa' }}
+          </p>
+
+          @if (resultadoCancelacion(); as r) {
+            <div class="resultado-cancelacion" role="status">
+              <dl class="resultado-cifras">
+                <div><dt>Compras canceladas</dt><dd>{{ r.res.compras_canceladas }}</dd></div>
+                <div><dt>Crédito acreditado</dt><dd>{{ r.res.credito_total | precioArs }}</dd></div>
+                <div><dt>Usuarios notificados</dt><dd>{{ r.res.usuarios_notificados }}</dd></div>
+              </dl>
+              <h3 class="subtitulo-reintegro">Compras de invitados a reintegrar en boletería</h3>
+              @if (r.filas.length === 0) {
+                <p class="sin-invitados">No hay compras de invitados en esta función.</p>
+              } @else {
+                <table class="tabla-reintegro">
+                  <thead>
+                    <tr><th>Código del comprobante</th><th>Id de compra</th><th>Total</th></tr>
+                  </thead>
+                  <tbody>
+                    @for (fila of r.filas; track fila.compraId) {
+                      <tr>
+                        <td><code>{{ fila.codigoComprobante ?? '—' }}</code></td>
+                        <td><code>{{ fila.idCorto }}</code></td>
+                        <td>{{ fila.total | precioArs }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                  <tfoot>
+                    <tr><th colspan="2">Total a reintegrar</th><td>{{ r.totalReintegro | precioArs }}</td></tr>
+                  </tfoot>
+                </table>
+                @if (!r.codigosLeidos) {
+                  <p class="aviso-edicion">No pudimos leer los códigos de comprobante: usá el id de compra.</p>
+                }
+              }
+            </div>
+            <footer class="modal-footer">
+              <button type="button" class="btn-cyan" (click)="cerrarCancelacion()">Listo</button>
+            </footer>
+          } @else {
+            @if (errorResumen()) {
+              <p class="aviso-edicion" role="alert">{{ errorResumen() }}</p>
+            } @else if (resumenCancelacion(); as rs) {
+              <dl class="resultado-cifras">
+                <div><dt>Compras confirmadas</dt><dd>{{ rs.compras }}</dd></div>
+                <div><dt>Crédito a acreditar ({{ rs.conCuenta }} con cuenta)</dt><dd>{{ rs.creditoEstimado | precioArs }}</dd></div>
+                <div><dt>Reintegro en boletería ({{ rs.invitados }} de invitados)</dt><dd>{{ rs.reintegroInvitados | precioArs }}</dd></div>
+              </dl>
+              <p class="nota-cancelar">
+                Se cancelan todas las compras de la función. Cada comprador con cuenta recibe el total como crédito y un
+                aviso; las compras de invitados se reintegran en boletería. Los montos son estimados: el monto final lo
+                calcula la base.
+              </p>
+            } @else {
+              <p class="nota-cancelar" role="status">Calculando compras de la función...</p>
+            }
+
+            <div class="campo-grupo">
+              <label class="campo-label" for="motivo-cancelacion">Motivo (lo ven los compradores) *</label>
+              <textarea
+                id="motivo-cancelacion"
+                class="form-input textarea-motivo"
+                rows="3"
+                [attr.maxlength]="motivoMax"
+                [(ngModel)]="motivoCancelacion"
+                name="motivoCancelacion"
+                [attr.aria-invalid]="intentoCancelar() && !!errorMotivo()"
+                aria-describedby="error-motivo-cancelacion"
+              ></textarea>
+              <span id="error-motivo-cancelacion" class="error-campo" aria-live="polite">{{ intentoCancelar() ? errorMotivo() : '' }}</span>
+            </div>
+
+            <label class="check-irreversible">
+              <input type="checkbox" [(ngModel)]="entiendoIrreversible" name="entiendoIrreversible" />
+              <span>Entiendo que es irreversible</span>
+            </label>
+            @if (intentoCancelar() && !entiendoIrreversible) {
+              <span class="error-campo" role="alert">Marcá la casilla para confirmar.</span>
+            }
+
+            @if (errorCancelacion()) {
+              <p class="error-cancelacion" role="alert">{{ errorCancelacion() }}</p>
+            }
+
+            <footer class="modal-footer">
+              <button type="button" class="btn-cancelar" (click)="cerrarCancelacion()" [disabled]="cancelandoFuncion()">Volver</button>
+              <button type="button" class="btn-confirmar-cancelacion" [disabled]="cancelandoFuncion() || !!errorResumen()" (click)="confirmarCancelacionFuncion()">
+                <span class="material-symbols-outlined" aria-hidden="true">{{ cancelandoFuncion() ? 'sync' : 'event_busy' }}</span>
+                <span>{{ cancelandoFuncion() ? 'Cancelando...' : 'Cancelar la función' }}</span>
+              </button>
+            </footer>
+          }
+        </div>
       </div>
     </div>
   }

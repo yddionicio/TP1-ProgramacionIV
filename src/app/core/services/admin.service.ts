@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { SupabaseService } from './supabase.service';
 import { PerfilUsuario } from '../models/perfil-usuario.model';
 import { esObjetoInexistente } from './recompensas.service';
+import { ResultadoCancelacion, normalizarResultadoCancelacion } from '../utils/cancelacion';
 
 /** Vista de la base con los productos y combos vendidos (SQL propuesto en el reporte 5D). */
 export const VISTA_CANDY_VENDIDO = 'reporte_candy_vendido';
@@ -59,9 +60,13 @@ export interface FuncionAdmin {
   precio_base: number;
   precio_preventa: number | null;
   fin_preventa: string | null;
+  /** Cancelada por el cine (cancelar_funcion): se muestra con insignia y sin acciones. */
+  cancelada?: boolean;
+  motivo_cancelacion?: string | null;
+  cancelada_en?: string | null;
   peliculas?: { nombre: string; duracion_min: number };
   salas?: { nombre: string };
-  /** Cantidad de compras (cualquier estado) que referencian la función: con alguna no se mueve ni se borra. */
+  /** Cantidad de compras CONFIRMADAS de la función (las canceladas no cuentan). */
   compras?: { count: number }[];
 }
 
@@ -839,12 +844,17 @@ export class AdminService {
     pagina: number;
     porPagina: number;
     descendente?: boolean;
+    /** false = no traer las funciones canceladas. */
+    incluirCanceladas?: boolean;
   }): Promise<{ datos: FuncionAdmin[]; total: number }> {
     let q = this.supabase.client
       .from('funciones')
       .select('*, peliculas(nombre, duracion_min), salas(nombre), compras(count)', { count: 'exact' })
+      // El conteo embebido cuenta solo las compras confirmadas (las canceladas no bloquean mover ni eliminar)
+      .eq('compras.estado', 'confirmada')
       .order('fecha_hora', { ascending: !f.descendente })
       .order('id');
+    if (f.incluirCanceladas === false) q = q.eq('cancelada', false);
     if (f.peliculaId) q = q.eq('pelicula_id', f.peliculaId);
     if (f.salaId) q = q.eq('sala_id', f.salaId);
     if (f.desde) q = q.gte('fecha_hora', f.desde);
@@ -886,11 +896,13 @@ export class AdminService {
     return (data ?? []).map((f: any) => f.combos?.nombre).filter(Boolean);
   }
 
+  /** Compras CONFIRMADAS de la función (las canceladas no bloquean mover ni eliminar). */
   async contarComprasDeFuncion(funcionId: string): Promise<number> {
     const { count, error } = await this.supabase.client
       .from('compras')
       .select('id', { count: 'exact', head: true })
-      .eq('funcion_id', funcionId);
+      .eq('funcion_id', funcionId)
+      .eq('estado', 'confirmada');
     if (error) throw error;
     return count ?? 0;
   }
@@ -920,5 +932,45 @@ export class AdminService {
       throw error;
     }
     return { existe: true, datos: null };
+  }
+
+  // ==========================================
+  // CANCELAR UNA FUNCIÓN COMPLETA (cancelar_funcion)
+  // ==========================================
+
+  /** Compras confirmadas de una función (total y si tienen cuenta), para el resumen previo a cancelarla. */
+  async comprasConfirmadasDeFuncion(funcionId: string): Promise<{ id: string; total: number; usuario_id: string | null }[]> {
+    const { data, error } = await this.supabase.client
+      .from('compras')
+      .select('id, total, usuario_id')
+      .eq('funcion_id', funcionId)
+      .eq('estado', 'confirmada');
+    if (error) throw error;
+    return (data ?? []) as { id: string; total: number; usuario_id: string | null }[];
+  }
+
+  /** Código de comprobante (codigo_manual) de las compras dadas: lo que el invitado presenta en boletería. */
+  async codigosDeCompras(ids: string[]): Promise<Map<string, string | null>> {
+    if (ids.length === 0) return new Map();
+    const { data, error } = await this.supabase.client.from('compras').select('id, codigo_manual').in('id', ids);
+    if (error) throw error;
+    return new Map((data ?? []).map((c: any) => [c.id as string, (c.codigo_manual as string) ?? null]));
+  }
+
+  /**
+   * Cancela la función y todas sus compras en una transacción (RPC cancelar_funcion): acredita el total a cada
+   * comprador con cuenta, lo notifica y devuelve las compras de invitados para reintegrar en boletería.
+   * Si la RPC todavía no existe en la base, existe = false.
+   */
+  async cancelarFuncion(funcionId: string, motivo: string): Promise<ConPendiente<ResultadoCancelacion | null>> {
+    const { data, error } = await this.supabase.client.rpc('cancelar_funcion', {
+      p_funcion_id: funcionId,
+      p_motivo: motivo.trim(),
+    });
+    if (error) {
+      if (esObjetoInexistente(error)) return { existe: false, datos: null, detalle: `${error.code}: ${error.message}` };
+      throw error;
+    }
+    return { existe: true, datos: normalizarResultadoCancelacion(data) };
   }
 }
