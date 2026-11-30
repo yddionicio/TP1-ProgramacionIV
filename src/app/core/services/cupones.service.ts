@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { SupabaseService } from './supabase.service';
+import { aplicaCuponMayores, edadCumplida } from '../utils/cupones';
 
 export interface CuponData {
   id: string;
@@ -13,10 +14,9 @@ export interface CuponData {
 export class CuponesService {
   constructor(private supabase: SupabaseService) {}
 
+  /** Años cumplidos hoy en Buenos Aires, por calendario (0 si la fecha no es válida). */
   calcularEdad(fechaNacimiento: string): number {
-    if (!fechaNacimiento) return 0;
-    const diff = Date.now() - new Date(fechaNacimiento).getTime();
-    return Math.floor(diff / (1000 * 60 * 60 * 24 * 365.25));
+    return edadCumplida(fechaNacimiento) ?? 0;
   }
 
   async obtenerCuponAutomatico(
@@ -46,7 +46,7 @@ export class CuponesService {
       }
 
       // 2. Si no es primera compra, verificar mayores de 50 años
-      if (fechaNacimiento && this.calcularEdad(fechaNacimiento) >= 50) {
+      if (aplicaCuponMayores(fechaNacimiento)) {
         const { data: cuponMayor } = await this.supabase.client
           .from('cupones')
           .select('*')
