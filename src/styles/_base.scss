@@ -499,3 +499,9 @@ a {
   white-space: nowrap;
   border: 0;
 }
+
+// Controles dentro de un fieldset deshabilitado (p. ej. el panel sin conexión): que se vean inactivos
+fieldset:disabled :is(button, input, select, textarea) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

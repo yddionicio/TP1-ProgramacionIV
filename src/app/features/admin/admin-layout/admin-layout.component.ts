@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AutenticacionService } from '../../../core/services/auth.service';
+import { PwaService } from '../../../core/services/pwa.service';
 
 @Component({
   selector: 'app-admin-layout',
@@ -11,6 +12,7 @@ import { AutenticacionService } from '../../../core/services/auth.service';
 })
 export class AdminLayoutComponent {
   auth = inject(AutenticacionService);
+  protected pwa = inject(PwaService);
   private router = inject(Router);
 
   sidebarAbierto = signal(false);

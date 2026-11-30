@@ -192,7 +192,23 @@
 
     <!-- Contenido de las pantallas admin -->
     <main class="admin-contenido">
-      <router-outlet />
+      @if (!pwa.estaConectado()) {
+        <div id="aviso-admin-sin-conexion" class="aviso-admin-sin-conexion" role="status">
+          <span class="material-symbols-outlined" aria-hidden="true">cloud_off</span>
+          <p>
+            <strong>Sin conexión.</strong> Lo que ves puede estar desactualizado (son datos guardados la última vez).
+            Guardar, editar, eliminar y los filtros quedan deshabilitados hasta que vuelva la conexión.
+          </p>
+        </div>
+      }
+      <!-- Sin conexión, el fieldset deshabilita todos los botones y campos de la pantalla (no el menú lateral) -->
+      <fieldset
+        class="contenido-fieldset"
+        [disabled]="!pwa.estaConectado()"
+        [attr.aria-describedby]="pwa.estaConectado() ? null : 'aviso-admin-sin-conexion'"
+      >
+        <router-outlet />
+      </fieldset>
     </main>
   </div>
 </div>

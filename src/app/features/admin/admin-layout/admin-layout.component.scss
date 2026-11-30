@@ -334,3 +334,39 @@
     padding: var(--espacio-5);
   }
 }
+
+// ---------- Sin conexión ----------
+.aviso-admin-sin-conexion {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espacio-2);
+  margin-bottom: var(--espacio-3);
+  padding: var(--espacio-2) var(--espacio-3);
+  color: var(--color-texto);
+  background: var(--color-terciario-suave);
+  border: 1px solid var(--color-aviso);
+  border-radius: var(--radio-md);
+  font-size: 0.9rem;
+
+  .material-symbols-outlined {
+    color: var(--color-aviso);
+  }
+
+  p {
+    margin: 0;
+    line-height: 1.5;
+  }
+}
+
+// El fieldset solo agrupa para poder deshabilitar todo; sin estilos propios
+// (min-width: 0 evita que el fieldset ensanche la pantalla en móvil).
+.contenido-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+}
