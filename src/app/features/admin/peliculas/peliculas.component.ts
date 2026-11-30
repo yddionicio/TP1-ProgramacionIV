@@ -7,6 +7,7 @@ import { PrecioArsPipe } from '../../../core/pipes/precio-ars.pipe';
 import { ToastService } from '../../../core/services/toast.service';
 import { PropuestasService, PropuestaParaPelicula } from '../../../core/services/propuestas.service';
 import { mensajeErrorAdmin } from '../../../core/utils/mensaje-error';
+import { DIAS_PREVENTA_POR_DEFECTO, camposPreventa, tienePreventa } from '../../../core/utils/peliculas';
 import { DialogoConfirmacionComponent } from '../../../core/componentes/dialogo-confirmacion/dialogo-confirmacion.component';
 @Component({
   selector: 'app-peliculas',
@@ -179,8 +180,9 @@ export class PeliculasComponent implements OnInit {
       ? p.pelicula_generos.map((pg) => pg.genero_id)
       : [];
 
-    this.formTienePreventa = !!(p.dias_preventa && p.dias_preventa > 0);
-    this.formDiasPreventa = p.dias_preventa || 7;
+    // La preventa la indica el precio: las películas sin preventa tienen dias_preventa = 7 (valor por defecto de la base)
+    this.formTienePreventa = tienePreventa(p);
+    this.formDiasPreventa = p.dias_preventa || DIAS_PREVENTA_POR_DEFECTO;
     this.formPrecioPreventa = p.precio_preventa || 8000;
 
     this.archivoPosterSeleccionado = null;
@@ -250,8 +252,8 @@ export class PeliculasComponent implements OnInit {
         fecha_estreno: fechaEstrenoStr,
         formatos: this.formFormatos,
         idiomas: this.formIdiomas,
-        dias_preventa: this.formTienePreventa ? Number(this.formDiasPreventa) : null,
-        precio_preventa: this.formTienePreventa ? Number(this.formPrecioPreventa) : null,
+        // dias_preventa es NOT NULL en la base: nunca va null (antes el alta sin preventa fallaba con 23502)
+        ...camposPreventa(this.formTienePreventa, this.formDiasPreventa, this.formPrecioPreventa),
       };
 
       const guardada = await this.adminService.guardarPelicula(
@@ -275,7 +277,7 @@ export class PeliculasComponent implements OnInit {
       await this.cargarDatos();
     } catch (err) {
       console.error('Error al guardar película:', err);
-      this.toast.error('Ocurrió un error al guardar la película. Revisá la consola.');
+      this.toast.error(mensajeErrorAdmin(err, 'guardar la película'));
     } finally {
       this.guardando.set(false);
     }

@@ -322,7 +322,7 @@ export class AdminService {
       fecha_estreno: pelicula.fecha_estreno,
       formatos: pelicula.formatos ?? ['2D'],
       idiomas: pelicula.idiomas ?? ['castellano'],
-      dias_preventa: pelicula.dias_preventa ?? null,
+      dias_preventa: pelicula.dias_preventa ?? 7, // NOT NULL en la base (7 = valor por defecto)
       precio_preventa: pelicula.precio_preventa ?? null,
     };
 
