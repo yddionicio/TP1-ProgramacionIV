@@ -140,10 +140,11 @@ Esta lista se armó leyendo el código: qué `.from()`, `.rpc()`, canales de Rea
 | `recompensas`, `movimientos_puntos` | Canje de puntos e historial de puntos. | `recompensas.service` |
 | `resenas` | Reseñas (una por usuario y película). | `reviews.service` |
 | `alertas_estreno` | "Avisarme del estreno" de películas en preventa futura. | `alertas-estreno.service`, `cartelera.service` |
-| `configuracion` | Parámetros, por ejemplo `recargo_vip_pct`. | `compra.service`, `admin.service` |
+| `configuracion` | Parámetros: `recargo_vip_pct` y `espera_minutos` (minutos para comprar una oferta de la lista de espera, 15 por defecto), editables en Cupones y Config. | `compra.service`, `admin.service` |
 | `log_actividad` | Registro de actividad (acción, entidad, usuario y fecha) que el panel muestra con filtros. | `admin.service` |
 | `notificaciones` | Avisos para cada usuario (tipo, título, mensaje, url, leída). Las filas las crea solo la base; el usuario lee las suyas y solo puede cambiar `leida`. | `notificaciones.service` |
 | `propuestas_peliculas` | Películas que proponen los clientes (título, descripción, motivo; estado pendiente, aceptada o rechazada). Un índice único permite una sola pendiente por usuario. El cliente lee las suyas e inserta solo título, descripción y motivo; el administrador lee todas. | `propuestas.service` |
+| `lista_espera` | Lista de espera de funciones agotadas: usuario, función, cantidad (1 a 6), estado (`esperando`, `notificada`, `comprada`, `vencida`, `cancelada`), `vence_en` y butacas reservadas. Una sola entrada activa por usuario y función. El usuario lee las suyas y el administrador todas; está en Realtime. | `lista-espera.service` |
 
 ### Vistas
 
@@ -168,12 +169,17 @@ Esta lista se armó leyendo el código: qué `.from()`, `.rpc()`, canales de Rea
 | `asignar_rol` | Cambio de rol de un usuario. | `admin.service` |
 | `resolver_propuesta` | El administrador acepta o rechaza una propuesta (con motivo opcional); la base genera la notificación para el cliente. | `propuestas.service` |
 | `vincular_propuesta_pelicula` | Asocia una propuesta aceptada con la película creada a partir de ella. | `propuestas.service` |
+| `cupo_funciones` | Butacas libres (sin vender ni reservar) de varias funciones; sin sesión. Con 0 la función se muestra "Agotada". | `lista-espera.service` |
+| `unirse_lista_espera`, `salir_lista_espera` | Anotarse (solo si no quedan butacas, 1 a 6) y salir o rechazar una oferta. | `lista-espera.service` |
+| `mis_listas_espera` | Listas propias (activas y de los últimos 7 días) con posición, oferta y `vence_en`; procesa los vencimientos propios al llamarla. | `lista-espera.service` |
+| `procesar_lista_espera` | Reparte butacas liberadas y vence ofertas de una función (respaldo de la tarea periódica; el mapa la llama al abrirse). | `lista-espera.service` |
 
 ### Realtime y Storage
 
 - **Realtime:**
   - Canal sobre `entradas` (INSERT, UPDATE y DELETE) en `butacas.service`. Cada evento vuelve a pedir `butacas_ocupadas` (con un *debounce* de 300 ms), y hay un refresco de respaldo cada 30 s y al volver a la pestaña.
   - Canal sobre `notificaciones` (INSERT filtrado por `usuario_id` del usuario con sesión) en `notificaciones.service`: la campana se actualiza en vivo. Se cierra al cerrar sesión.
+  - Canal sobre `lista_espera` (cambios filtrados por `usuario_id`) en "Mis esperas": la posición, la oferta y su vencimiento se actualizan en vivo.
 - **Storage:** bucket `posters` en `admin.service` (subida desde el panel y URL pública).
 
 ## Roles y permisos
@@ -190,6 +196,7 @@ El front oculta lo que no corresponde (guards y la directiva `*appSoloRol`), per
 | Reseñar una película | ❌ | ✅ si ya la vio | ✅ si ya la vio | ✅ si ya la vio |
 | Alertas de estreno | ❌ | ✅ | ✅ | ✅ |
 | Notificaciones (campana) y avisos del navegador | ❌ | ✅ | ✅ | ✅ |
+| Lista de espera de funciones agotadas (Mis esperas) | Ve "Iniciá sesión para anotarte" | ✅ | ✅ | ✅ |
 | Proponer películas (una pendiente a la vez) en Mis propuestas | ❌ | ✅ | ✅ | ✅ |
 | Validar QR (ingreso y candy) en `/empleado` | ❌ | ❌ | ✅ | ✅ |
 | Panel `/admin`: catálogo, salas, funciones (incluida cancelar una función completa), candy, cupones, recompensas, propuestas, usuarios y roles, reportes, log | ❌ | ❌ | ❌ | ✅ |
@@ -211,6 +218,8 @@ Guards: `authGuard` (perfil), `staffGuard` (empleado o administrador), `adminGua
 - **Notificaciones dentro de la app y del navegador, sin push real.** La base crea las filas de `notificaciones` (por ejemplo, al resolver una propuesta) y la app las recibe en vivo por Realtime: campana con contador y panel. Si el usuario activa los avisos del navegador (solo con el botón del panel, nunca al cargar la página), las que llegan en vivo se muestran también como notificación del sistema con `registration.showNotification()` del service worker (`new Notification()` falla en Chrome para Android); sin permiso o sin service worker, el aviso es dentro de la app. **No hay push con la app cerrada:** requiere código del lado del servidor que firme y envíe el push (claves VAPID y, por ejemplo, una Edge Function), y eso sería un backend propio, que la cátedra no permite. Lo que no se vio en vivo se lee al abrir la app.
 - **Cancelación de una función por el cine (atómica).** `cancelar_funcion` corre en una sola transacción: o se cancelan todas las compras y se acredita a todos, o no cambia nada. Para no tocar las listas, los reportes ni la validación del QR que ya entienden `'cancelada'`, se **reutiliza el mismo estado** y se distingue con `cancelada_por = 'cine'` (y el motivo). La función deja de aparecer en la cartelera y en la selección de funciones; si alguien entra por enlace directo al mapa o al checkout ve "Función cancelada" con un enlace a las demás funciones. El comprador con cuenta ve "Cancelada por el cine" en Mis entradas, el crédito acreditado (`total + credito_usado`) y un botón **Reubicarme**. Se acredita aunque alguna entrada ya se haya validado, porque la función todavía no empezó. Probado de punta a punta: [docs/PRUEBA_CANCELACION.md](docs/PRUEBA_CANCELACION.md).
 - **Invitados: reintegro manual en boletería.** Una compra anónima no tiene cuenta donde acreditar ni forma de contacto (el checkout no pide email). Por eso la cancelación devuelve la lista de esas compras y el panel muestra una tabla con el código del comprobante y el total; el invitado que abre su comprobante ve "Función cancelada por el cine: presentá este código en boletería para el reintegro", sin QR.
+- **`credito_total` de `cancelar_funcion` incluye a los invitados.** Es el total devuelto (crédito a cuentas + reintegros en boletería). El panel lo separa: "Crédito acreditado a cuentas" (`credito_total` menos lo de `invitados`) y "Total devuelto".
+- **Lista de espera con reserva de las butacas liberadas.** Solo se puede anotar quien tiene cuenta y solo si la función está agotada; cada persona pide de 1 a 6 butacas. Cuando se libera una butaca (una cancelación, un rechazo o una oferta vencida), la base la **reserva** para la primera persona de la lista (hasta la cantidad que pidió; lo que sobra pasa a la siguiente) por `espera_minutos` minutos y le crea una notificación. Mientras dura la reserva, las butacas se ven ocupadas para los demás y libres y preseleccionadas para su dueño, que puede comprarlas con el checkout de siempre. Reservar en lugar de solo avisar evita que otra persona se las lleve mientras el avisado llega a comprar. El **vencimiento** lo hace una tarea de la base cada minuto (y además `mis_listas_espera` y el mapa lo procesan al abrirse); no depende de que el usuario tenga la app abierta. Los avisos son dentro de la app (campana y "Mis esperas" en vivo) y del navegador con la app abierta o instalada: no hay push con la app cerrada por la restricción de no tener backend propio. Si el cine cancela la función, la lista se cierra y cada persona recibe un aviso. Probado de punta a punta: [docs/PRUEBA_LISTA_ESPERA.md](docs/PRUEBA_LISTA_ESPERA.md).
 - **Propuestas de películas.** Al aceptar, el administrador va a Crear película con nombre y sinopsis precargados (por el *state* de la navegación); al guardar, la película se vincula con la propuesta. Si cierra sin guardar, la propuesta queda aceptada sin película y se retoma con "Crear película" desde Propuestas.
 
 ## Cómo correrlo localmente
@@ -273,7 +282,7 @@ Al final de `netlify.toml` hay notas equivalentes para Vercel y Firebase Hosting
 npm test -- --watch=false
 ```
 
-Corren con el *builder* de pruebas de Angular (Vitest + jsdom). Son **83 pruebas en 8 archivos**, todas sobre lógica pura. **No consultan la base.**
+Corren con el *builder* de pruebas de Angular (Vitest + jsdom). Son **93 pruebas en 9 archivos**, todas sobre lógica pura. **No consultan la base.**
 
 | Archivo | Qué prueba |
 |---|---|
@@ -284,6 +293,7 @@ Corren con el *builder* de pruebas de Angular (Vitest + jsdom). Son **83 pruebas
 | [core/utils/red.spec.ts](src/app/core/utils/red.spec.ts) | "Sin conexión" frente a errores de la base, días y fecha-hora en hora de Buenos Aires, mensajes de error del panel y partes puras de la validación del QR. |
 | [core/utils/notificaciones.spec.ts](src/app/core/utils/notificaciones.spec.ts) | Contador de no leídas, alta en vivo sin duplicados y recortada a 50, hora relativa y URLs internas. |
 | [core/utils/cancelacion.spec.ts](src/app/core/utils/cancelacion.spec.ts) | Motivo de la cancelación (5 a 500), resultado de `cancelar_funcion`, filas de invitados a reintegrar, resumen previo (crédito y reintegro) e insignia según estado y `cancelada_por`. |
+| [core/utils/lista-espera.spec.ts](src/app/core/utils/lista-espera.spec.ts) | Cantidad de la lista de espera (1 a 6), insignias por estado, cuenta regresiva, hora en Buenos Aires, mensajes y reserva vencida. |
 | [core/utils/propuestas.spec.ts](src/app/core/utils/propuestas.spec.ts) | Límites del formulario (2–150 y 10–1000 sin contar espacios de los extremos), mensajes de error, traducción del índice único y orden (pendientes primero). |
 
 ### Probado a mano en el navegador

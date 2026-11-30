@@ -171,6 +171,24 @@ Usá una función **futura de la película demo** (programada de antemano para o
 
 ---
 
+## 9. Lista de espera (opcional, ~1 min)
+
+Necesita una función agotada: una sala chica de prueba con 3 butacas y una función de la demo con las 3 vendidas, más `espera_minutos` bajo (Panel → Cupones y Config → Minutos de espera).
+
+**Qué hacer:**
+
+1. B (cliente): en la selección de funciones, la función dice **Agotada** → **Anotarme en la lista de espera** → 1 butaca. Aparece "Estás en la lista: posición 1".
+2. A (cliente con la compra): Mis entradas → cancelar una compra.
+3. B, sin recargar: la campana y **Mis esperas** muestran "¡Te toca comprar!" con la cuenta regresiva. **Comprar ahora** abre el mapa con la butaca preseleccionada y el aviso "Tenés 1 butaca reservada hasta HH:mm". Comprar → "Comprada".
+
+**Qué decir:**
+- "Cuando se libera una butaca, la base la reserva para la primera persona de la lista por unos minutos: para los demás se ve ocupada. Si no compra, una tarea de la base la pasa a la siguiente."
+- "El aviso llega en vivo por Realtime, dentro de la app y del navegador; sin push con la app cerrada, porque no tenemos backend propio."
+
+**Temas de la cursada:** Realtime, funciones y tareas de la base, RLS, signals con temporizador (cuenta regresiva).
+
+---
+
 ## Cierre (opcional, ~30 s, si sobra tiempo)
 
 - **PWA:** mostrar el botón "Instalar App" y, con la red cortada (herramientas del navegador → *Offline*), la cartelera y los horarios guardados, con el aviso "pueden estar desactualizados" y la compra deshabilitada.
