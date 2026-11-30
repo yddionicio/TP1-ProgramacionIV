@@ -1,0 +1,146 @@
+# Guion de la demostración de CineApp (5 a 8 minutos)
+
+Orden fijo, pensado para que cada paso pase dentro de la ventana horaria que exige la base:
+
+- La compra y la validación del QR van **antes** de que empiece la función.
+- La reseña va **después** del inicio, porque solo puede reseñar quien ya la vio.
+
+> No se muestran cuentas ni contraseñas en pantalla. Iniciá las sesiones antes de compartir pantalla.
+
+---
+
+## Preparación (antes de compartir pantalla)
+
+| Ventana | Sesión | Para qué |
+|---|---|---|
+| A (navegador principal) | Administrador | Programar la función, mostrar el log. |
+| B (otro perfil o ventana privada) | Cliente adulto | Comprar, ver Mis entradas y Mis películas, reseñar, cancelar. |
+| C (celular o tercera ventana) | Empleado | Validar el QR en `/empleado`. |
+| D (otro navegador) | Sin sesión o cualquier cliente | Ver el mapa de butacas en vivo mientras B compra o cancela. |
+
+Dejá listo de antemano:
+
+- **Una compra de B para una función de otro día** (no la de la demo). Se usa en el paso 5 para cancelar: la cancelación solo se permite hasta 2 horas antes de la función.
+- **Un cupón activo** (panel → Cupones) **o puntos suficientes** en el cliente B para una recompensa.
+- En D, la pestaña del **mapa de butacas de la función del paso 5** abierta, para mostrar cómo se liberan las butacas.
+
+---
+
+## 1. Programar la función de la demo (15 minutos antes, ~1 min)
+
+**Hora:** unos 15 minutos antes de la demo. La función tiene que empezar **entre 10 y 15 minutos después** de programarla.
+
+**Qué hacer (A, administrador):**
+
+1. Ir a Panel → Funciones → Programar.
+2. Elegir la película demo de 2 minutos, una sala activa y una hora de inicio entre 10 y 15 minutos después.
+3. Guardar y mostrar la función en el listado (filtros y paginación).
+
+**Qué decir:**
+- "Programo una función de la película demo, de 2 minutos, para que empiece en unos minutos. Así podemos ver el ciclo completo: compra, ingreso al cine y reseña."
+- "La programación la hace una función de la base (`programar_funciones`) y un trigger impide usar salas desactivadas. El navegador no puede saltearlo."
+- "A este panel solo entra el administrador: lo protege un guard en la ruta y, sobre todo, las políticas de la base."
+
+**Temas de la cursada:** rutas con *lazy loading* (`/admin`), guards (`adminGuard`), formularios, funciones de base vía `rpc`.
+
+---
+
+## 2. Comprar con el cliente (antes del inicio, ~2 min)
+
+**Qué hacer (B, cliente; D, mapa en vivo):**
+
+1. Cartelera → película demo → **Comprar entradas** → elegir la función recién programada.
+2. **Mapa en vivo:** abrir el mismo mapa en D. Elegir butacas en B, comprarlas, y mostrar que en D pasan a ocupadas sin recargar.
+3. Agregar un **combo** del candy (sirve para el paso 3).
+4. En el checkout, aplicar el **cupón** o canjear **puntos**. Mostrar cómo bajan los descuentos y el total.
+5. **Confirmar y pagar** (pago simulado). En la confirmación se ven el **QR**, el código manual y el detalle con el contenido del combo.
+6. **Descargar el PDF** de la entrada.
+
+**Qué decir:**
+- "Elegir una butaca no la reserva: se bloquea recién al confirmar. Si otra persona la compra antes, el mapa me la quita y me avisa."
+- "El total que ven es informativo. El que vale lo calcula la base en una sola transacción (`confirmar_compra`): revalida las butacas, aplica el recargo VIP, el cupón, los puntos y el crédito, y controla la edad."
+- "El mapa se actualiza con Supabase Realtime: cada venta dispara una nueva consulta de butacas ocupadas."
+- "Los combos no incluyen entrada: son productos del candy a precio fijo."
+
+**Temas de la cursada:** Realtime, signals y `computed` para los totales, servicios compartidos (estado de la compra entre pantallas), pipes propios (`precioArs`, `fechaLocal`), Auth.
+
+---
+
+## 3. Validar el QR con el empleado (antes del inicio, ~1 min)
+
+**Qué hacer (C, empleado en `/empleado`):**
+
+1. Modo **Ingreso:** escanear el QR (o tipear el código manual). Resultado: **"Entrada válida"**, con película, sala y butacas.
+2. Escanear el mismo QR otra vez. Resultado: **"Entrada ya usada"**.
+3. Pasar a modo **Candy:** escanear el mismo QR. Resultado: **"Entrega autorizada"**, con el combo y su contenido (por ejemplo "Combo Pareja ×1 · 2× Gaseosa chica + 1× Pochoclo grande").
+
+**Qué decir:**
+- "El QR se puede validar desde 2 horas antes del inicio hasta el fin de la función. Fuera de esa ventana la base responde 'fuera de horario'."
+- "El mismo QR sirve una vez para entrar y una vez para retirar el candy. El control de uso único está en la base (`validar_qr`), no en el celular del empleado."
+- "La pantalla anuncia el resultado a los lectores de pantalla y deja el foco en 'Escanear siguiente'."
+
+**Temas de la cursada:** guards por rol (`staffGuard`), directiva estructural `*appSoloRol` (el menú muestra "Validar entradas" solo al personal), accesibilidad (`aria-live`).
+
+---
+
+## 4. Mis películas y la reseña (2 minutos después del inicio, ~1 min)
+
+**Hora:** cuando ya pasaron 2 minutos desde el inicio de la función.
+
+**Qué hacer (B, cliente):**
+
+1. Perfil → **Mis películas**: aparece la película demo como vista.
+2. Ir al detalle de la película → **Dejá tu opinión** → estrellas y comentario → **Publicar**.
+3. Mostrar la reseña en la lista y el promedio actualizado.
+
+**Qué decir:**
+- "Solo puede reseñar quien tiene una compra confirmada de una función que ya empezó. Lo valida la política de la tabla `resenas`: si alguien lo intenta antes, la base lo rechaza y el front muestra un mensaje claro."
+- "Las reseñas se leen desde una vista pública que muestra solo el nombre y la inicial del autor."
+
+**Temas de la cursada:** formularios reactivos con validadores (puntuación de 1 a 5 y máximo de 300 caracteres), RLS, vistas.
+
+---
+
+## 5. Cancelación con crédito (con otra compra, ~1 min)
+
+Usá la **compra preparada para una función de otro día**. La de la demo ya empezó y no se puede cancelar.
+
+**Qué hacer:**
+
+1. En D, dejar a la vista el **mapa de butacas** de esa otra función, con las butacas de la compra en ocupadas.
+2. En B: Perfil → **Mis entradas** → esa compra → **Cancelar** → confirmar en el diálogo.
+3. Mostrar el **crédito** acreditado en el perfil.
+4. Volver a D: las butacas se **liberan en vivo**, sin recargar.
+
+**Qué decir:**
+- "Se puede cancelar hasta 2 horas antes. No se devuelve dinero: el total vuelve como crédito en la cuenta, que se usa en la próxima compra."
+- "La cancelación es otra función de la base (`cancelar_compra`). Al terminar, el mapa de todos se entera por Realtime."
+- "Para confirmar no uso `confirm()` del navegador: es un diálogo propio, accesible, que atrapa el foco."
+
+**Temas de la cursada:** Realtime, servicios, componentes reutilizables (diálogo de confirmación), signals.
+
+---
+
+## 6. El log del panel (~30 s)
+
+**Qué hacer (A, administrador):** Panel → **Log**. Filtrar por entidad o acción y mostrar en orden la programación de la función, la compra, la validación y la cancelación.
+
+**Qué decir:**
+- "Todo lo que hicimos quedó registrado: quién, qué y cuándo. Los filtros salen de los valores reales del log."
+- "No hay un servidor propio: Netlify solo entrega archivos estáticos. Toda la lógica que no puede quedar en el navegador vive en la base, con permisos, políticas por fila y funciones."
+
+**Temas de la cursada:** arquitectura sin backend propio (GRANT + RLS + funciones), paginación y filtros.
+
+---
+
+## Cierre (opcional, ~30 s, si sobra tiempo)
+
+- **PWA:** mostrar el botón "Instalar App" y, con la red cortada (herramientas del navegador → *Offline*), la cartelera y los horarios guardados, con el aviso "pueden estar desactualizados" y la compra deshabilitada.
+- **Storage:** los pósters se suben desde el panel al bucket `posters`.
+
+## Si algo falla
+
+- **El QR da "fuera de horario":** revisá que la función empiece dentro de las próximas 2 horas y que no haya terminado.
+- **La reseña se rechaza:** todavía no empezó la función. Esperá al horario de inicio.
+- **La cancelación se rechaza:** la función de esa compra empieza en menos de 2 horas. Usá una de otro día.
+- **Sin conexión durante la demo:** se puede mostrar el modo sin conexión de la PWA (cartelera, horarios y reseñas guardados) mientras vuelve la red.
