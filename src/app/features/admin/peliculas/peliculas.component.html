@@ -73,7 +73,7 @@
                 } @else {
                   <span class="badge-edad atp">ATP</span>
                 }
-                @if (p.dias_preventa && p.dias_preventa > 0) {
+                @if (tienePreventa(p)) {
                   <span class="badge-preventa">PREVENTA</span>
                 }
               </div>
@@ -101,7 +101,7 @@
               {{ p.sinopsis || 'Sin sinopsis registrada.' }}
             </p>
 
-            @if (p.dias_preventa && p.dias_preventa > 0) {
+            @if (tienePreventa(p)) {
               <div class="preventa-info-box">
                 <span class="material-symbols-outlined">bolt</span>
                 <span>Preventa activa ({{ p.dias_preventa }} días antes a {{ p.precio_preventa | precioArs }})</span>

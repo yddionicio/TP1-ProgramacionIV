@@ -126,6 +126,9 @@ export class PeliculasComponent implements OnInit {
     }
   }
 
+  /** La preventa la indica el precio (dias_preventa = 7 también lo tienen las películas sin preventa). */
+  readonly tienePreventa = tienePreventa;
+
   abrirModalCrear(): void {
     this.propuestaEnCurso.set(null);
     this.modalModo.set('crear');

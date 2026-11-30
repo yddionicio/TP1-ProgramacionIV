@@ -69,6 +69,8 @@ export class SalasComponent implements OnInit {
   totalAccesibles = computed(() => this.butacas().filter((b) => b.tipo === 'accesible').length);
   /** Filas reales de la sala (la J y la K forman una sola fila accesible: 19 letras). */
   totalFilas = computed(() => new Set(this.butacas().map((b) => b.fila)).size);
+  /** La nota de la fila accesible (J y K) solo tiene sentido si la sala tiene esas filas. */
+  hayFilaAccesible = computed(() => this.butacas().some((b) => b.fila === 'J'));
 
   /** Mismo armado que el mapa del cliente: bloques 4-20-4 y la fila J en 2-10-2. */
   filasAgrupadas = computed<FilaAgrupada[]>(() => {

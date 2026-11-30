@@ -78,7 +78,9 @@
         <div class="kpi-sala cyan">
           <span class="kpi-sala-etiqueta">Aforo Total</span>
           <div class="kpi-sala-valor">{{ totalButacas() }}</div>
-          <span class="kpi-sala-desc">{{ totalFilas() }} filas (la J y la K forman la fila accesible)</span>
+          <span class="kpi-sala-desc">
+            {{ totalFilas() }} {{ totalFilas() === 1 ? 'fila' : 'filas' }}@if (hayFilaAccesible()) { (la J y la K forman la fila accesible)}
+          </span>
         </div>
         <div class="kpi-sala">
           <span class="kpi-sala-etiqueta">Butacas Estándar</span>
