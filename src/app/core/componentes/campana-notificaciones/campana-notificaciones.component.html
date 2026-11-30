@@ -19,7 +19,7 @@
     <header class="panel-cabecera">
       <h2 class="panel-titulo">Notificaciones</h2>
       @if (notif.noLeidas() > 0) {
-        <button type="button" class="btn-texto" (click)="notif.marcarTodas()">Marcar todas como leídas</button>
+        <button type="button" class="btn-texto" [disabled]="!pwa.estaConectado()" (click)="notif.marcarTodas()">Marcar todas como leídas</button>
       }
     </header>
 
@@ -32,6 +32,13 @@
     }
 
     <div class="panel-cuerpo">
+      <!-- Sin conexión con la lista ya cargada: se avisa arriba y se sigue mostrando lo que había -->
+      @if (!pwa.estaConectado() && notif.estado() === 'ok') {
+        <app-estado-sin-conexion
+          mensaje="Sin conexión: puede haber avisos nuevos que todavía no ves. Conectate y tocá Reintentar."
+          (reintentar)="notif.cargar()"
+        />
+      }
       <!-- Alertas de preventa abierta (antes tenían su propia campana) -->
       @for (a of alertas.alertasAbiertas(); track a.alertaId) {
         <button type="button" class="item item-preventa no-leida" (click)="verPreventa()">

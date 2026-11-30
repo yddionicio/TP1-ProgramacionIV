@@ -253,3 +253,8 @@
 .estado-error p {
   margin: 0 0 var(--espacio-1);
 }
+
+.btn-texto:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

@@ -334,7 +334,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
+  z-index: 1100; // por encima del menú lateral del panel (1050)
   padding: 20px;
 }
 
