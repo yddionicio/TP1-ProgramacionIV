@@ -9,6 +9,7 @@ import {
   ResultadoProgramacion,
 } from '../../../core/services/admin.service';
 import { FechaLocalPipe } from '../../../core/pipes/fecha-local.pipe';
+import { fechaHoraBA } from '../../../core/utils/red';
 import { PrecioArsPipe } from '../../../core/pipes/precio-ars.pipe';
 
 import { ToastService } from '../../../core/services/toast.service';
@@ -22,6 +23,9 @@ import { DialogoConfirmacionComponent } from '../../../core/componentes/dialogo-
   styleUrl: './funciones.component.scss',
 })
 export class FuncionesComponent implements OnInit {
+  /** Fecha de las funciones no creadas en hora de Buenos Aires (la RPC la devuelve en UTC). */
+  readonly fechaHoraBA = fechaHoraBA;
+
   private adminService = inject(AdminService);
   private toast = inject(ToastService);
 

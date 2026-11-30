@@ -1,4 +1,4 @@
-import { esSinConexion, inicioDelDiaUtc, ymdBuenosAires } from './red';
+import { esSinConexion, fechaHoraBA, inicioDelDiaUtc, ymdBuenosAires } from './red';
 import { diasConFunciones } from '../../features/compra/seleccion-funcion/seleccion-funcion.component';
 import { mensajeErrorAdmin } from './mensaje-error';
 import { EmpleadoService, normalizarCodigo } from '../services/empleado.service';
@@ -67,5 +67,17 @@ describe('Validación del QR (partes puras)', () => {
     const combo = { nombre: 'Combo Pareja', cantidad: 1, contenido: [{ nombre: 'Gaseosa chica', cantidad: 2 }, { nombre: 'Pochoclo grande', cantidad: 1 }] };
     expect(EmpleadoService.textoItemHablado(combo)).toBe('Combo Pareja, 1: 2 Gaseosa chica, 1 Pochoclo grande');
     expect(EmpleadoService.textoItemHablado({ nombre: 'Combo Pareja', cantidad: 1, contenido: [] })).toBe('Combo Pareja, 1');
+  });
+});
+
+describe('fechaHoraBA', () => {
+  it('convierte el ISO en UTC a DD/MM/AAAA HH:mm de Buenos Aires', () => {
+    expect(fechaHoraBA('2027-11-24T23:00:00+00:00')).toBe('24/11/2027 20:00');
+    expect(fechaHoraBA('2026-11-30T00:15:00Z')).toBe('29/11/2026 21:15');
+  });
+
+  it('deja tal cual lo que no es una fecha y devuelve vacío para null', () => {
+    expect(fechaHoraBA('sin fecha')).toBe('sin fecha');
+    expect(fechaHoraBA(null)).toBe('');
   });
 });

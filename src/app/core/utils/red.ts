@@ -40,3 +40,17 @@ export function ymdBuenosAires(fecha: string | Date): string {
     day: '2-digit',
   }).format(d);
 }
+
+/** "DD/MM/AAAA HH:mm" en hora de Buenos Aires; si el valor no es una fecha válida, lo devuelve tal cual. */
+export function fechaHoraBA(valor: string | null | undefined): string {
+  if (!valor) return '';
+  const d = new Date(valor);
+  if (isNaN(d.getTime())) return valor;
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat('es-AR', {
+      timeZone: 'America/Argentina/Buenos_Aires',
+      day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false,
+    }).formatToParts(d).map((x) => [x.type, x.value])
+  );
+  return `${p['day']}/${p['month']}/${p['year']} ${p['hour']}:${p['minute']}`;
+}

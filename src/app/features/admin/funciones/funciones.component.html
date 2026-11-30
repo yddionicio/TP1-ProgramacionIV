@@ -318,7 +318,7 @@
                   </span>
                   <ul>
                     @for (nc of res.no_creadas; track nc.fecha) {
-                      <li>{{ nc.fecha }}: {{ nc.motivo }}</li>
+                      <li>{{ fechaHoraBA(nc.fecha) }}: {{ nc.motivo }}</li>
                     }
                   </ul>
                 </div>
