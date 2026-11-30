@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { adminGuard } from './core/guards/admin.guard';
+import { panelGuard } from './core/guards/permisos.guard';
 import { staffGuard } from './core/guards/staff.guard';
 import { authGuard } from './core/guards/auth.guard';
 
@@ -25,7 +25,7 @@ export const routes: Routes = [
   },
   {
     path: 'admin',
-    canActivate: [adminGuard],
+    canActivate: [panelGuard],
     loadChildren: () => import('./features/admin/admin.routes').then((m) => m.ADMIN_ROUTES),
   },
   {

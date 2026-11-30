@@ -11,6 +11,7 @@ import { PrecioArsPipe } from './core/pipes/precio-ars.pipe';
 import { SoloRolDirective } from './core/directives/solo-rol.directive';
 import { CampanaNotificacionesComponent } from './core/componentes/campana-notificaciones/campana-notificaciones.component';
 import { NotificacionesService } from './core/services/notificaciones.service';
+import { PermisosService } from './core/services/permisos.service';
 
 @Component({
   selector: 'app-root',
@@ -22,6 +23,8 @@ import { NotificacionesService } from './core/services/notificaciones.service';
 export class App {
   auth = inject(AutenticacionService);
   alertasService = inject(AlertasEstrenoService);
+  /** Permisos del panel: el enlace "Panel" se ve para administradores y roles personalizados. */
+  permisos = inject(PermisosService);
   pwaService = inject(PwaService);
   toastService = inject(ToastService);
   estadoCompra = inject(EstadoCompraService);

@@ -178,12 +178,14 @@
                         <span>Mis propuestas</span>
                       </a>
                     </li>
-                    <li *appSoloRol="'administrador'">
+                    @if (permisos.tienePanel()) {
+                    <li>
                       <a routerLink="/admin" class="dropdown-item admin-item">
                         <span class="material-symbols-outlined" aria-hidden="true">admin_panel_settings</span>
                         <span>Panel de administración</span>
                       </a>
                     </li>
+                    }
                     <li *appSoloRol="['empleado', 'administrador']">
                       <a routerLink="/empleado" class="dropdown-item staff-item">
                         <span class="material-symbols-outlined" aria-hidden="true">qr_code_scanner</span>

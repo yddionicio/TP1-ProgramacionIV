@@ -8,7 +8,7 @@
   <aside class="admin-sidebar" [class.abierto]="sidebarAbierto()">
     <!-- Header del Sidebar -->
     <div class="sidebar-header">
-      <a routerLink="/admin/dashboard" class="sidebar-brand" (click)="cerrarSidebar()">
+      <a routerLink="/admin" class="sidebar-brand" (click)="cerrarSidebar()">
         <div class="brand-icon">
           <span class="material-symbols-outlined">theaters</span>
         </div>
@@ -26,126 +26,162 @@
 
     <!-- Navegación Lateral -->
     <nav class="sidebar-nav" aria-label="Menú de administración">
-      <a
-        routerLink="/admin/dashboard"
-        routerLinkActive="activo"
-        [routerLinkActiveOptions]="{ exact: true }"
-        class="nav-item"
-        (click)="cerrarSidebar()"
-      >
-        <span class="material-symbols-outlined">dashboard</span>
-        <span>Dashboard</span>
-      </a>
+      @if (permisos.puede('reportes')) {
+        <a
+          routerLink="/admin/dashboard"
+          routerLinkActive="activo"
+          [routerLinkActiveOptions]="{ exact: true }"
+          class="nav-item"
+          (click)="cerrarSidebar()"
+        >
+          <span class="material-symbols-outlined">dashboard</span>
+          <span>Dashboard</span>
+        </a>
+      }
 
-      <a
-        routerLink="/admin/peliculas"
-        routerLinkActive="activo"
-        class="nav-item"
-        (click)="cerrarSidebar()"
-      >
-        <span class="material-symbols-outlined">movie</span>
-        <span>Películas</span>
-      </a>
+      @if (permisos.puede('peliculas')) {
+        <a
+          routerLink="/admin/peliculas"
+          routerLinkActive="activo"
+          class="nav-item"
+          (click)="cerrarSidebar()"
+        >
+          <span class="material-symbols-outlined">movie</span>
+          <span>Películas</span>
+        </a>
+      }
 
-      <a
-        routerLink="/admin/generos"
-        routerLinkActive="activo"
-        class="nav-item"
-        (click)="cerrarSidebar()"
-      >
-        <span class="material-symbols-outlined">sell</span>
-        <span>Géneros</span>
-      </a>
+      @if (permisos.puede('peliculas')) {
+        <a
+          routerLink="/admin/generos"
+          routerLinkActive="activo"
+          class="nav-item"
+          (click)="cerrarSidebar()"
+        >
+          <span class="material-symbols-outlined">sell</span>
+          <span>Géneros</span>
+        </a>
+      }
 
-      <a
-        routerLink="/admin/salas"
-        routerLinkActive="activo"
-        class="nav-item"
-        (click)="cerrarSidebar()"
-      >
-        <span class="material-symbols-outlined">event_seat</span>
-        <span>Salas y Butacas</span>
-      </a>
+      @if (permisos.puede('salas')) {
+        <a
+          routerLink="/admin/salas"
+          routerLinkActive="activo"
+          class="nav-item"
+          (click)="cerrarSidebar()"
+        >
+          <span class="material-symbols-outlined">event_seat</span>
+          <span>Salas y Butacas</span>
+        </a>
+      }
 
-      <a
-        routerLink="/admin/funciones"
-        routerLinkActive="activo"
-        class="nav-item"
-        (click)="cerrarSidebar()"
-      >
-        <span class="material-symbols-outlined">calendar_month</span>
-        <span>Funciones</span>
-      </a>
+      @if (permisos.puede('funciones')) {
+        <a
+          routerLink="/admin/funciones"
+          routerLinkActive="activo"
+          class="nav-item"
+          (click)="cerrarSidebar()"
+        >
+          <span class="material-symbols-outlined">calendar_month</span>
+          <span>Funciones</span>
+        </a>
+      }
 
-      <a
-        routerLink="/admin/candy"
-        routerLinkActive="activo"
-        class="nav-item"
-        (click)="cerrarSidebar()"
-      >
-        <span class="material-symbols-outlined">fastfood</span>
-        <span>Candy Bar</span>
-      </a>
+      @if (permisos.puede('candy')) {
+        <a
+          routerLink="/admin/candy"
+          routerLinkActive="activo"
+          class="nav-item"
+          (click)="cerrarSidebar()"
+        >
+          <span class="material-symbols-outlined">fastfood</span>
+          <span>Candy Bar</span>
+        </a>
+      }
 
-      <a
-        routerLink="/admin/cupones"
-        routerLinkActive="activo"
-        class="nav-item"
-        (click)="cerrarSidebar()"
-      >
-        <span class="material-symbols-outlined">settings_suggest</span>
-        <span>Cupones y Config</span>
-      </a>
+      @if (permisos.puede('cupones')) {
+        <a
+          routerLink="/admin/cupones"
+          routerLinkActive="activo"
+          class="nav-item"
+          (click)="cerrarSidebar()"
+        >
+          <span class="material-symbols-outlined">settings_suggest</span>
+          <span>Cupones y Config</span>
+        </a>
+      }
 
-      <a
-        routerLink="/admin/recompensas"
-        routerLinkActive="activo"
-        class="nav-item"
-        (click)="cerrarSidebar()"
-      >
-        <span class="material-symbols-outlined">stars</span>
-        <span>Recompensas</span>
-      </a>
+      @if (permisos.puede('recompensas')) {
+        <a
+          routerLink="/admin/recompensas"
+          routerLinkActive="activo"
+          class="nav-item"
+          (click)="cerrarSidebar()"
+        >
+          <span class="material-symbols-outlined">stars</span>
+          <span>Recompensas</span>
+        </a>
+      }
 
-      <a
-        routerLink="/admin/propuestas"
-        routerLinkActive="activo"
-        class="nav-item"
-        (click)="cerrarSidebar()"
-      >
-        <span class="material-symbols-outlined">lightbulb</span>
-        <span>Propuestas</span>
-      </a>
+      @if (permisos.puede('propuestas')) {
+        <a
+          routerLink="/admin/propuestas"
+          routerLinkActive="activo"
+          class="nav-item"
+          (click)="cerrarSidebar()"
+        >
+          <span class="material-symbols-outlined">lightbulb</span>
+          <span>Propuestas</span>
+        </a>
+      }
 
-      <a
-        routerLink="/admin/usuarios"
-        routerLinkActive="activo"
-        class="nav-item"
-        (click)="cerrarSidebar()"
-      >
-        <span class="material-symbols-outlined">group</span>
-        <span>Usuarios y Roles</span>
-      </a>
+      @if (permisos.puede('usuarios')) {
+        <a
+          routerLink="/admin/usuarios"
+          routerLinkActive="activo"
+          class="nav-item"
+          (click)="cerrarSidebar()"
+        >
+          <span class="material-symbols-outlined">group</span>
+          <span>Usuarios y Roles</span>
+        </a>
+      }
 
-      <a
-        routerLink="/admin/reportes"
-        routerLinkActive="activo"
-        class="nav-item"
-        (click)="cerrarSidebar()"
-      >
-        <span class="material-symbols-outlined">analytics</span>
-        <span>Reportes</span>
-      </a>
+      @if (permisos.puede('usuarios')) {
+        <a
+          routerLink="/admin/roles"
+          routerLinkActive="activo"
+          class="nav-item"
+          (click)="cerrarSidebar()"
+        >
+          <span class="material-symbols-outlined">badge</span>
+          <span>Roles</span>
+        </a>
+      }
 
-      <a
-        routerLink="/admin/log"
-        routerLinkActive="activo"
-        class="nav-item"
-        (click)="cerrarSidebar()"
-      >
-        <span class="material-symbols-outlined">receipt_long</span>
-        <span>Log de Actividad</span>
-      </a>
+      @if (permisos.puede('reportes')) {
+        <a
+          routerLink="/admin/reportes"
+          routerLinkActive="activo"
+          class="nav-item"
+          (click)="cerrarSidebar()"
+        >
+          <span class="material-symbols-outlined">analytics</span>
+          <span>Reportes</span>
+        </a>
+      }
+
+      @if (permisos.puede('log')) {
+        <a
+          routerLink="/admin/log"
+          routerLinkActive="activo"
+          class="nav-item"
+          (click)="cerrarSidebar()"
+        >
+          <span class="material-symbols-outlined">receipt_long</span>
+          <span>Log de Actividad</span>
+        </a>
+      }
     </nav>
 
     <!-- Footer del Sidebar con usuario y enlaces de salida -->

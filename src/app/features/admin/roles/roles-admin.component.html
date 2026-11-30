@@ -1,0 +1,137 @@
+<div class="candy-page roles-page">
+  <header class="seccion-header">
+    <div class="header-titulos">
+      <div class="badge-seccion">
+        <span class="material-symbols-outlined" aria-hidden="true">badge</span>
+        <span>Permisos</span>
+      </div>
+      <h1 class="titulo-principal">Roles personalizados</h1>
+      <p class="subtitulo">
+        Un rol da acceso solo a algunas secciones del panel. Se asigna a un usuario desde Usuarios y Roles; el rol
+        principal (cliente, empleado o administrador) no cambia.
+      </p>
+    </div>
+    <div class="header-acciones">
+      <button type="button" class="btn-cyan" (click)="abrir(null)" [disabled]="cargando() || !!error()">
+        <span class="material-symbols-outlined" aria-hidden="true">add</span>
+        <span>Nuevo rol</span>
+      </button>
+    </div>
+  </header>
+
+  @if (cargando()) {
+    <div class="cargando-box" role="status">
+      <span class="material-symbols-outlined girando" aria-hidden="true">sync</span>
+      <span>Cargando roles...</span>
+    </div>
+  } @else if (error()) {
+    <div class="estado-vacio" role="alert">
+      <span class="material-symbols-outlined icono-vacio" aria-hidden="true">error</span>
+      <h3>No pudimos cargar los roles</h3>
+      <p>{{ error() }}</p>
+      <button type="button" class="btn-cyan" (click)="cargar()">Reintentar</button>
+    </div>
+  } @else if (roles().length === 0) {
+    <div class="estado-vacio">
+      <span class="material-symbols-outlined icono-vacio" aria-hidden="true">badge</span>
+      <h3>Todavía no hay roles personalizados</h3>
+      <p>Por ejemplo, un rol "Solo reportes" para alguien que tiene que ver la facturación sin tocar el catálogo.</p>
+    </div>
+  } @else {
+    <ul class="lista-roles" role="list">
+      @for (r of roles(); track r.id) {
+        <li class="rol-card">
+          <div class="rol-cabecera">
+            <div>
+              <h2 class="rol-nombre">{{ r.nombre }}</h2>
+              @if (r.descripcion) {
+                <p class="rol-desc">{{ r.descripcion }}</p>
+              }
+            </div>
+            <span class="rol-usuarios">{{ r.usuarios }} {{ r.usuarios === 1 ? 'usuario' : 'usuarios' }}</span>
+          </div>
+          <ul class="etiquetas" role="list" aria-label="Permisos">
+            @for (p of r.permisos; track p) {
+              <li class="etiqueta">{{ nombrePermiso(p) }}</li>
+            }
+          </ul>
+          <div class="rol-acciones">
+            <button type="button" class="btn-secundario-rol" (click)="abrir(r)">
+              <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+              <span>Editar</span>
+            </button>
+            <button type="button" class="btn-eliminar-rol" (click)="aEliminar.set(r)">
+              <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+              <span>Eliminar</span>
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+
+  @if (modalAbierto()) {
+    <div class="modal-backdrop" (click)="cerrar()">
+      <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="titulo-rol" (click)="$event.stopPropagation()" (keydown.escape)="cerrar()">
+        <header class="modal-header">
+          <h2 class="modal-titulo" id="titulo-rol">{{ enEdicion() ? 'Editar rol' : 'Nuevo rol' }}</h2>
+          <button type="button" class="btn-cerrar-modal" aria-label="Cerrar" (click)="cerrar()">
+            <span class="material-symbols-outlined" aria-hidden="true">close</span>
+          </button>
+        </header>
+        <form class="modal-body" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+          <div class="campo">
+            <label for="rol-nombre">Nombre *</label>
+            <input id="rol-nombre" type="text" formControlName="nombre" [attr.maxlength]="nombreMax + 10" [attr.aria-invalid]="intento() && !!errores().nombre" aria-describedby="rol-nombre-error" />
+            <span id="rol-nombre-error" class="error-campo" aria-live="polite">{{ intento() ? errores().nombre : '' }}</span>
+          </div>
+          <div class="campo">
+            <label for="rol-desc">Descripción (opcional)</label>
+            <input id="rol-desc" type="text" formControlName="descripcion" maxlength="200" />
+          </div>
+          <fieldset class="permisos" formArrayName="permisos" aria-describedby="rol-permisos-error">
+            <legend>Secciones del panel *</legend>
+            @for (p of permisosAsignables; track p.clave; let i = $index) {
+              <label class="permiso">
+                <input type="checkbox" [formControlName]="i" />
+                <span class="permiso-textos">
+                  <strong>{{ p.nombre }}</strong>
+                  <span>{{ p.incluye }}</span>
+                </span>
+              </label>
+            }
+            <span id="rol-permisos-error" class="error-campo" aria-live="polite">{{ intento() ? errores().permisos : '' }}</span>
+          </fieldset>
+          <p class="nota-roles">Usuarios y Roles son solo del administrador y no se pueden asignar.</p>
+          @if (errorGuardar()) {
+            <p class="error-guardar" role="alert">{{ errorGuardar() }}</p>
+          }
+          <footer class="modal-footer">
+            <button type="button" class="btn-secundario-rol" (click)="cerrar()" [disabled]="guardando()">Cancelar</button>
+            <button type="submit" class="btn-cyan" [disabled]="guardando()">{{ guardando() ? 'Guardando...' : 'Guardar rol' }}</button>
+          </footer>
+        </form>
+      </div>
+    </div>
+  }
+
+  @if (aEliminar(); as r) {
+    <app-dialogo-confirmacion
+      titulo="¿Eliminar el rol?"
+      icono="delete"
+      textoConfirmar="Eliminar"
+      textoProcesando="Eliminando..."
+      [procesando]="guardando()"
+      (cancelar)="aEliminar.set(null)"
+      (confirmar)="confirmarEliminar()"
+    >
+      Vas a eliminar <strong>"{{ r.nombre }}"</strong>.
+      @if (r.usuarios > 0) {
+        <strong>{{ r.usuarios }} {{ r.usuarios === 1 ? 'usuario lo perderá' : 'usuarios lo perderán' }}</strong> y
+        {{ r.usuarios === 1 ? 'dejará' : 'dejarán' }} de ver esas secciones del panel.
+      } @else {
+        Ningún usuario lo tiene asignado.
+      }
+    </app-dialogo-confirmacion>
+  }
+</div>

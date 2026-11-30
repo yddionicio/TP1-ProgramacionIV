@@ -2,6 +2,7 @@ import { Component, ElementRef, ViewChild, inject, signal } from '@angular/core'
 import { ReactiveFormsModule, FormBuilder, Validators, FormGroup } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AutenticacionService, conTimeout, traducirErrorAuth } from '../../../core/services/auth.service';
+import { PermisosService } from '../../../core/services/permisos.service';
 import { AuthShellComponent } from '../auth-shell/auth-shell.component';
 import { AlternarPasswordDirective } from '../../../core/directives/alternar-password.directive';
 
@@ -15,6 +16,7 @@ import { AlternarPasswordDirective } from '../../../core/directives/alternar-pas
 export class LoginComponent {
   private fb = inject(FormBuilder);
   private auth = inject(AutenticacionService);
+  private permisos = inject(PermisosService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
 
@@ -52,7 +54,9 @@ export class LoginComponent {
       }
 
       const rol = perfil?.rol;
-      if (rol === 'administrador') {
+      // Administrador o rol personalizado: al panel (/admin lo lleva a su primera sección)
+      const permisos = await this.permisos.cargar();
+      if (rol === 'administrador' || permisos.length > 0) {
         this.router.navigate(['/admin']);
       } else if (rol === 'empleado') {
         this.router.navigate(['/empleado']);
