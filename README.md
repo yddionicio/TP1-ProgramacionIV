@@ -1,6 +1,6 @@
 # CineApp
 
-Aplicación web progresiva (PWA) para un complejo de cine: cartelera, compra de entradas con mapa de butacas en vivo, candy bar, cupones, puntos, crédito por cancelación, reseñas, validación de entradas con QR para el personal y un panel de administración.
+Aplicación web progresiva (PWA) para un complejo de cine: cartelera, compra de entradas con mapa de butacas en vivo, candy bar, cupones, puntos, crédito por cancelación, reseñas, lista de espera para funciones agotadas, propuestas de películas, notificaciones en vivo, validación de entradas con QR para el personal y un panel de administración (incluida la cancelación de una función completa).
 
 Trabajo práctico final de **Programación IV** (UTN). Autora: **Yamila Dionicio**.
 
@@ -33,7 +33,7 @@ Trabajo práctico final de **Programación IV** (UTN). Autora: **Yamila Dionicio
 | **Signals** y detección de cambios **zoneless** | El estado de cada pantalla (`signal`, `computed`, `input`, `output`). La app no incluye `zone.js`. | La vista se actualiza solo donde cambió un signal, sin depender de que zone.js intercepte cada evento. El código queda más explícito y liviano. |
 | **Supabase Auth** | Registro, inicio de sesión y sesión persistente. | El login sale resuelto y seguro sin escribir un servidor. El rol del usuario se guarda en la tabla `usuarios`. |
 | **Supabase Postgres** | Datos y reglas de negocio (RLS, funciones PL/pgSQL y triggers). | Las reglas importantes (precio final, butacas libres, edad, cupones, puntos) se validan en la base, donde el navegador no las puede saltear. |
-| **Supabase Realtime** | Mapa de butacas en vivo (cambios en `entradas`). | Dos personas comprando a la vez ven las butacas ocupadas al instante, sin recargar. |
+| **Supabase Realtime** | Mapa de butacas en vivo (cambios en `entradas`), campana de notificaciones y "Mis esperas" (cambios en `notificaciones` y `lista_espera` del usuario). | Dos personas comprando a la vez ven las butacas ocupadas al instante, y los avisos llegan sin recargar. |
 | **Supabase Storage** | Pósters de las películas (bucket `posters`). | Las imágenes se suben desde el panel y se sirven por URL pública. |
 | **PWA** (`@angular/service-worker`) | Instalación, caché de la app y de datos de lectura, aviso sin conexión. | Se puede instalar en el celular y consultar cartelera, horarios y reseñas guardados sin conexión. |
 | pdfmake, qrcode, html5-qrcode, chart.js, xlsx | Entrada en PDF con QR, lectura del QR con la cámara, gráficos y exportación de reportes. | Librerías del navegador: no necesitan servidor. |
@@ -48,10 +48,14 @@ La cátedra pide **solo frontend y base de datos**. El navegador habla directo c
 2. **Row Level Security (RLS)**: políticas por fila. Por ejemplo, cada cliente lee solo sus propias compras y su propio perfil, y solo el administrador puede escribir en las tablas del catálogo (políticas con `public.es_admin()`).
 3. **Funciones PL/pgSQL y triggers**: las operaciones que no pueden quedar en manos del navegador se hacen en una sola transacción dentro de la base:
    - `confirmar_compra`: revalida las butacas, calcula precios, recargo VIP, cupón, puntos y crédito, controla la edad y registra la compra con sus entradas y productos.
-   - `cancelar_compra`: devuelve el total como crédito.
+   - `cancelar_compra`: devuelve el total como crédito (`cancelada_por = 'cliente'`).
+   - `cancelar_funcion`: el cine cancela una función completa; acredita, revierte puntos y notifica a todos en una transacción.
+   - Lista de espera (`unirse_lista_espera`, `procesar_lista_espera`, etc.) y una tarea de la base que vence las ofertas cada minuto.
    - `validar_qr`: aplica la ventana horaria y el uso único del QR.
    - `programar_funciones` y `editar_funcion`: programan y reprograman funciones para el panel.
-   - Triggers como `funciones_sala_activa`: impiden programar funciones en una sala desactivada.
+   - Triggers como `funciones_sala_activa` (no se programan funciones en una sala desactivada) y el que impide comprar en una función cancelada.
+
+   `confirmar_compra` y `cancelar_funcion` toman el mismo **candado por función** en la base: dos compras simultáneas de la misma butaca se ejecutan una después de la otra, y la segunda ve la butaca vendida.
 
 El front muestra precios y totales **informativos** ([src/app/core/utils/precios.ts](src/app/core/utils/precios.ts)), pero el total que se cobra lo calcula `confirmar_compra`. Si la base rechaza algo, el front traduce el error a un mensaje claro ([src/app/core/utils/mensaje-error.ts](src/app/core/utils/mensaje-error.ts)).
 
@@ -72,7 +76,7 @@ flowchart LR
     AUTH["Auth"]
     REST["PostgREST<br/>(tablas y vistas)"]
     RPC["Funciones PL/pgSQL<br/>(rpc)"]
-    RT["Realtime<br/>(cambios en entradas)"]
+    RT["Realtime<br/>(entradas, notificaciones,<br/>lista_espera)"]
     ST["Storage<br/>(bucket posters)"]
     DB[("Postgres<br/>GRANT + RLS + triggers")]
     REST --> DB
@@ -98,25 +102,30 @@ src/
 ├── app/
 │   ├── app.ts / app.html / app.routes.ts / app.config.ts   # shell: navbar, avisos PWA, rutas raíz
 │   ├── core/                          # lo compartido por toda la app
-│   │   ├── componentes/               # diálogo de confirmación, estado "Sin conexión", campana de notificaciones
+│   │   ├── componentes/               # diálogo de confirmación, estado "Sin conexión", campana de notificaciones,
+│   │   │                              #   "Función cancelada"
 │   │   ├── directives/                # alternar-password, img-fallback, solo-rol
-│   │   ├── guards/                    # auth, admin, staff, solo-invitados
+│   │   ├── guards/                    # auth, admin, staff, solo-invitados (+ desvío a /sin-conexion)
 │   │   ├── models/                    # interfaces de datos (película, función, butaca, ...)
 │   │   ├── pipes/                     # precio-ars, fecha-local, duracion, fuerza-password
 │   │   ├── services/                  # acceso a Supabase y estado de la compra (uno por dominio)
-│   │   └── utils/                     # funciones puras: comprobante, precios, validadores, red, errores
+│   │   └── utils/                     # funciones puras (con pruebas): comprobante, precios, validadores, red,
+│   │                                  #   errores, notificaciones, propuestas, cancelacion, lista-espera
 │   └── features/                      # una carpeta por área, con carga diferida
 │       ├── movies/                    # cartelera, detalle, búsqueda, reseñas
 │       ├── compra/                    # selección de función, mapa de butacas, checkout, confirmación
-│       ├── auth/                      # login, registro y perfil (mis entradas, mis películas)
+│       ├── auth/                      # login, registro y perfil (mis entradas, mis películas, mis esperas,
+│       │                              #   mis propuestas, puntos y crédito)
 │       ├── empleado/                  # validación de QR (ingreso y candy)
 │       ├── admin/                     # panel: películas, géneros, salas, funciones, candy, cupones,
-│       │                              #   recompensas, usuarios, reportes, log
+│       │                              #   recompensas, propuestas, usuarios, reportes, log
+│       ├── sin-conexion/              # ruta protegida abierta sin red (la sesión sigue abierta)
 │       └── no-encontrada/             # página 404
 ├── environments/                      # URL de Supabase y clave pública
 ├── styles/                            # tokens y estilos base (Obsidian Cyan)
 └── index.html
 public/                                # manifest, íconos, robots.txt
+docs/                                  # guion de la demo, guía de la defensa y pruebas de punta a punta
 ngsw-config.json                       # qué cachea el service worker
 netlify.toml                           # build, carpeta publicada, redirección SPA y encabezados
 design_ref/, auth_design_ref/          # referencias visuales y DESIGN.md del sistema de diseño
@@ -220,6 +229,7 @@ Guards: `authGuard` (perfil), `staffGuard` (empleado o administrador), `adminGua
 - **Invitados: reintegro manual en boletería.** Una compra anónima no tiene cuenta donde acreditar ni forma de contacto (el checkout no pide email). Por eso la cancelación devuelve la lista de esas compras y el panel muestra una tabla con el código del comprobante y el total; el invitado que abre su comprobante ve "Función cancelada por el cine: presentá este código en boletería para el reintegro", sin QR.
 - **`credito_total` de `cancelar_funcion` incluye a los invitados.** Es el total devuelto (crédito a cuentas + reintegros en boletería). El panel lo separa: "Crédito acreditado a cuentas" (`credito_total` menos lo de `invitados`) y "Total devuelto".
 - **Lista de espera con reserva de las butacas liberadas.** Solo se puede anotar quien tiene cuenta y solo si la función está agotada; cada persona pide de 1 a 6 butacas. Cuando se libera una butaca (una cancelación, un rechazo o una oferta vencida), la base la **reserva** para la primera persona de la lista (hasta la cantidad que pidió; lo que sobra pasa a la siguiente) por `espera_minutos` minutos y le crea una notificación. Mientras dura la reserva, las butacas se ven ocupadas para los demás y libres y preseleccionadas para su dueño, que puede comprarlas con el checkout de siempre. Reservar en lugar de solo avisar evita que otra persona se las lleve mientras el avisado llega a comprar. El **vencimiento** lo hace una tarea de la base cada minuto (y además `mis_listas_espera` y el mapa lo procesan al abrirse); no depende de que el usuario tenga la app abierta. Los avisos son dentro de la app (campana y "Mis esperas" en vivo) y del navegador con la app abierta o instalada: no hay push con la app cerrada por la restricción de no tener backend propio. Si el cine cancela la función, la lista se cierra y cada persona recibe un aviso. Probado de punta a punta: [docs/PRUEBA_LISTA_ESPERA.md](docs/PRUEBA_LISTA_ESPERA.md).
+- **La lista de espera es un historial.** Si alguien compró con su oferta, su entrada de la lista queda `comprada` aunque después se cancele esa compra (por el cliente o porque el cine cancela la función): la cancelación se ve en la compra (Mis entradas), no en la lista. Es el comportamiento esperado.
 - **Propuestas de películas.** Al aceptar, el administrador va a Crear película con nombre y sinopsis precargados (por el *state* de la navegación); al guardar, la película se vincula con la propuesta. Si cierra sin guardar, la propuesta queda aceptada sin película y se retoma con "Crear película" desde Propuestas.
 
 ## Cómo correrlo localmente
@@ -309,6 +319,9 @@ Con el build de producción, en 375, 768 y 1280 px:
 - PWA: manifest e íconos, instalación, y modo sin conexión con la red cortada en la página y en el service worker. Se ven la cartelera, los horarios y las reseñas guardados con aviso de "pueden estar desactualizados", un estado "Sin conexión" con Reintentar y la compra deshabilitada.
 - Lighthouse (móvil): Accesibilidad 100 y SEO 100 en cartelera, detalle, horarios y login.
 - Propuestas y notificaciones: enviar, una segunda rechazada por el índice único con mensaje amable, aceptar (Crear película precargada) y rechazar con motivo; la notificación llega en vivo a la campana (unos 2 s) y, con permiso, como aviso del sistema por el service worker.
+- Cancelación de una función por el cine, con la RPC real: 3 compras (con cuenta, con crédito usado y de invitado), crédito y puntos exactos, aviso en vivo, reubicación con el crédito, comprobante del invitado y sala liberada ([docs/PRUEBA_CANCELACION.md](docs/PRUEBA_CANCELACION.md)).
+- Lista de espera en una sala de 3 butacas: Agotada, posiciones, oferta en vivo al cancelar (unos 2,5 s), butacas reservadas para el resto, compra con la oferta, vencimiento, rechazo y cierre al cancelar la función ([docs/PRUEBA_LISTA_ESPERA.md](docs/PRUEBA_LISTA_ESPERA.md)).
+- Accesibilidad de las pantallas nuevas (Mis propuestas, Mis esperas, campana abierta, Propuestas del panel, modal de cancelar función): 0 violaciones con axe-core y Lighthouse móvil 100 en accesibilidad y buenas prácticas.
 
 ## Temas de la cursada aplicados
 
@@ -321,18 +334,20 @@ Con el build de producción, en 375, 768 y 1280 px:
 | Formularios reactivos con validadores | Registro con validadores propios ([core/utils/validadores.ts](src/app/core/utils/validadores.ts)): fecha, contraseña y confirmación cruzada. Propuestas de películas con largo mínimo y máximo sin contar espacios ([core/utils/propuestas.ts](src/app/core/utils/propuestas.ts)) y contadores de caracteres. También login, perfil y reseñas. |
 | Servicios e inyección de dependencias | [core/services](src/app/core/services): un servicio por dominio, con `inject()`. Estado de la compra compartido entre pantallas (`EstadoCompraService`). |
 | Signals | `signal`, `computed`, `input` y `output` en todos los componentes. App zoneless. |
-| Realtime | Mapa de butacas en vivo ([butacas.service.ts](src/app/core/services/butacas.service.ts)) y notificaciones en la campana ([notificaciones.service.ts](src/app/core/services/notificaciones.service.ts)). |
+| Realtime | Mapa de butacas en vivo ([butacas.service.ts](src/app/core/services/butacas.service.ts)), notificaciones en la campana ([notificaciones.service.ts](src/app/core/services/notificaciones.service.ts)) y "Mis esperas" ([lista-espera.service.ts](src/app/core/services/lista-espera.service.ts)). |
 | Auth | Registro, login, sesión persistente y roles ([auth.service.ts](src/app/core/services/auth.service.ts)). |
 | Storage | Pósters subidos desde el panel (bucket `posters`). |
 | PWA | [ngsw-config.json](ngsw-config.json), manifest, botón "Instalar App", avisos de conexión y de versión nueva ([pwa.service.ts](src/app/core/services/pwa.service.ts)), estado "Sin conexión" ([estado-sin-conexion](src/app/core/componentes/estado-sin-conexion)). |
-| Accesibilidad | Diálogo con foco atrapado, regiones `aria-live`, `aria-label` en cada butaca, contraste AA y área táctil mínima. |
+| Accesibilidad | Diálogo con foco atrapado, regiones `aria-live`, `aria-label` en cada butaca, contraste AA y área táctil mínima. Revisado con Lighthouse y axe-core. |
+| Temporizadores con signals | Cuenta regresiva de la lista de espera en Mis esperas y en el mapa (`setInterval` que se limpia en `ngOnDestroy`). |
 
 ## Limitaciones conocidas y decisiones abiertas
 
 - **Pago simulado.** No hay pasarela de pago: la compra se confirma sin datos de tarjeta.
-- **Pendiente de la base:**
-  - Que `asignar_sala` y `programar_funciones` salteen las salas desactivadas al programar en lote.
-  - Que la vista `reporte_peliculas_vistas` use la hora de Buenos Aires.
+- **Sin verificar en la base:** que la vista `reporte_peliculas_vistas` corte las semanas y los meses en hora de Buenos Aires (los reportes cargan bien; no se probó con una compra cerca de la medianoche).
+- **Roles fijos.** Hay tres roles (cliente, empleado, administrador); los roles configurables por sección del panel están pendientes.
+- **Sin push con la app cerrada** (notificaciones, lista de espera): requeriría un backend propio. Los avisos llegan en vivo con la app abierta o instalada, y lo pendiente se ve al abrirla.
+- **Lista de espera solo para usuarios con cuenta**, y los invitados de una función cancelada se reintegran a mano en boletería (no dejan contacto).
 - **Rendimiento (Lighthouse móvil, entre 33 y 55).** Las causas principales:
   - La fuente variable *Material Symbols* (unos 3,9 MB) y la hoja de Google Fonts que bloquea el renderizado.
   - JavaScript inicial sin usar (unos 330 KB).

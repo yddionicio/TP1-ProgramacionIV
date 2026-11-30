@@ -7,6 +7,15 @@ Orden fijo, pensado para que cada paso pase dentro de la ventana horaria que exi
 
 > No se muestran cuentas ni contraseñas en pantalla. Iniciá las sesiones antes de compartir pantalla.
 
+## Tiempos
+
+| Recorrido | Pasos | Tiempo aproximado |
+|---|---|---|
+| **Principal** | 1, 2, 3, 4, 5, 6 y 8 | ~7 min 30 s |
+| Opcionales, si sobra tiempo o lo pide el profesor | 7 (propuestas, ~45 s), 9 (lista de espera, ~1 min) y el cierre (~30 s) | — |
+
+El paso 1 se hace unos 15 minutos antes y no cuenta en el tiempo de la exposición (solo se muestra el resultado).
+
 ---
 
 ## Preparación (antes de compartir pantalla)
@@ -135,7 +144,7 @@ Usá la **compra preparada para una función de otro día**. La de la demo ya em
 
 ---
 
-## 7. Propuesta de película y notificación en vivo (~45 s)
+## 7. Propuesta de película y notificación en vivo (opcional, ~45 s)
 
 **Qué hacer:**
 
