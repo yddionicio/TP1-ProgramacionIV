@@ -210,6 +210,8 @@ npm ci
 npm start            # ng serve → http://localhost:4200
 ```
 
+Todos los paquetes `@angular/*` están fijados en la **misma versión exacta**, porque tienen dependencias *peer* exactas entre sí. Para actualizar Angular, subilos todos juntos (`ng update`). Si tu npm tiene `legacy-peer-deps=true` en `~/.npmrc`, verificá la instalación con `npm ci --legacy-peer-deps=false`: así instala Netlify, y con esa opción activada no aparecen los conflictos.
+
 **Configuración de Supabase.** La app lee la URL del proyecto y la **clave pública** (*publishable*) desde `src/environments/environment.ts` y `src/environments/environment.development.ts`:
 
 ```ts
@@ -312,6 +314,7 @@ Con el build de producción, en 375, 768 y 1280 px:
 - **Imágenes rotas en los datos.** Algunas películas tienen URLs de póster que ya no existen o que apuntan a una página y no a una imagen. Se ve el póster de reemplazo, pero la consola registra el error (Buenas prácticas: 96). Se corrige editando la película desde el panel.
 - **Modo sin conexión parcial:**
   - Sin red se consulta lo que ya se vio en la última hora: cartelera, detalle, horarios y reseñas. Los pósters se guardan una vez vistos.
-  - Elegir butacas, comprar, validar QR y el panel necesitan conexión.
+  - Elegir butacas, comprar, validar QR y el panel necesitan conexión. Sin red, el panel muestra un aviso y deshabilita guardar, editar, eliminar y los filtros. Algunas secciones muestran su estado vacío o de error debajo del aviso.
+  - Abrir la app sin conexión no cierra la sesión: las rutas protegidas muestran "Sin conexión" y vuelven solas a la página pedida cuando se recupera la red.
   - Los horarios en caché pueden estar desactualizados, y la pantalla lo avisa.
 - **Reloj del dispositivo.** La ventana del QR y la cancelación las controla la base con su propia hora. Algunos textos informativos del front usan la hora del dispositivo.
