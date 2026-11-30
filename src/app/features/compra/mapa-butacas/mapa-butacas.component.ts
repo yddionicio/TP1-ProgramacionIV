@@ -12,7 +12,7 @@ import { Butaca } from '../../../core/models/butaca.model';
 import { PrecioArsPipe } from '../../../core/pipes/precio-ars.pipe';
 import { PwaService } from '../../../core/services/pwa.service';
 import { ListaEsperaService } from '../../../core/services/lista-espera.service';
-import { MiEspera, formatoCuentaRegresiva, horaBA, msRestantes } from '../../../core/utils/lista-espera';
+import { MiEspera, avisoPocasButacas, formatoCuentaRegresiva, horaBA, msRestantes } from '../../../core/utils/lista-espera';
 import { EstadoSinConexionComponent } from '../../../core/componentes/estado-sin-conexion/estado-sin-conexion.component';
 import { FuncionCanceladaComponent } from '../../../core/componentes/funcion-cancelada/funcion-cancelada.component';
 import { esSinConexion } from '../../../core/utils/red';
@@ -377,6 +377,16 @@ export class MapaButacasComponent implements OnInit, OnDestroy {
       console.warn('Error al refrescar butacas ocupadas:', e);
     }
   }
+
+  /** Butacas sin vender ni reservar, según el mapa en vivo. */
+  libresMapa = computed(() => {
+    const ocupadas = new Set(this.ocupadas());
+    return this.butacas().filter((b) => !ocupadas.has(b.id)).length;
+  });
+  /** "¡Quedan N butacas!" con 1 a 5 libres. */
+  avisoPocas = computed(() => (this.butacas().length ? avisoPocasButacas(this.libresMapa()) : null));
+  /** Sin butacas libres (y sin oferta propia de la lista de espera): se ofrece anotarse. */
+  agotadaMapa = computed(() => this.butacas().length > 0 && this.libresMapa() === 0 && !this.oferta());
 
   estaOcupada(id: string): boolean {
     return this.ocupadas().includes(id);

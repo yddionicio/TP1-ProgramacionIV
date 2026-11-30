@@ -1,4 +1,5 @@
 import {
+  avisoPocasButacas,
   esActiva,
   estadoOferta,
   esReservaVencida,
@@ -86,5 +87,20 @@ describe('estadoOferta (aviso del checkout)', () => {
   it('sin fecha válida: null', () => {
     expect(estadoOferta(null, ahora)).toBeNull();
     expect(estadoOferta('no', ahora)).toBeNull();
+  });
+});
+
+describe('avisoPocasButacas', () => {
+  it('avisa con 1 a 5 libres, en singular y plural', () => {
+    expect(avisoPocasButacas(1)).toBe('¡Queda 1 butaca!');
+    expect(avisoPocasButacas(2)).toBe('¡Quedan 2 butacas!');
+    expect(avisoPocasButacas(5)).toBe('¡Quedan 5 butacas!');
+  });
+
+  it('no avisa agotada (0), con más de 5 ni sin dato', () => {
+    expect(avisoPocasButacas(0)).toBeNull();
+    expect(avisoPocasButacas(6)).toBeNull();
+    expect(avisoPocasButacas(undefined)).toBeNull();
+    expect(avisoPocasButacas(null)).toBeNull();
   });
 });

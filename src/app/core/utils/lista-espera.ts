@@ -85,3 +85,12 @@ export function estadoOferta(venceEn: string | null | undefined, ahora: number =
   const ms = msRestantes(venceEn, ahora);
   return { vencida: ms === 0, restante: formatoCuentaRegresiva(ms) };
 }
+
+/** Desde cuántas butacas libres se avisa que quedan pocas. */
+export const UMBRAL_POCAS_BUTACAS = 5;
+
+/** "¡Quedan N butacas!" con 1 a 5 libres; null si hay más, si está agotada (0) o si no se sabe. */
+export function avisoPocasButacas(libres: number | null | undefined): string | null {
+  if (libres == null || !Number.isFinite(libres) || libres <= 0 || libres > UMBRAL_POCAS_BUTACAS) return null;
+  return libres === 1 ? '¡Queda 1 butaca!' : `¡Quedan ${libres} butacas!`;
+}

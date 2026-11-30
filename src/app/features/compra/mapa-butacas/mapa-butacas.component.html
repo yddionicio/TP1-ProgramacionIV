@@ -51,6 +51,23 @@
     </div>
   }
 
+  @if (!cargando() && !funcionCancelada()) {
+    @if (agotadaMapa()) {
+      <div class="banner-oferta vencida banner-agotada" role="status">
+        <span class="material-symbols-outlined" aria-hidden="true">hourglass_top</span>
+        <span>
+          <strong>Función agotada.</strong>
+          <a [routerLink]="['/compra', funcion()?.pelicula_id, 'funciones']">Anotarme en la lista de espera</a>
+        </span>
+      </div>
+    } @else if (avisoPocas(); as aviso) {
+      <div class="banner-oferta banner-pocas" role="status">
+        <span class="material-symbols-outlined" aria-hidden="true">local_fire_department</span>
+        <span><strong>{{ aviso }}</strong></span>
+      </div>
+    }
+  }
+
   @if (oferta(); as of) {
     <div class="banner-oferta" [class.vencida]="ofertaVencida()" role="status">
       <span class="material-symbols-outlined" aria-hidden="true">hourglass_top</span>

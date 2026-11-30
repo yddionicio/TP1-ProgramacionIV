@@ -41,16 +41,6 @@
         </div>
       </header>
 
-      @if (creditoReubicacion() > 0) {
-        <div class="aviso-reubicar" role="status">
-          <span class="material-symbols-outlined" aria-hidden="true">account_balance_wallet</span>
-          <p>
-            Tenés <strong>{{ creditoReubicacion() | precioArs }}</strong> de crédito: activalo en el checkout para
-            reubicarte.
-          </p>
-        </div>
-      }
-
       @if (datosGuardados()) {
         <div class="aviso-desactualizado" role="status">
           <span class="material-symbols-outlined" aria-hidden="true">cloud_off</span>
@@ -97,6 +87,8 @@
                   <span class="hora-texto">{{ f.fecha_hora | fechaLocal:'hora' }} hs</span>
                   @if (agotada(f)) {
                     <span class="badge-agotada">Agotada</span>
+                  } @else if (pocasButacas(f); as aviso) {
+                    <span class="badge-pocas">{{ aviso }}</span>
                   }
                   <span class="sala-nombre">{{ f.salas?.nombre || 'Sala Principal' }}</span>
                 </div>

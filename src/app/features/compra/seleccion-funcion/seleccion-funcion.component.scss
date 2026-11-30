@@ -407,28 +407,19 @@
 }
 
 // Reubicación después de una función cancelada por el cine
-.aviso-reubicar {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--espacio-2);
-  margin-bottom: var(--espacio-4);
-  padding: var(--espacio-3);
+// ---------- Lista de espera ----------
+.badge-pocas {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 8px;
+  font-size: 0.75rem;
+  font-weight: 800;
   color: var(--color-texto);
-  background: var(--color-primario-suave);
-  border: 1px solid var(--color-primario-brillo);
-  border-radius: var(--radio-md);
-
-  .material-symbols-outlined {
-    color: var(--color-primario);
-  }
-
-  p {
-    margin: 0;
-    line-height: 1.5;
-  }
+  background: var(--color-secundario-suave);
+  border: 1px solid var(--color-secundario);
+  border-radius: var(--radio-pill);
 }
 
-// ---------- Lista de espera ----------
 .badge-agotada {
   display: inline-block;
   margin-top: 4px;

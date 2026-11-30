@@ -8,7 +8,7 @@ import { AutenticacionService } from '../../../core/services/auth.service';
 import { ListaEsperaService } from '../../../core/services/lista-espera.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { FormsModule } from '@angular/forms';
-import { CANTIDAD_ESPERA_MAX, MiEspera, esActiva, mensajeErrorEspera, validarCantidadEspera } from '../../../core/utils/lista-espera';
+import { CANTIDAD_ESPERA_MAX, MiEspera, avisoPocasButacas, esActiva, mensajeErrorEspera, validarCantidadEspera } from '../../../core/utils/lista-espera';
 import { Funcion } from '../../../core/models/funcion.model';
 import { Movie } from '../../../core/models/movie.model';
 import { FechaLocalPipe } from '../../../core/pipes/fecha-local.pipe';
@@ -58,6 +58,11 @@ export class SeleccionFuncionComponent implements OnInit {
 
   agotada(f: Funcion): boolean {
     return this.cupo().get(f.id) === 0;
+  }
+
+  /** "¡Quedan N butacas!" con 1 a 5 libres (cupo_funciones). */
+  pocasButacas(f: Funcion): string | null {
+    return avisoPocasButacas(this.cupo().get(f.id));
   }
 
   miEspera(f: Funcion): MiEspera | null {
@@ -119,11 +124,6 @@ export class SeleccionFuncionComponent implements OnInit {
       await this.cargarEspera(this.funciones().map((x) => x.id));
     }
   }
-
-  /** Llegó desde Mis entradas → Reubicarme (función cancelada por el cine). */
-  private reubicar = this.route.snapshot.queryParamMap.get('reubicar') === '1';
-  /** Crédito para mostrar en el aviso de reubicación (0 si no corresponde). */
-  creditoReubicacion = computed(() => (this.reubicar ? Number(this.auth.usuarioActual()?.credito_cuenta || 0) : 0));
 
   private peliculaId = this.route.snapshot.paramMap.get('peliculaId')!;
 
