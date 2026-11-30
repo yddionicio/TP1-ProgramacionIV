@@ -23,6 +23,7 @@ Dejá listo de antemano:
 - **Una compra de B para una función de otro día** (no la de la demo). Se usa en el paso 5 para cancelar: la cancelación solo se permite hasta 2 horas antes de la función.
 - **Un cupón activo** (panel → Cupones) **o puntos suficientes** en el cliente B para una recompensa.
 - En D, la pestaña del **mapa de butacas de la función del paso 5** abierta, para mostrar cómo se liberan las butacas.
+- Que el cliente B **no tenga una propuesta pendiente** (paso 7): si la tiene, el formulario aparece deshabilitado.
 
 ---
 
@@ -130,6 +131,23 @@ Usá la **compra preparada para una función de otro día**. La de la demo ya em
 - "No hay un servidor propio: Netlify solo entrega archivos estáticos. Toda la lógica que no puede quedar en el navegador vive en la base, con permisos, políticas por fila y funciones."
 
 **Temas de la cursada:** arquitectura sin backend propio (GRANT + RLS + funciones), paginación y filtros.
+
+---
+
+## 7. Propuesta de película y notificación en vivo (~45 s)
+
+**Qué hacer:**
+
+1. B (cliente): Perfil → **Mis propuestas** → completar título, descripción y motivo → **Enviar propuesta**. El formulario queda deshabilitado: solo se permite una pendiente.
+2. A (administrador): Panel → **Propuestas** → **Aceptar**. Se abre Crear película con el nombre y la sinopsis cargados. Cerrar sin guardar (o guardar, si se quiere mostrar el vínculo).
+3. Volver a B, sin recargar: la **campana** muestra 1 sin leer. Abrirla y tocar el aviso, que lleva a Mis propuestas con la propuesta "Aceptada".
+
+**Qué decir:**
+- "Los clientes proponen películas y el cine decide. La regla de una sola propuesta pendiente la impone la base con un índice único."
+- "El aviso lo crea la base al resolver la propuesta y llega en vivo por Realtime a la campana. Si el usuario lo permite, también como notificación del navegador mediante el service worker."
+- "No hay push con la app cerrada: eso necesitaría un servidor que firme y envíe el push, y la cátedra no permite backend propio."
+
+**Temas de la cursada:** formularios reactivos con validadores propios, Realtime, PWA (service worker), rutas con *state* de navegación, RLS.
 
 ---
 

@@ -98,7 +98,7 @@ src/
 ├── app/
 │   ├── app.ts / app.html / app.routes.ts / app.config.ts   # shell: navbar, avisos PWA, rutas raíz
 │   ├── core/                          # lo compartido por toda la app
-│   │   ├── componentes/               # diálogo de confirmación, estado "Sin conexión"
+│   │   ├── componentes/               # diálogo de confirmación, estado "Sin conexión", campana de notificaciones
 │   │   ├── directives/                # alternar-password, img-fallback, solo-rol
 │   │   ├── guards/                    # auth, admin, staff, solo-invitados
 │   │   ├── models/                    # interfaces de datos (película, función, butaca, ...)
@@ -142,6 +142,8 @@ Esta lista se armó leyendo el código: qué `.from()`, `.rpc()`, canales de Rea
 | `alertas_estreno` | "Avisarme del estreno" de películas en preventa futura. | `alertas-estreno.service`, `cartelera.service` |
 | `configuracion` | Parámetros, por ejemplo `recargo_vip_pct`. | `compra.service`, `admin.service` |
 | `log_actividad` | Registro de actividad (acción, entidad, usuario y fecha) que el panel muestra con filtros. | `admin.service` |
+| `notificaciones` | Avisos para cada usuario (tipo, título, mensaje, url, leída). Las filas las crea solo la base; el usuario lee las suyas y solo puede cambiar `leida`. | `notificaciones.service` |
+| `propuestas_peliculas` | Películas que proponen los clientes (título, descripción, motivo; estado pendiente, aceptada o rechazada). Un índice único permite una sola pendiente por usuario. El cliente lee las suyas e inserta solo título, descripción y motivo; el administrador lee todas. | `propuestas.service` |
 
 ### Vistas
 
@@ -163,10 +165,14 @@ Esta lista se armó leyendo el código: qué `.from()`, `.rpc()`, canales de Rea
 | `hora_servidor` | Hora de la base, para no depender del reloj del dispositivo. | `compra.service`, `admin.service` |
 | `programar_funciones`, `editar_funcion` | Programación y reprogramación de funciones. | `admin.service` |
 | `asignar_rol` | Cambio de rol de un usuario. | `admin.service` |
+| `resolver_propuesta` | El administrador acepta o rechaza una propuesta (con motivo opcional); la base genera la notificación para el cliente. | `propuestas.service` |
+| `vincular_propuesta_pelicula` | Asocia una propuesta aceptada con la película creada a partir de ella. | `propuestas.service` |
 
 ### Realtime y Storage
 
-- **Realtime:** canal sobre `entradas` (INSERT, UPDATE y DELETE) en `butacas.service`. Cada evento vuelve a pedir `butacas_ocupadas` (con un *debounce* de 300 ms), y hay un refresco de respaldo cada 30 s y al volver a la pestaña.
+- **Realtime:**
+  - Canal sobre `entradas` (INSERT, UPDATE y DELETE) en `butacas.service`. Cada evento vuelve a pedir `butacas_ocupadas` (con un *debounce* de 300 ms), y hay un refresco de respaldo cada 30 s y al volver a la pestaña.
+  - Canal sobre `notificaciones` (INSERT filtrado por `usuario_id` del usuario con sesión) en `notificaciones.service`: la campana se actualiza en vivo. Se cierra al cerrar sesión.
 - **Storage:** bucket `posters` en `admin.service` (subida desde el panel y URL pública).
 
 ## Roles y permisos
@@ -182,8 +188,10 @@ El front oculta lo que no corresponde (guards y la directiva `*appSoloRol`), per
 | Mis entradas (QR y PDF) y cancelar con crédito | Solo su comprobante | ✅ | ✅ | ✅ |
 | Reseñar una película | ❌ | ✅ si ya la vio | ✅ si ya la vio | ✅ si ya la vio |
 | Alertas de estreno | ❌ | ✅ | ✅ | ✅ |
+| Notificaciones (campana) y avisos del navegador | ❌ | ✅ | ✅ | ✅ |
+| Proponer películas (una pendiente a la vez) en Mis propuestas | ❌ | ✅ | ✅ | ✅ |
 | Validar QR (ingreso y candy) en `/empleado` | ❌ | ❌ | ✅ | ✅ |
-| Panel `/admin`: catálogo, salas, funciones, candy, cupones, recompensas, usuarios y roles, reportes, log | ❌ | ❌ | ❌ | ✅ |
+| Panel `/admin`: catálogo, salas, funciones, candy, cupones, recompensas, propuestas, usuarios y roles, reportes, log | ❌ | ❌ | ❌ | ✅ |
 
 Guards: `authGuard` (perfil), `staffGuard` (empleado o administrador), `adminGuard` (administrador) y `soloInvitadosGuard` (login y registro solo sin sesión). Esperan a que cargue el perfil antes de decidir, para no expulsar a alguien que ya tenía sesión.
 
@@ -198,6 +206,8 @@ Guards: `authGuard` (perfil), `staffGuard` (empleado o administrador), `adminGua
 - **Recargo VIP configurable** (`configuracion.recargo_vip_pct`, 40 % por defecto) y **precio de preventa** mientras no venció `fin_preventa`.
 - **Horas en Buenos Aires.** Las fechas se muestran y agrupan en `America/Argentina/Buenos_Aires`, aunque la base las guarde en UTC.
 - **Sin `alert`, `confirm` ni `prompt`.** Se usan un diálogo propio accesible y avisos (*toasts*).
+- **Notificaciones dentro de la app y del navegador, sin push real.** La base crea las filas de `notificaciones` (por ejemplo, al resolver una propuesta) y la app las recibe en vivo por Realtime: campana con contador y panel. Si el usuario activa los avisos del navegador (solo con el botón del panel, nunca al cargar la página), las que llegan en vivo se muestran también como notificación del sistema con `registration.showNotification()` del service worker (`new Notification()` falla en Chrome para Android); sin permiso o sin service worker, el aviso es dentro de la app. **No hay push con la app cerrada:** requiere código del lado del servidor que firme y envíe el push (claves VAPID y, por ejemplo, una Edge Function), y eso sería un backend propio, que la cátedra no permite. Lo que no se vio en vivo se lee al abrir la app.
+- **Propuestas de películas.** Al aceptar, el administrador va a Crear película con nombre y sinopsis precargados (por el *state* de la navegación); al guardar, la película se vincula con la propuesta. Si cierra sin guardar, la propuesta queda aceptada sin película y se retoma con "Crear película" desde Propuestas.
 
 ## Cómo correrlo localmente
 
@@ -259,7 +269,7 @@ Al final de `netlify.toml` hay notas equivalentes para Vercel y Firebase Hosting
 npm test -- --watch=false
 ```
 
-Corren con el *builder* de pruebas de Angular (Vitest + jsdom). Son **52 pruebas en 5 archivos**, todas sobre lógica pura. **No consultan la base.**
+Corren con el *builder* de pruebas de Angular (Vitest + jsdom). Son **69 pruebas en 7 archivos**, todas sobre lógica pura. **No consultan la base.**
 
 | Archivo | Qué prueba |
 |---|---|
@@ -267,7 +277,9 @@ Corren con el *builder* de pruebas de Angular (Vitest + jsdom). Son **52 pruebas
 | [core/utils/validadores.spec.ts](src/app/core/utils/validadores.spec.ts) | Fecha DD/MM/AAAA (formato, fechas inexistentes, bisiestos, futuras, año < 1900, menores permitidos), política de contraseña y confirmación. |
 | [core/utils/precios.spec.ts](src/app/core/utils/precios.spec.ts) | Recargo VIP, precio de preventa, totales del checkout (orden recompensa → cupón → crédito, redondeos, sin negativos). |
 | [core/utils/comprobante.spec.ts](src/app/core/utils/comprobante.spec.ts) | Armado del comprobante desde la compra, nombres de butacas y contenido de los combos. |
-| [core/utils/red.spec.ts](src/app/core/utils/red.spec.ts) | "Sin conexión" frente a errores de la base, días en hora de Buenos Aires, mensajes de error del panel y partes puras de la validación del QR. |
+| [core/utils/red.spec.ts](src/app/core/utils/red.spec.ts) | "Sin conexión" frente a errores de la base, días y fecha-hora en hora de Buenos Aires, mensajes de error del panel y partes puras de la validación del QR. |
+| [core/utils/notificaciones.spec.ts](src/app/core/utils/notificaciones.spec.ts) | Contador de no leídas, alta en vivo sin duplicados y recortada a 50, hora relativa y URLs internas. |
+| [core/utils/propuestas.spec.ts](src/app/core/utils/propuestas.spec.ts) | Límites del formulario (2–150 y 10–1000 sin contar espacios de los extremos), mensajes de error, traducción del índice único y orden (pendientes primero). |
 
 ### Probado a mano en el navegador
 
@@ -281,6 +293,7 @@ Con el build de producción, en 375, 768 y 1280 px:
 - Panel: catálogo, salas, funciones (programar, mover, paginación), candy, cupones con confirmación, reportes y log.
 - PWA: manifest e íconos, instalación, y modo sin conexión con la red cortada en la página y en el service worker. Se ven la cartelera, los horarios y las reseñas guardados con aviso de "pueden estar desactualizados", un estado "Sin conexión" con Reintentar y la compra deshabilitada.
 - Lighthouse (móvil): Accesibilidad 100 y SEO 100 en cartelera, detalle, horarios y login.
+- Propuestas y notificaciones: enviar, una segunda rechazada por el índice único con mensaje amable, aceptar (Crear película precargada) y rechazar con motivo; la notificación llega en vivo a la campana (unos 2 s) y, con permiso, como aviso del sistema por el service worker.
 
 ## Temas de la cursada aplicados
 
@@ -290,10 +303,10 @@ Con el build de producción, en 375, 768 y 1280 px:
 | Guards | [core/guards](src/app/core/guards): `authGuard`, `adminGuard`, `staffGuard`, `soloInvitadosGuard`. |
 | Pipes propios | [core/pipes](src/app/core/pipes): `precioArs`, `fechaLocal`, `duracion`, `fuerzaPassword`. |
 | Directivas propias | [core/directives](src/app/core/directives): `*appSoloRol` (estructural), `appImgFallback` y `appAlternarPassword` (de atributo). |
-| Formularios reactivos con validadores | Registro con validadores propios ([core/utils/validadores.ts](src/app/core/utils/validadores.ts)): fecha, contraseña y confirmación cruzada. También login, perfil y reseñas. |
+| Formularios reactivos con validadores | Registro con validadores propios ([core/utils/validadores.ts](src/app/core/utils/validadores.ts)): fecha, contraseña y confirmación cruzada. Propuestas de películas con largo mínimo y máximo sin contar espacios ([core/utils/propuestas.ts](src/app/core/utils/propuestas.ts)) y contadores de caracteres. También login, perfil y reseñas. |
 | Servicios e inyección de dependencias | [core/services](src/app/core/services): un servicio por dominio, con `inject()`. Estado de la compra compartido entre pantallas (`EstadoCompraService`). |
 | Signals | `signal`, `computed`, `input` y `output` en todos los componentes. App zoneless. |
-| Realtime | Mapa de butacas en vivo ([butacas.service.ts](src/app/core/services/butacas.service.ts)). |
+| Realtime | Mapa de butacas en vivo ([butacas.service.ts](src/app/core/services/butacas.service.ts)) y notificaciones en la campana ([notificaciones.service.ts](src/app/core/services/notificaciones.service.ts)). |
 | Auth | Registro, login, sesión persistente y roles ([auth.service.ts](src/app/core/services/auth.service.ts)). |
 | Storage | Pósters subidos desde el panel (bucket `posters`). |
 | PWA | [ngsw-config.json](ngsw-config.json), manifest, botón "Instalar App", avisos de conexión y de versión nueva ([pwa.service.ts](src/app/core/services/pwa.service.ts)), estado "Sin conexión" ([estado-sin-conexion](src/app/core/componentes/estado-sin-conexion)). |
