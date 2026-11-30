@@ -9,47 +9,80 @@
       <div class="rating-resumen-pill">
         <span class="material-symbols-outlined star-icon filled">star</span>
         <span class="promedio-texto">{{ promedio().toFixed(1) }}</span>
-        <span class="total-resenas">({{ resenas().length }} {{ resenas().length === 1 ? 'reseña' : 'reseñas' }})</span>
+        <span class="total-resenas"
+          >({{ resenas().length }} {{ resenas().length === 1 ? 'reseña' : 'reseñas' }})</span
+        >
       </div>
     }
   </div>
 
-  @if (resenas().length === 0) {
-    <div class="sin-resenas-caja">
-      <span class="material-symbols-outlined icono-sin-resenas">forum</span>
-      <p class="sin-resenas-titulo">Sin reseñas todavía</p>
-      <p class="sin-resenas-sub">Sé el primero en compartir tu experiencia sobre esta película.</p>
+  @if (estado() === 'cargando') {
+    <p class="resenas-cargando" role="status">Cargando reseñas…</p>
+  } @else if (estado() === 'sin_conexion') {
+    <app-estado-sin-conexion
+      mensaje="No hay conexión a Internet y no tenemos guardadas las reseñas de esta película. Conectate y tocá Reintentar."
+      (reintentar)="reintentar.emit()"
+    />
+  } @else if (estado() === 'error') {
+    <div class="resenas-error" role="alert">
+      <span class="material-symbols-outlined" aria-hidden="true">error</span>
+      <p>No pudimos cargar las reseñas.</p>
+      <button type="button" class="btn-reintentar-resenas" (click)="reintentar.emit()">
+        Reintentar
+      </button>
     </div>
   } @else {
-    <div class="resenas-lista">
-      @for (r of resenas(); track r.id) {
-        <article class="resena-item-card">
-          <div class="resena-top-fila">
-            <div class="usuario-info">
-              <span class="material-symbols-outlined avatar-icon">account_circle</span>
-              <span class="usuario-nombre">
-                {{ autor(r) }}
-              </span>
+    @if (desactualizadas()) {
+      <p class="resenas-desactualizadas" role="status">
+        Sin conexión:
+        {{
+          resenas().length === 0
+            ? 'cuando guardamos esta página no había reseñas'
+            : 'son las reseñas que guardamos la última vez'
+        }}
+        y puede haber nuevas.
+      </p>
+    }
+    @if (resenas().length === 0) {
+      <div class="sin-resenas-caja">
+        <span class="material-symbols-outlined icono-sin-resenas">forum</span>
+        <p class="sin-resenas-titulo">Sin reseñas todavía</p>
+        <p class="sin-resenas-sub">
+          Sé el primero en compartir tu experiencia sobre esta película.
+        </p>
+      </div>
+    } @else {
+      <div class="resenas-lista">
+        @for (r of resenas(); track r.id) {
+          <article class="resena-item-card">
+            <div class="resena-top-fila">
+              <div class="usuario-info">
+                <span class="material-symbols-outlined avatar-icon">account_circle</span>
+                <span class="usuario-nombre">
+                  {{ autor(r) }}
+                </span>
+              </div>
+
+              <div class="resena-estrellas">
+                @for (star of [1, 2, 3, 4, 5]; track star) {
+                  <span
+                    class="material-symbols-outlined star-mini"
+                    [class.filled]="star <= r.puntuacion"
+                    [class.activa]="star <= r.puntuacion"
+                    >star</span
+                  >
+                }
+              </div>
             </div>
 
-            <div class="resena-estrellas">
-              @for (star of [1, 2, 3, 4, 5]; track star) {
-                <span
-                  class="material-symbols-outlined star-mini"
-                  [class.filled]="star <= r.puntuacion"
-                  [class.activa]="star <= r.puntuacion"
-                >star</span>
-              }
-            </div>
-          </div>
+            <p class="resena-comentario">{{ r.comentario }}</p>
 
-          <p class="resena-comentario">{{ r.comentario }}</p>
-
-          <span class="resena-fecha">
-            {{ r.creado_en | date: 'd/M/yyyy, HH:mm' }}
-          </span>
-        </article>
-      }
-    </div>
+            <span class="resena-fecha">
+              {{ r.creado_en | date: 'd/M/yyyy, HH:mm' }}
+            </span>
+          </article>
+        }
+      </div>
+    }
   }
 </div>

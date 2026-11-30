@@ -1,17 +1,25 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { ResenaPublica } from '../../../../core/models/review.model';
+import { EstadoSinConexionComponent } from '../../../../core/componentes/estado-sin-conexion/estado-sin-conexion.component';
+
+/** Resultado de cargar las reseñas: distinto "sin reseñas" (ok con lista vacía) de "sin conexión" y de "error". */
+export type EstadoResenas = 'cargando' | 'ok' | 'sin_conexion' | 'error';
 
 @Component({
   selector: 'app-review-list',
   standalone: true,
-  imports: [DatePipe],
+  imports: [DatePipe, EstadoSinConexionComponent],
   templateUrl: './review-list.component.html',
   styleUrl: './review-list.component.scss',
 })
 export class ReviewList {
   // Input con signal: en zoneless, un computed sobre un @Input común no se recalcula al cambiar.
   resenas = input.required<ResenaPublica[]>();
+  estado = input<EstadoResenas>('ok');
+  /** true si se muestran reseñas guardadas sin conexión (pueden estar desactualizadas). */
+  desactualizadas = input<boolean>(false);
+  reintentar = output<void>();
 
   promedio = computed(() => {
     const lista = this.resenas();

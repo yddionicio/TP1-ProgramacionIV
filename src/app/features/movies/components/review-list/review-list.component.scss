@@ -153,3 +153,54 @@
   color: var(--color-texto-apagado);
   font-family: var(--fuente-titulo);
 }
+
+// ---------- Cargando, sin conexión y error ----------
+.resenas-cargando {
+  margin: 0;
+  padding: var(--espacio-4);
+  color: var(--color-texto-atenuado);
+  text-align: center;
+}
+
+.resenas-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espacio-2);
+  padding: var(--espacio-4) var(--espacio-3);
+  text-align: center;
+  border: 1px solid var(--color-peligro);
+  border-radius: var(--radio-lg);
+
+  .material-symbols-outlined {
+    font-size: 32px;
+    color: var(--color-peligro);
+  }
+
+  p {
+    margin: 0;
+    color: var(--color-texto);
+  }
+}
+
+.btn-reintentar-resenas {
+  min-height: 44px;
+  padding: 0 var(--espacio-4);
+  font: inherit;
+  font-weight: 700;
+  color: var(--color-texto);
+  background: transparent;
+  border: 1px solid var(--color-borde-fuerte);
+  border-radius: var(--radio-md);
+  cursor: pointer;
+}
+
+.resenas-desactualizadas {
+  margin: 0 0 var(--espacio-3);
+  padding: var(--espacio-2) var(--espacio-3);
+  color: var(--color-texto);
+  background: var(--color-terciario-suave);
+  border: 1px solid var(--color-aviso);
+  border-radius: var(--radio-md);
+  font-size: 0.9rem;
+}

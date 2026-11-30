@@ -11,6 +11,18 @@
         <span class="material-symbols-outlined girando">sync</span>
         <span>Cargando funciones disponibles...</span>
       </div>
+    } @else if (estadoCarga() === 'sin_conexion') {
+      <app-estado-sin-conexion
+        mensaje="No hay conexión a Internet y no tenemos guardados los horarios de esta película. Conectate y tocá Reintentar."
+        [reintentando]="cargando()"
+        (reintentar)="cargar()"
+      />
+    } @else if (estadoCarga() === 'error') {
+      <div class="error-box" role="alert">
+        <span class="material-symbols-outlined" aria-hidden="true">error</span>
+        <p>No pudimos cargar las funciones. Probá de nuevo en unos segundos.</p>
+        <button type="button" class="btn-reintentar-error" (click)="cargar()">Reintentar</button>
+      </div>
     } @else if (pelicula(); as p) {
       <header class="header-pelicula">
         <div class="poster-mini">
@@ -28,6 +40,16 @@
           </p>
         </div>
       </header>
+
+      @if (datosGuardados()) {
+        <div class="aviso-desactualizado" role="status">
+          <span class="material-symbols-outlined" aria-hidden="true">cloud_off</span>
+          <p>
+            <strong>Sin conexión.</strong> Estos horarios son los que guardamos la última vez y pueden estar
+            desactualizados. Para elegir butacas y comprar necesitás conexión.
+          </p>
+        </div>
+      }
 
       <!-- Selector de Días en Píldoras -->
       <section class="seccion-dias">
@@ -60,7 +82,7 @@
           <div class="grid-funciones">
             @for (f of funcionesDelDia(); track f.id) {
               @let preventa = esPreventa(f);
-              <div class="tarjeta-funcion" (click)="elegir(f.id)">
+              <div class="tarjeta-funcion" [class.sin-conexion]="!pwa.estaConectado()" (click)="elegir(f.id)">
                 <div class="funcion-hora-col">
                   <span class="hora-texto">{{ f.fecha_hora | fechaLocal:'hora' }} hs</span>
                   <span class="sala-nombre">{{ f.salas?.nombre || 'Sala Principal' }}</span>
@@ -80,14 +102,25 @@
                     </div>
                   }
 
-                  <button type="button" class="btn-seleccionar">
+                  <button
+                    type="button"
+                    class="btn-seleccionar"
+                    [disabled]="!pwa.estaConectado()"
+                    [attr.aria-describedby]="pwa.estaConectado() ? null : 'motivo-sin-conexion'"
+                    [attr.aria-label]="'Elegir butacas para la función de las ' + (f.fecha_hora | fechaLocal: 'hora') + ' hs'"
+                  >
                     <span>Elegir Butacas</span>
-                    <span class="material-symbols-outlined">arrow_forward</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
                   </button>
                 </div>
               </div>
             }
           </div>
+          @if (!pwa.estaConectado()) {
+            <p id="motivo-sin-conexion" class="motivo-sin-conexion">
+              Compra deshabilitada: sin conexión no podemos mostrar las butacas libres en vivo ni confirmar la compra.
+            </p>
+          }
         }
       </section>
     }

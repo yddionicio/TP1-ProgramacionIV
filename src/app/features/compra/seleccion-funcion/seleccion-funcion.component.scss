@@ -334,3 +334,74 @@
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
+
+// ---------- Sin conexión y error ----------
+.aviso-desactualizado {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espacio-2);
+  margin-bottom: var(--espacio-4);
+  padding: var(--espacio-3);
+  background: var(--color-terciario-suave);
+  border: 1px solid var(--color-aviso);
+  border-radius: var(--radio-md);
+  color: var(--color-texto);
+
+  .material-symbols-outlined {
+    color: var(--color-aviso);
+  }
+
+  p {
+    margin: 0;
+    line-height: 1.5;
+  }
+}
+
+.error-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espacio-2);
+  padding: var(--espacio-5) var(--espacio-3);
+  text-align: center;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-peligro);
+  border-radius: var(--radio-lg);
+
+  .material-symbols-outlined {
+    font-size: 36px;
+    color: var(--color-peligro);
+  }
+
+  p {
+    margin: 0;
+    color: var(--color-texto);
+  }
+}
+
+.btn-reintentar-error {
+  min-height: 44px;
+  padding: 0 var(--espacio-4);
+  font: inherit;
+  font-weight: 700;
+  color: var(--color-texto);
+  background: transparent;
+  border: 1px solid var(--color-borde-fuerte);
+  border-radius: var(--radio-md);
+  cursor: pointer;
+}
+
+.tarjeta-funcion.sin-conexion {
+  cursor: default;
+}
+
+.btn-seleccionar:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.motivo-sin-conexion {
+  margin: var(--espacio-3) 0 0;
+  color: var(--color-aviso);
+  font-size: 0.9rem;
+}

@@ -32,9 +32,12 @@
     </div>
   }
 
-  @if (error()) {
-    <div class="banner-error" role="alert">
-      <span>⚠️ {{ error() }}</span>
+  @if (!pwa.estaConectado() && !sinConexion() && !cargando()) {
+    <div class="banner-sin-conexion" role="status">
+      <span class="material-symbols-outlined" aria-hidden="true">wifi_off</span>
+      <span>
+        Sin conexión: el mapa puede no estar actualizado y no podés seguir con la compra hasta que vuelva la conexión.
+      </span>
     </div>
   }
 
@@ -42,6 +45,21 @@
     <div class="estado-cargando">
       <div class="spinner"></div>
       <p>Cargando sala y butacas...</p>
+    </div>
+  } @else if (sinConexion()) {
+    <div class="estado-bloque">
+      <app-estado-sin-conexion
+        mensaje="El mapa de butacas necesita conexión para mostrar en vivo qué butacas están libres. Conectate y tocá Reintentar."
+        [reintentando]="cargando()"
+        (reintentar)="cargarSala()"
+      />
+    </div>
+  } @else if (error()) {
+    <div class="estado-bloque">
+      <div class="banner-error" role="alert">
+        <span>⚠️ {{ error() }}</span>
+        <button type="button" class="btn-reintentar-sala" (click)="cargarSala()">Reintentar</button>
+      </div>
     </div>
   } @else {
     <main class="contenedor-principal-grid">
@@ -434,11 +452,16 @@
           </div>
 
           <!-- Botones de Acción -->
+          @if (!pwa.estaConectado()) {
+            <p class="motivo-sin-conexion" role="status">
+              Compra deshabilitada: sin conexión no podemos confirmar que las butacas sigan libres.
+            </p>
+          }
           <div class="acciones-resumen">
             <button
               type="button"
               class="btn-continuar-dulceria"
-              [disabled]="estadoCompra.cantidadButacas() === 0"
+              [disabled]="!puedeContinuar()"
               (click)="continuarADulceria()">
               <span>CONTINUAR A DULCERÍA ({{ estadoCompra.cantidadButacas() }} BUTACAS)</span>
               <span class="flecha-cta" aria-hidden="true">→</span>
@@ -447,7 +470,7 @@
             <button
               type="button"
               class="btn-omitir-dulceria"
-              [disabled]="estadoCompra.cantidadButacas() === 0"
+              [disabled]="!puedeContinuar()"
               (click)="omitirDulceria()">
               Omitir dulcería e ir directo al pago
             </button>
@@ -520,7 +543,7 @@
         <button
           type="button"
           class="mobile-btn-continuar"
-          [disabled]="estadoCompra.cantidadButacas() === 0"
+          [disabled]="!puedeContinuar()"
           (click)="continuarADulceria()">
           <span>Continuar</span>
           <span aria-hidden="true">→</span>

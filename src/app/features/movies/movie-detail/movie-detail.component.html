@@ -172,7 +172,12 @@
           </div>
 
           <div class="resenas-lista-col">
-            <app-review-list [resenas]="resenas()" />
+            <app-review-list
+              [resenas]="resenas()"
+              [estado]="estadoResenas()"
+              [desactualizadas]="resenasDesactualizadas()"
+              (reintentar)="reintentarResenas()"
+            />
           </div>
         </div>
       </section>

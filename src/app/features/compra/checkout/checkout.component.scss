@@ -862,3 +862,9 @@
   letter-spacing: 0.05em;
   color: var(--color-texto-secundario, #94a3b8);
 }
+
+.motivo-sin-conexion {
+  margin: var(--espacio-2) 0 0;
+  color: var(--color-aviso);
+  font-size: 0.85rem;
+}

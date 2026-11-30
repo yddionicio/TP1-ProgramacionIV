@@ -6,7 +6,9 @@ import { AlertasEstrenoService, calcularInfoPreventa } from '../../../core/servi
 import { ReviewsService } from '../../../core/services/reviews.service';
 import { AutenticacionService } from '../../../core/services/auth.service';
 import { Movie } from '../../../core/models/movie.model';
-import { ReviewList } from '../components/review-list/review-list.component';
+import { EstadoResenas, ReviewList } from '../components/review-list/review-list.component';
+import { PwaService } from '../../../core/services/pwa.service';
+import { esSinConexion } from '../../../core/utils/red';
 import { ReviewForm } from '../components/review-form/review-form.component';
 import { ImgFallbackDirective } from '../../../core/directives/img-fallback.directive';
 import { DuracionPipe } from '../../../core/pipes/duracion.pipe';
@@ -32,10 +34,14 @@ export class MovieDetailComponent implements OnInit {
   private reviewsService = inject(ReviewsService);
   private compraService = inject(CompraService);
   auth = inject(AutenticacionService);
+  private pwa = inject(PwaService);
 
   cargando = signal(true);
   pelicula = signal<Movie | null>(null);
   resenas = signal<ResenaPublica[]>([]);
+  estadoResenas = signal<EstadoResenas>('cargando');
+  /** Reseñas guardadas por el service worker mostradas sin conexión. */
+  resenasDesactualizadas = computed(() => this.estadoResenas() === 'ok' && !this.pwa.estaConectado());
   /** null mientras se calcula; true si tiene una compra confirmada de una función ya comenzada. */
   puedeResenar = signal<boolean | null>(null);
   hayUsuario = signal(false);
@@ -116,12 +122,24 @@ export class MovieDetailComponent implements OnInit {
   }
 
   async cargarResenas(peliculaId: string) {
+    this.estadoResenas.set('cargando');
     try {
       this.resenas.set(await this.reviewsService.listarPorPelicula(peliculaId));
+      this.estadoResenas.set('ok');
     } catch (e) {
-      console.error('No se pudieron cargar las reseñas:', e);
       this.resenas.set([]);
+      if (esSinConexion(e)) {
+        this.estadoResenas.set('sin_conexion');
+      } else {
+        console.error('No se pudieron cargar las reseñas:', e);
+        this.estadoResenas.set('error');
+      }
     }
+  }
+
+  reintentarResenas() {
+    const id = this.pelicula()?.id;
+    if (id) this.cargarResenas(id);
   }
 
   async publicarResena(datos: { puntuacion: number; comentario: string }) {

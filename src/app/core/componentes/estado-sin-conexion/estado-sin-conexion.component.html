@@ -1,0 +1,9 @@
+<div class="estado-sin-conexion" role="status">
+  <span class="material-symbols-outlined icono" aria-hidden="true">wifi_off</span>
+  <p class="titulo">{{ titulo() }}</p>
+  <p class="mensaje">{{ mensaje() }}</p>
+  <button type="button" class="btn-reintentar" [disabled]="reintentando()" (click)="reintentar.emit()">
+    <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
+    <span>{{ reintentando() ? 'Reintentando…' : 'Reintentar' }}</span>
+  </button>
+</div>

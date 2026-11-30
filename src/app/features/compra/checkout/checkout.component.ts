@@ -15,6 +15,8 @@ import { Butaca } from '../../../core/models/butaca.model';
 import { Funcion } from '../../../core/models/funcion.model';
 import { PrecioArsPipe } from '../../../core/pipes/precio-ars.pipe';
 import { ContenidoCombos } from '../../../core/utils/comprobante';
+import { calcularTotales } from '../../../core/utils/precios';
+import { PwaService } from '../../../core/services/pwa.service';
 
 export interface ItemCarrito {
   tipo: 'producto' | 'combo';
@@ -43,6 +45,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   private recompensasService = inject(RecompensasService);
   protected estadoCompra = inject(EstadoCompraService);
   private toastService = inject(ToastService);
+  protected pwa = inject(PwaService);
 
   funcionId = this.route.snapshot.paramMap.get('funcionId')!;
 
@@ -108,24 +111,26 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     return this.butacasSeleccionadas().filter((b) => b.tipo !== 'vip');
   });
 
-  subtotalEntradas = computed(() => {
-    const unitario = this.precioVigenteUnitario();
-    const recargo = 1 + this.recargoVipPct() / 100;
-
-    const totalNormales = this.butacasNormales().length * unitario;
-    const precioVipUnitario = Math.round(unitario * recargo * 100) / 100;
-    const totalVip = this.butacasVip().length * precioVipUnitario;
-
-    return Math.round((totalNormales + totalVip) * 100) / 100;
+  /** Totales informativos (la base recalcula el total real en confirmar_compra). Ver core/utils/precios.ts. */
+  totales = computed(() => {
+    const c = this.cupon();
+    return calcularTotales({
+      unitario: this.precioVigenteUnitario(),
+      recargoVipPct: this.recargoVipPct(),
+      cantidadNormales: this.butacasNormales().length,
+      cantidadVip: this.butacasVip().length,
+      items: this.carrito(),
+      descuentoRecompensa: this.descuentoRecompensa(),
+      porcentajeCupon: c ? c.porcentaje : null,
+      creditoDisponible: this.usarCredito() ? Number(this.auth.usuarioActual()?.credito_cuenta || 0) : 0,
+    });
   });
 
-  subtotalCandy = computed(() => {
-    return this.carrito().reduce((acc, i) => acc + i.precio * i.cantidad, 0);
-  });
+  subtotalEntradas = computed(() => this.totales().subtotalEntradas);
 
-  subtotalBruto = computed(() => {
-    return this.subtotalEntradas() + this.subtotalCandy();
-  });
+  subtotalCandy = computed(() => this.totales().subtotalCandy);
+
+  subtotalBruto = computed(() => this.totales().subtotalBruto);
 
   // Descuento Recompensa
   descuentoRecompensa = computed(() => {
@@ -152,37 +157,15 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     return null;
   });
 
-  // Descuento Cupón
-  descuentoCupon = computed(() => {
-    const c = this.cupon();
-    if (!c) return 0;
+  descuentoCupon = computed(() => this.totales().descuentoCupon);
 
-    const baseParaDescuento = Math.max(0, this.subtotalBruto() - this.descuentoRecompensa());
-    return Math.round(baseParaDescuento * (c.porcentaje / 100));
-  });
+  saldoAntesDeCredito = computed(() => this.totales().saldoAntesDeCredito);
 
-  // Saldo post descuentos de cupón y recompensa
-  saldoAntesDeCredito = computed(() => {
-    const saldo = this.subtotalBruto() - this.descuentoRecompensa() - this.descuentoCupon();
-    return Math.max(0, saldo);
-  });
+  creditoAplicado = computed(() => this.totales().creditoAplicado);
 
-  // Crédito efectivamente aplicado
-  creditoAplicado = computed(() => {
-    if (!this.usarCredito()) return 0;
-    const usuario = this.auth.usuarioActual();
-    const creditoDisponible = Number(usuario?.credito_cuenta || 0);
-    return Math.min(this.saldoAntesDeCredito(), creditoDisponible);
-  });
+  totalPagar = computed(() => this.totales().totalPagar);
 
-  // Total Final Informativo
-  totalPagar = computed(() => {
-    return Math.max(0, this.saldoAntesDeCredito() - this.creditoAplicado());
-  });
-
-  totalDescuentos = computed(() => {
-    return this.descuentoRecompensa() + this.descuentoCupon() + this.creditoAplicado();
-  });
+  totalDescuentos = computed(() => this.totales().totalDescuentos);
 
   // Validación de Restricción de Edad
   peliculaRestringida = computed(() => {
@@ -366,6 +349,11 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       this.errorMensaje.set(
         'Esta película cuenta con restricción de edad. Debés iniciar sesión para confirmar tu compra.'
       );
+      return;
+    }
+
+    if (!this.pwa.estaConectado()) {
+      this.errorMensaje.set('Sin conexión no se puede confirmar la compra. Conectate y volvé a intentarlo.');
       return;
     }
 

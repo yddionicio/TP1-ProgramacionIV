@@ -1407,3 +1407,47 @@
     }
   }
 }
+
+// ---------- Sin conexión ----------
+.estado-bloque {
+  max-width: 640px;
+  margin: var(--espacio-5) auto;
+  padding: 0 var(--espacio-3);
+}
+
+.banner-sin-conexion {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espacio-2);
+  margin-bottom: var(--espacio-3);
+  padding: var(--espacio-2) var(--espacio-3);
+  color: var(--color-texto);
+  background: var(--color-terciario-suave);
+  border: 1px solid var(--color-aviso);
+  border-radius: var(--radio-md);
+  font-size: 0.9rem;
+
+  .material-symbols-outlined {
+    color: var(--color-aviso);
+  }
+}
+
+.btn-reintentar-sala {
+  display: block;
+  min-height: 44px;
+  margin-top: var(--espacio-2);
+  padding: 0 var(--espacio-4);
+  font: inherit;
+  font-weight: 700;
+  color: var(--color-texto);
+  background: transparent;
+  border: 1px solid var(--color-borde-fuerte);
+  border-radius: var(--radio-md);
+  cursor: pointer;
+}
+
+.motivo-sin-conexion {
+  margin: 0 0 var(--espacio-2);
+  color: var(--color-aviso);
+  font-size: 0.85rem;
+}

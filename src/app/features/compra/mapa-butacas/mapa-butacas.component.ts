@@ -10,6 +10,10 @@ import { ToastService } from '../../../core/services/toast.service';
 import { AutenticacionService } from '../../../core/services/auth.service';
 import { Butaca } from '../../../core/models/butaca.model';
 import { PrecioArsPipe } from '../../../core/pipes/precio-ars.pipe';
+import { PwaService } from '../../../core/services/pwa.service';
+import { EstadoSinConexionComponent } from '../../../core/componentes/estado-sin-conexion/estado-sin-conexion.component';
+import { esSinConexion } from '../../../core/utils/red';
+import { precioConRecargoVip, precioVigenteFuncion } from '../../../core/utils/precios';
 
 export const BLOQUES_NORMALES = [4, 20, 4] as const;
 export const BLOQUES_ACCESIBLES = [2, 10, 2] as const;
@@ -17,7 +21,7 @@ export const ORDEN_FILAS = [
   'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T'
 ] as const;
 
-// TODO: recargo_vip_pct fallback
+/** Recargo VIP que se usa si no se puede leer configuracion.recargo_vip_pct. */
 export const RECARGO_VIP_FALLBACK = 40;
 
 export interface FilaSala {
@@ -31,7 +35,7 @@ export interface FilaSala {
 @Component({
   selector: 'app-mapa-butacas',
   standalone: true,
-  imports: [CommonModule, RouterLink, PrecioArsPipe],
+  imports: [CommonModule, RouterLink, PrecioArsPipe, EstadoSinConexionComponent],
   templateUrl: './mapa-butacas.component.html',
   styleUrl: './mapa-butacas.component.scss',
 })
@@ -45,11 +49,15 @@ export class MapaButacasComponent implements OnInit, OnDestroy {
   protected estadoCompra = inject(EstadoCompraService);
   protected auth = inject(AutenticacionService);
   private toastService = inject(ToastService);
+  protected pwa = inject(PwaService);
 
   funcionId = this.route.snapshot.paramMap.get('funcionId')!;
 
   cargando = signal<boolean>(true);
   error = signal<string | null>(null);
+  /** No se pudo cargar la sala por falta de conexión (estado propio, distinto de error). */
+  sinConexion = signal<boolean>(false);
+  private observadoresIniciados = false;
 
   funcion = signal<any>(null);
   butacas = signal<Butaca[]>([]);
@@ -105,16 +113,13 @@ export class MapaButacasComponent implements OnInit, OnDestroy {
   precioNormal = computed<number>(() => {
     const f = this.funcion();
     if (!f) return 0;
-    return Number(f.precio_vigente ?? f.precio_base ?? 0);
+    // Mismo criterio que el checkout: precio de preventa mientras no venció
+    return Number(f.precio_vigente ?? precioVigenteFuncion(f) ?? 0);
   });
 
   precioAccesible = computed<number>(() => this.precioNormal());
 
-  precioVip = computed<number>(() => {
-    const normal = this.precioNormal();
-    const recargo = this.recargoVipPct();
-    return Math.round(normal * (1 + recargo / 100) * 100) / 100;
-  });
+  precioVip = computed<number>(() => precioConRecargoVip(this.precioNormal(), this.recargoVipPct()));
 
   subtotalNormal = computed<number>(() => {
     return this.estadoCompra.butacasNormales().length * this.precioNormal();
@@ -150,9 +155,15 @@ export class MapaButacasComponent implements OnInit, OnDestroy {
 
   esAnonimo = computed<boolean>(() => !this.auth.usuarioActual());
 
-  async ngOnInit() {
+  ngOnInit() {
     this.estadoCompra.establecerFuncion(this.funcionId);
+    return this.cargarSala();
+  }
 
+  /** Carga la función, la sala y las butacas ocupadas. Sin conexión deja el estado "sin_conexion" (reintentable). */
+  async cargarSala() {
+    this.error.set(null);
+    this.sinConexion.set(false);
     try {
       this.cargando.set(true);
 
@@ -184,10 +195,17 @@ export class MapaButacasComponent implements OnInit, OnDestroy {
       }
 
       this.iniciarTiempoReal();
-      this.iniciarObservadoresPlataforma();
+      if (!this.observadoresIniciados) {
+        this.observadoresIniciados = true;
+        this.iniciarObservadoresPlataforma();
+      }
     } catch (e: any) {
-      console.error('Error al inicializar mapa de butacas:', e);
-      this.error.set(e.message || 'Error al cargar la sala');
+      if (esSinConexion(e)) {
+        this.sinConexion.set(true);
+      } else {
+        console.error('Error al inicializar mapa de butacas:', e);
+        this.error.set(e.message || 'Error al cargar la sala');
+      }
     } finally {
       this.cargando.set(false);
     }
@@ -357,13 +375,16 @@ export class MapaButacasComponent implements OnInit, OnDestroy {
     this.estadoCompra.quitarButaca(butacaId);
   }
 
+  /** Sin butacas elegidas o sin conexión no se puede seguir con la compra. */
+  puedeContinuar = computed(() => this.estadoCompra.cantidadButacas() > 0 && this.pwa.estaConectado());
+
   continuarADulceria() {
-    if (this.estadoCompra.cantidadButacas() === 0) return;
+    if (!this.puedeContinuar()) return;
     this.router.navigate(['/compra', this.funcionId, 'candy']);
   }
 
   omitirDulceria() {
-    if (this.estadoCompra.cantidadButacas() === 0) return;
+    if (!this.puedeContinuar()) return;
     this.router.navigate(['/compra', this.funcionId, 'checkout']);
   }
 

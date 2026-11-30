@@ -355,7 +355,8 @@
           <button
             type="button"
             class="btn-confirmar-compra"
-            [disabled]="procesando() || (esAnonimo() && peliculaRestringida())"
+            [disabled]="procesando() || (esAnonimo() && peliculaRestringida()) || !pwa.estaConectado()"
+            [attr.aria-describedby]="pwa.estaConectado() ? null : 'checkout-sin-conexion'"
             (click)="confirmarCompra()"
           >
             @if (procesando()) {
@@ -366,6 +367,12 @@
               <span>Confirmar y Pagar ({{ totalPagar() | precioArs }})</span>
             }
           </button>
+
+          @if (!pwa.estaConectado()) {
+            <p id="checkout-sin-conexion" class="motivo-sin-conexion" role="status">
+              Compra deshabilitada: sin conexión no podemos confirmar la compra ni bloquear las butacas.
+            </p>
+          }
 
           <span class="nota-legal-servidor">
             El precio mostrado es orientativo. El total definitivo y las reglas de negocio son liquidados de forma atómica en el servidor PostgreSQL.
