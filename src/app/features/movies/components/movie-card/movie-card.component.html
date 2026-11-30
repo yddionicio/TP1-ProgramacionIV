@@ -90,6 +90,8 @@
               class="btn btn-alerta w-100"
               [class.activada]="alertaActivada"
               (click)="solicitarAlerta($event)"
+              [attr.aria-pressed]="alertaActivada"
+              [title]="alertaActivada ? 'Tocá para quitar la alerta' : 'Te avisamos cuando abra la preventa'"
             >
               <span class="material-symbols-outlined">
                 {{ alertaActivada ? 'check_circle' : 'notifications_active' }}

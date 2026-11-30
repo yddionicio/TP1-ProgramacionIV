@@ -116,6 +116,8 @@
                     [class.btn-primary]="!alertaSuscrita()"
                     [class.btn-secondary]="alertaSuscrita()"
                     (click)="solicitarAlerta()"
+                    [attr.aria-pressed]="alertaSuscrita()"
+                    [title]="alertaSuscrita() ? 'Tocá para quitar la alerta' : 'Te avisamos cuando abra la preventa'"
                   >
                     <span class="material-symbols-outlined">
                       {{ alertaSuscrita() ? 'check_circle' : 'notifications_active' }}

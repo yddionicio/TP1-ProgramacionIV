@@ -15,6 +15,7 @@ import { DuracionPipe } from '../../../core/pipes/duracion.pipe';
 import { PrecioArsPipe } from '../../../core/pipes/precio-ars.pipe';
 
 import { ToastService } from '../../../core/services/toast.service';
+import { mensajeAlerta } from '../../../core/utils/alertas';
 import { CompraService } from '../../../core/services/compra.service';
 import { ResenaPublica } from '../../../core/models/review.model';
 @Component({
@@ -184,13 +185,22 @@ export class MovieDetailComponent implements OnInit {
       return;
     }
 
+    // El mismo botón activa o quita la alerta
+    const quitar = this.alertaSuscrita();
     try {
-      await this.alertasService.suscribirAlerta(peli.id, user.id);
-      this.alertaSuscrita.set(true);
-      this.notificacionExito.set('¡Alerta activada! Te avisaremos apenas abra la preventa.');
+      if (quitar) {
+        await this.carteleraService.quitarAlertaEstreno(peli.id, user.id);
+        this.alertaSuscrita.set(false);
+        this.notificacionExito.set('Quitamos la alerta de estreno.');
+      } else {
+        await this.alertasService.suscribirAlerta(peli.id, user.id);
+        this.alertaSuscrita.set(true);
+        this.notificacionExito.set('¡Alerta activada! Te avisaremos apenas abra la preventa.');
+      }
       setTimeout(() => this.notificacionExito.set(''), 5000);
     } catch (e: any) {
-      console.warn('Error al activar alerta:', e.message);
+      console.warn(quitar ? 'No se pudo quitar la alerta:' : 'Error al activar alerta:', e.message);
+      this.toast.error(mensajeAlerta(e, quitar));
     }
   }
 }

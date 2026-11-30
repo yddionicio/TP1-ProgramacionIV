@@ -159,6 +159,21 @@ export class CarteleraService {
   }
 
   /**
+   * Quita la alerta de estreno del usuario (RF-07). Si la base no borró ninguna fila (por ejemplo, sin
+   * permiso de borrado), lanza un error en lugar de dar la alerta por quitada.
+   */
+  async quitarAlertaEstreno(peliculaId: string, usuarioId: string): Promise<void> {
+    const { data, error } = await this.supabase.client
+      .from('alertas_estreno')
+      .delete()
+      .eq('pelicula_id', peliculaId)
+      .eq('usuario_id', usuarioId)
+      .select('pelicula_id');
+    if (error) throw error;
+    if (!data || data.length === 0) throw new Error('No se pudo quitar la alerta: la base no la borró.');
+  }
+
+  /**
    * Consulta los IDs de películas a los que el usuario ya se suscribió para alertas.
    */
   async obtenerAlertasUsuario(usuarioId: string): Promise<Set<string>> {

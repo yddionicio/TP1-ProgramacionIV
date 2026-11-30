@@ -3,6 +3,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MoviesService } from '../../../core/services/movies.service';
 import { CarteleraService, HorarioFuncion, PuntuacionPelicula } from '../../../core/services/cartelera.service';
 import { AutenticacionService } from '../../../core/services/auth.service';
+import { ToastService } from '../../../core/services/toast.service';
+import { mensajeAlerta } from '../../../core/utils/alertas';
 import { Movie } from '../../../core/models/movie.model';
 import { MovieCard } from '../components/movie-card/movie-card.component';
 import { MovieSearch, FiltroPeliculas } from '../components/movie-search/movie-search.component';
@@ -29,6 +31,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   private moviesService = inject(MoviesService);
   private carteleraService = inject(CarteleraService);
   private auth = inject(AutenticacionService);
+  private toast = inject(ToastService);
 
   cargando = signal(true);
   tabActiva = signal<'cartelera' | 'proximamente'>('cartelera');
@@ -198,15 +201,20 @@ export class HomeComponent implements OnInit, OnDestroy {
       return;
     }
 
+    // El mismo botón activa o quita la alerta
+    const quitar = this.tieneAlerta(peliculaId);
     try {
-      await this.carteleraService.suscribirAlertaEstreno(peliculaId, usuario.id);
+      if (quitar) await this.carteleraService.quitarAlertaEstreno(peliculaId, usuario.id);
+      else await this.carteleraService.suscribirAlertaEstreno(peliculaId, usuario.id);
       this.alertasUsuario.update(set => {
         const nuevo = new Set(set);
-        nuevo.add(peliculaId);
+        if (quitar) nuevo.delete(peliculaId);
+        else nuevo.add(peliculaId);
         return nuevo;
       });
     } catch (e: any) {
-      console.warn('Alerta ya registrada o error:', e.message);
+      console.warn(quitar ? 'No se pudo quitar la alerta:' : 'Alerta ya registrada o error:', e.message);
+      this.toast.error(mensajeAlerta(e, quitar));
     }
   }
 
