@@ -1,0 +1,125 @@
+<section class="mis-propuestas" aria-labelledby="titulo-mis-propuestas">
+  <header>
+    <h2 id="titulo-mis-propuestas" class="titulo">Mis propuestas</h2>
+    <p class="sub">¿Hay una película que te gustaría ver en el cine? Proponela y el equipo la revisa.</p>
+  </header>
+
+  @if (cargando()) {
+    <div class="estado" role="status">
+      <span class="material-symbols-outlined" aria-hidden="true">hourglass_top</span>
+      <p>Cargando tus propuestas…</p>
+    </div>
+  } @else if (errorCarga()) {
+    <div class="estado error" role="alert">
+      <span class="material-symbols-outlined" aria-hidden="true">{{ errorCarga() === 'sin_conexion' ? 'wifi_off' : 'error' }}</span>
+      <p>{{ errorCarga() === 'sin_conexion' ? 'Sin conexión no podemos cargar tus propuestas.' : 'No pudimos cargar tus propuestas.' }}</p>
+      <button type="button" class="btn-secundario" (click)="cargar()">Reintentar</button>
+    </div>
+  } @else {
+    <!-- Formulario -->
+    <form class="tarjeta-form" [formGroup]="form" (ngSubmit)="enviar()" novalidate>
+      <h3 class="subtitulo">Nueva propuesta</h3>
+
+      @if (pendiente(); as p) {
+        <p class="aviso-pendiente" role="status">
+          <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
+          <span>
+            Ya tenés una propuesta pendiente (<strong>{{ p.titulo }}</strong>). Cuando el cine la revise vas a poder
+            enviar otra.
+          </span>
+        </p>
+      }
+
+      <div class="campo">
+        <label for="prop-titulo">Título de la película</label>
+        <input
+          id="prop-titulo"
+          type="text"
+          formControlName="titulo"
+          [attr.maxlength]="limites.titulo.max + 50"
+          autocomplete="off"
+          [attr.aria-invalid]="!!error('titulo', 'el título')"
+          aria-describedby="prop-titulo-ayuda prop-titulo-error"
+        />
+        <div class="campo-pie">
+          <span id="prop-titulo-error" class="error-texto" aria-live="polite">{{ error('titulo', 'el título') }}</span>
+          <span id="prop-titulo-ayuda" class="contador" [class.excedido]="largo().titulo > limites.titulo.max">
+            {{ largo().titulo }}/{{ limites.titulo.max }}
+          </span>
+        </div>
+      </div>
+
+      <div class="campo">
+        <label for="prop-descripcion">Descripción</label>
+        <textarea
+          id="prop-descripcion"
+          rows="4"
+          formControlName="descripcion"
+          [attr.aria-invalid]="!!error('descripcion', 'la descripción')"
+          aria-describedby="prop-desc-ayuda prop-desc-error"
+        ></textarea>
+        <div class="campo-pie">
+          <span id="prop-desc-error" class="error-texto" aria-live="polite">{{ error('descripcion', 'la descripción') }}</span>
+          <span id="prop-desc-ayuda" class="contador" [class.excedido]="largo().descripcion > limites.descripcion.max">
+            {{ largo().descripcion }}/{{ limites.descripcion.max }}
+          </span>
+        </div>
+      </div>
+
+      <div class="campo">
+        <label for="prop-motivo">¿Por qué querés verla en el cine?</label>
+        <textarea
+          id="prop-motivo"
+          rows="3"
+          formControlName="motivo"
+          [attr.aria-invalid]="!!error('motivo', 'el motivo')"
+          aria-describedby="prop-motivo-ayuda prop-motivo-error"
+        ></textarea>
+        <div class="campo-pie">
+          <span id="prop-motivo-error" class="error-texto" aria-live="polite">{{ error('motivo', 'el motivo') }}</span>
+          <span id="prop-motivo-ayuda" class="contador" [class.excedido]="largo().motivo > limites.motivo.max">
+            {{ largo().motivo }}/{{ limites.motivo.max }}
+          </span>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-primario" [disabled]="!!pendiente() || enviando()">
+        <span class="material-symbols-outlined" aria-hidden="true">send</span>
+        <span>{{ enviando() ? 'Enviando…' : 'Enviar propuesta' }}</span>
+      </button>
+    </form>
+
+    <!-- Historial -->
+    <h3 class="subtitulo">Historial</h3>
+    @if (propuestas().length === 0) {
+      <div class="estado vacio">
+        <span class="material-symbols-outlined" aria-hidden="true">lightbulb</span>
+        <p>Todavía no enviaste propuestas.</p>
+      </div>
+    } @else {
+      <ul class="historial" role="list">
+        @for (p of propuestas(); track p.id) {
+          <li class="propuesta" [class]="'propuesta ' + p.estado">
+            <div class="propuesta-cabecera">
+              <h4 class="propuesta-titulo">{{ p.titulo }}</h4>
+              <span class="badge" [class]="'badge ' + p.estado">{{ etiquetaEstado[p.estado] }}</span>
+            </div>
+            <p class="propuesta-fecha">Enviada el {{ p.creada_en | fechaLocal: 'corta' }}</p>
+            <p class="propuesta-texto">{{ p.descripcion }}</p>
+            @if (p.estado === 'rechazada' && p.motivo_resolucion) {
+              <p class="propuesta-resolucion"><strong>Motivo del rechazo:</strong> {{ p.motivo_resolucion }}</p>
+            }
+            @if (p.estado === 'aceptada') {
+              <p class="propuesta-resolucion aceptada">
+                ¡El cine aceptó tu propuesta!
+                @if (p.pelicula_id) {
+                  <a [routerLink]="['/peliculas', p.pelicula_id]">Ver la película</a>
+                }
+              </p>
+            }
+          </li>
+        }
+      </ul>
+    }
+  }
+</section>

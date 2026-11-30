@@ -166,6 +166,12 @@
                         <span>Mis películas</span>
                       </a>
                     </li>
+                    <li>
+                      <a routerLink="/perfil" [queryParams]="{ tab: 'propuestas' }" class="dropdown-item">
+                        <span class="material-symbols-outlined" aria-hidden="true">lightbulb</span>
+                        <span>Mis propuestas</span>
+                      </a>
+                    </li>
                     <li *appSoloRol="'administrador'">
                       <a routerLink="/admin" class="dropdown-item admin-item">
                         <span class="material-symbols-outlined" aria-hidden="true">admin_panel_settings</span>

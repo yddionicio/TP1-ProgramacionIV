@@ -137,6 +137,13 @@
           </div>
         }
 
+        <!-- PESTAÑA: MIS PROPUESTAS -->
+        @if (tabActiva() === 'propuestas') {
+          <div id="panel-propuestas" role="tabpanel" aria-labelledby="tab-propuestas" class="tab-seccion">
+            <app-mis-propuestas [usuarioId]="u.id" />
+          </div>
+        }
+
         <!-- PESTAÑA: MIS PELÍCULAS -->
         @if (tabActiva() === 'peliculas') {
           <div id="panel-peliculas" role="tabpanel" aria-labelledby="tab-peliculas" class="tab-seccion">

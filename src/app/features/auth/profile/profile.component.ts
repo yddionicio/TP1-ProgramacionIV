@@ -14,9 +14,10 @@ import { Comprobante, comprobanteDesdeCompra, conContenidoCombos } from '../../.
 import { CandyService } from '../../../core/services/candy.service';
 import { MisEntradasComponent } from './mis-entradas/mis-entradas.component';
 import { MisPeliculasComponent } from './mis-peliculas/mis-peliculas.component';
+import { MisPropuestasComponent } from './mis-propuestas/mis-propuestas.component';
 
-type Pestana = 'datos' | 'entradas' | 'peliculas' | 'puntos';
-const PESTANAS_VALIDAS: Pestana[] = ['datos', 'entradas', 'peliculas', 'puntos'];
+type Pestana = 'datos' | 'entradas' | 'peliculas' | 'puntos' | 'propuestas';
+const PESTANAS_VALIDAS: Pestana[] = ['datos', 'entradas', 'peliculas', 'puntos', 'propuestas'];
 
 @Component({
   selector: 'app-profile',
@@ -30,6 +31,7 @@ const PESTANAS_VALIDAS: Pestana[] = ['datos', 'entradas', 'peliculas', 'puntos']
     PrecioArsPipe,
     MisEntradasComponent,
     MisPeliculasComponent,
+    MisPropuestasComponent,
   ],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
@@ -58,6 +60,7 @@ export class ProfileComponent implements OnInit {
     { id: 'entradas', etiqueta: 'Mis entradas', icono: 'confirmation_number' },
     { id: 'peliculas', etiqueta: 'Mis películas', icono: 'theaters' },
     { id: 'puntos', etiqueta: 'Puntos y crédito', icono: 'card_membership' },
+    { id: 'propuestas', etiqueta: 'Mis propuestas', icono: 'lightbulb' },
   ] as const;
   tabActiva = signal<Pestana>('datos');
 
