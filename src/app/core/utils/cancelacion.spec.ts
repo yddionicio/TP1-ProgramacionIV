@@ -1,5 +1,6 @@
 import {
   canceladaPorCine,
+  creditoDeCancelacion,
   filasReintegro,
   insigniaCompra,
   normalizarResultadoCancelacion,
@@ -29,9 +30,9 @@ describe('normalizarResultadoCancelacion', () => {
       compras_canceladas: 3,
       credito_total: '15400.50',
       usuarios_notificados: 2,
-      invitados: [{ compra_id: 'abc', total: '3500' }],
+      invitados: [{ compra_id: 'abc', codigo_manual: '99941215', total: '3500' }],
     });
-    expect(r).toEqual({ compras_canceladas: 3, credito_total: 15400.5, usuarios_notificados: 2, invitados: [{ compra_id: 'abc', total: 3500 }] });
+    expect(r).toEqual({ compras_canceladas: 3, credito_total: 15400.5, usuarios_notificados: 2, invitados: [{ compra_id: 'abc', codigo_manual: '99941215', total: 3500 }] });
   });
 
   it('tolera respuestas incompletas', () => {
@@ -56,6 +57,12 @@ describe('filasReintegro (invitados a reintegrar en boletería)', () => {
     expect(total).toBe(15500);
   });
 
+  it('usa el codigo_manual que trae la RPC', () => {
+    const { filas } = filasReintegro([{ compra_id: 'abcdef12-0000', codigo_manual: 'C0D1G0AA', total: 100 }]);
+    expect(filas[0].codigoComprobante).toBe('C0D1G0AA');
+    expect(filas[0].idCorto).toBe('ABCDEF12');
+  });
+
   it('sin invitados: lista vacía y total 0', () => {
     expect(filasReintegro([])).toEqual({ filas: [], total: 0 });
   });
@@ -66,10 +73,15 @@ describe('resumirComprasACancelar', () => {
     expect(
       resumirComprasACancelar([
         { total: 3500, usuario_id: 'u1' },
-        { total: '4900.5', usuario_id: 'u2' },
+        { total: '4900.5', credito_usado: 1000, usuario_id: 'u2' },
         { total: 12000, usuario_id: null },
       ])
-    ).toEqual({ compras: 3, conCuenta: 2, invitados: 1, creditoEstimado: 8400.5, reintegroInvitados: 12000 });
+    ).toEqual({ compras: 3, conCuenta: 2, invitados: 1, creditoEstimado: 9400.5, reintegroInvitados: 12000 });
+  });
+
+  it('creditoDeCancelacion = total + crédito usado', () => {
+    expect(creditoDeCancelacion({ total: 2500, credito_usado: '7000' })).toBe(9500);
+    expect(creditoDeCancelacion({ total: 3500, credito_usado: null })).toBe(3500);
   });
 });
 

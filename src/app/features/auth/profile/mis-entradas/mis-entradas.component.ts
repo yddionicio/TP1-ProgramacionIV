@@ -9,7 +9,7 @@ import { FechaLocalPipe } from '../../../../core/pipes/fecha-local.pipe';
 import { PrecioArsPipe } from '../../../../core/pipes/precio-ars.pipe';
 import { DialogoConfirmacionComponent } from '../../../../core/componentes/dialogo-confirmacion/dialogo-confirmacion.component';
 import { Comprobante, nombreButaca } from '../../../../core/utils/comprobante';
-import { canceladaPorCine, insigniaCompra } from '../../../../core/utils/cancelacion';
+import { canceladaPorCine, creditoDeCancelacion, insigniaCompra } from '../../../../core/utils/cancelacion';
 
 export type FiltroEntradas = 'proximas' | 'pasadas' | 'canceladas';
 
@@ -43,6 +43,10 @@ export class MisEntradasComponent {
 
   readonly nombreButaca = nombreButaca;
   readonly canceladaPorCine = canceladaPorCine;
+  /** Lo que acreditó cancelar_funcion: total + crédito usado en esa compra. */
+  creditoAcreditado(c: Comprobante): number {
+    return creditoDeCancelacion({ total: c.total, credito_usado: c.creditoUsado });
+  }
 
   /** Insignia según estado y quién canceló ("Cancelada por el cine" vs "Cancelada"). */
   insignia(c: Comprobante) {

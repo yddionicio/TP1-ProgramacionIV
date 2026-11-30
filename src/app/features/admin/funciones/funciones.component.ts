@@ -139,11 +139,12 @@ export class FuncionesComponent implements OnInit {
         this.errorCancelacion.set('Pendiente de base: la función cancelar_funcion todavía no existe. No se canceló nada.');
         return;
       }
-      // Código de comprobante de los invitados (lo que presentan en boletería); si no se puede leer, queda el id corto
+      // La RPC ya trae el código del comprobante; solo si faltara alguno se lee de compras (si no, queda el id corto)
       let codigos = new Map<string, string | null>();
       let codigosLeidos = true;
+      const sinCodigo = r.datos.invitados.filter((i) => !i.codigo_manual).map((i) => i.compra_id);
       try {
-        codigos = await this.adminService.codigosDeCompras(r.datos.invitados.map((i) => i.compra_id));
+        if (sinCodigo.length) codigos = await this.adminService.codigosDeCompras(sinCodigo);
       } catch (e) {
         console.warn('No se pudieron leer los códigos de las compras de invitados:', e);
         codigosLeidos = false;

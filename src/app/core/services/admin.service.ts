@@ -939,14 +939,14 @@ export class AdminService {
   // ==========================================
 
   /** Compras confirmadas de una función (total y si tienen cuenta), para el resumen previo a cancelarla. */
-  async comprasConfirmadasDeFuncion(funcionId: string): Promise<{ id: string; total: number; usuario_id: string | null }[]> {
+  async comprasConfirmadasDeFuncion(funcionId: string): Promise<{ id: string; total: number; credito_usado: number | null; usuario_id: string | null }[]> {
     const { data, error } = await this.supabase.client
       .from('compras')
-      .select('id, total, usuario_id')
+      .select('id, total, credito_usado, usuario_id')
       .eq('funcion_id', funcionId)
       .eq('estado', 'confirmada');
     if (error) throw error;
-    return (data ?? []) as { id: string; total: number; usuario_id: string | null }[];
+    return (data ?? []) as { id: string; total: number; credito_usado: number | null; usuario_id: string | null }[];
   }
 
   /** Código de comprobante (codigo_manual) de las compras dadas: lo que el invitado presenta en boletería. */

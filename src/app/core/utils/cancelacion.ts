@@ -20,7 +20,8 @@ export interface ResultadoCancelacion {
   compras_canceladas: number;
   credito_total: number;
   usuarios_notificados: number;
-  invitados: { compra_id: string; total: number }[];
+  /** Compras sin cuenta: `total` ya es el monto a reintegrar (total + crédito usado). */
+  invitados: { compra_id: string; codigo_manual: string | null; total: number }[];
 }
 
 /** Convierte el jsonb de la RPC (numeric puede llegar como texto) a números y listas seguras. */
@@ -32,7 +33,7 @@ export function normalizarResultadoCancelacion(data: any): ResultadoCancelacion 
     usuarios_notificados: Number(data?.usuarios_notificados) || 0,
     invitados: invitados
       .filter((i: any) => i && typeof i.compra_id === 'string')
-      .map((i: any) => ({ compra_id: i.compra_id as string, total: Number(i.total) || 0 })),
+      .map((i: any) => ({ compra_id: i.compra_id as string, codigo_manual: (i.codigo_manual as string) ?? null, total: Number(i.total) || 0 })),
   };
 }
 
@@ -47,14 +48,14 @@ export interface FilaReintegro {
 
 /** Filas de la tabla "Compras de invitados a reintegrar en boletería", ordenadas por código. */
 export function filasReintegro(
-  invitados: readonly { compra_id: string; total: number }[],
+  invitados: readonly { compra_id: string; codigo_manual?: string | null; total: number }[],
   codigos: ReadonlyMap<string, string | null> = new Map()
 ): { filas: FilaReintegro[]; total: number } {
   const filas = invitados
     .map((i) => ({
       compraId: i.compra_id,
       idCorto: i.compra_id.slice(0, 8).toUpperCase(),
-      codigoComprobante: codigos.get(i.compra_id) ?? null,
+      codigoComprobante: i.codigo_manual ?? codigos.get(i.compra_id) ?? null,
       total: Number(i.total) || 0,
     }))
     .sort((a, b) => (a.codigoComprobante ?? a.idCorto).localeCompare(b.codigoComprobante ?? b.idCorto));
@@ -67,16 +68,23 @@ export interface ResumenACancelar {
   compras: number;
   conCuenta: number;
   invitados: number;
-  /** Suma de los totales de las compras con cuenta: lo que se acreditaría como crédito. */
+  /** Suma de total + crédito usado de las compras con cuenta: lo que se acreditaría como crédito. */
   creditoEstimado: number;
-  /** Suma de los totales de las compras de invitados: reintegro manual en boletería. */
+  /** Suma de total + crédito usado de las compras de invitados: reintegro manual en boletería. */
   reintegroInvitados: number;
 }
 
-export function resumirComprasACancelar(compras: readonly { total: number | string | null; usuario_id: string | null }[]): ResumenACancelar {
+/** Crédito que devuelve la cancelación del cine: total pagado + crédito de cuenta usado en esa compra. */
+export function creditoDeCancelacion(c: { total: number | string | null; credito_usado?: number | string | null }): number {
+  return Math.round(((Number(c.total) || 0) + (Number(c.credito_usado) || 0)) * 100) / 100;
+}
+
+export function resumirComprasACancelar(
+  compras: readonly { total: number | string | null; credito_usado?: number | string | null; usuario_id: string | null }[]
+): ResumenACancelar {
   const r = { compras: compras.length, conCuenta: 0, invitados: 0, creditoEstimado: 0, reintegroInvitados: 0 };
   for (const c of compras) {
-    const total = Number(c.total) || 0;
+    const total = creditoDeCancelacion(c);
     if (c.usuario_id) {
       r.conCuenta++;
       r.creditoEstimado += total;

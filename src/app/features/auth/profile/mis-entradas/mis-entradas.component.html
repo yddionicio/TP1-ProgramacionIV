@@ -133,7 +133,7 @@
                 @if (c.motivoCancelacion) {
                   <p class="motivo-cine"><strong>Motivo:</strong> {{ c.motivoCancelacion }}</p>
                 }
-                <p class="credito-cine">Te acreditamos <strong>{{ c.total | precioArs }}</strong> como crédito en tu cuenta.</p>
+                <p class="credito-cine">Te acreditamos <strong>{{ creditoAcreditado(c) | precioArs }}</strong> como crédito en tu cuenta.</p>
                 @if (c.peliculaId) {
                   <a class="btn-reubicar" [routerLink]="['/compra', c.peliculaId, 'funciones']" [queryParams]="{ reubicar: 1 }">
                     <span class="material-symbols-outlined" aria-hidden="true">event_repeat</span>
