@@ -871,13 +871,14 @@ export class AdminService {
     return new Date(data as string);
   }
 
-  /** Funciones de la sala que todavía no empezaron (para avisar al desactivarla). */
+  /** Funciones de la sala que todavía no empezaron y no están canceladas (para avisar al desactivarla). */
   async contarFuncionesFuturasDeSala(salaId: string): Promise<number> {
     const ahora = (await this.horaServidor()).toISOString();
     const { count, error } = await this.supabase.client
       .from('funciones')
       .select('id', { count: 'exact', head: true })
       .eq('sala_id', salaId)
+      .eq('cancelada', false)
       .gt('fecha_hora', ahora);
     if (error) throw error;
     return count ?? 0;
