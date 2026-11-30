@@ -148,13 +148,25 @@ No. Esconder el menú y proteger las rutas es la parte de comodidad. Las políti
 **29. ¿Por qué no separaron "ver" de "gestionar"?**
 Por simplicidad: un permiso por sección se entiende y se asigna fácil. Es una mejora posible si hiciera falta.
 
+### Preguntas sobre las verificaciones finales
+
+**30. ¿Qué pasa si se vence la oferta mientras el usuario está en el checkout?**
+El checkout muestra la cuenta regresiva de la oferta. Al llegar a cero, cambia a "Se venció tu tiempo". No bloquea el botón, porque la butaca puede seguir libre. Si otra persona se la llevó, `confirmar_compra` lo rechaza con el candado por función y se muestra el mismo aviso. La base vence la oferta con su tarea de cada minuto, aunque el usuario cierre la app.
+
+**31. ¿Los reportes respetan la hora argentina?**
+Sí, y se verificó con datos reales. Se recalculó `reporte_peliculas_vistas` desde las compras: coincide fila por fila contando por **fecha de la función** en hora de Buenos Aires, y no coincide con UTC. El caso que lo distingue es una función del domingo a las 21:15, que en UTC ya es lunes; la vista la cuenta en la semana del domingo. Ojo: "más vista" es por la fecha en que se ve la película, no por la fecha de compra.
+
+**32. ¿Cómo sabemos que el aviso del sistema abre la página correcta?**
+Con permiso y la app abierta, el service worker muestra la notificación con `data.onActionClick = { operation: "navigateLastFocusedOrOpen", url }`. Es lo que el service worker de Angular usa al tocarla: enfoca la pestaña o abre una nueva en esa URL. Se vio la notificación real con `/admin`. El click sobre la notificación de Windows no se puede automatizar, así que no está probado.
+
 ---
 
 ## 4. Números reales de las pruebas
 
 | Qué | Resultado |
 |---|---|
-| Pruebas unitarias | **102 en 10 archivos**, todas pasan (`npm test -- --watch=false`) |
+| Pruebas unitarias | **105 en 10 archivos**, todas pasan (`npm test -- --watch=false`) |
+| Verificaciones 7F (prueba real) | 7 verificaciones. Dos arreglos de front: el aviso de vencimiento en el checkout y la tabla de Usuarios, que ensanchaba la página a 797 px en el celular. Un arreglo de CSS: la insignia de Netlify tapaba el menú inferior. La vista de películas vistas usa la hora de Buenos Aires (0 diferencias recalculándola). Aviso del sistema en 3,5 s con la URL correcta |
 | Roles personalizados (prueba real) | 2 roles creados, ampliados, reasignados y eliminados desde el panel. Aviso en vivo, menú y redirecciones correctas, y los mismos números de Reportes que el administrador. El cliente quedó como estaba |
 | Cancelación de una función (prueba real) | 10 verificaciones, todas OK. 3 compras (con cuenta, con crédito usado y de invitado), $60.200 devueltos ($50.700 a cuentas y $9.500 de reintegro) y avisos en vivo en unos 2,3 s |
 | Lista de espera (prueba real) | Sala de 3 butacas: Agotada, 2 personas en la lista, oferta en vivo en unos 2,5 s, compra con la oferta, vencimiento a 1 minuto, rechazo que pasa a la siguiente persona y cierre al cancelar la función. Todo OK |

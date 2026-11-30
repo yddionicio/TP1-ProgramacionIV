@@ -300,7 +300,7 @@ Al final de `netlify.toml` hay notas equivalentes para Vercel y Firebase Hosting
 npm test -- --watch=false
 ```
 
-Corren con el *builder* de pruebas de Angular (Vitest + jsdom). Son **102 pruebas en 10 archivos**, todas sobre lógica pura. **No consultan la base.**
+Corren con el *builder* de pruebas de Angular (Vitest + jsdom). Son **105 pruebas en 10 archivos**, todas sobre lógica pura. **No consultan la base.**
 
 | Archivo | Qué prueba |
 |---|---|
@@ -312,7 +312,7 @@ Corren con el *builder* de pruebas de Angular (Vitest + jsdom). Son **102 prueba
 | [core/utils/notificaciones.spec.ts](src/app/core/utils/notificaciones.spec.ts) | Contador de no leídas, alta en vivo sin duplicados y recortada a 50, hora relativa y URLs internas. |
 | [core/utils/permisos.spec.ts](src/app/core/utils/permisos.spec.ts) | Mapa sección → permiso, secciones permitidas en el orden del menú, primera sección, validación del formulario de roles e ícono de `rol_asignado`. |
 | [core/utils/cancelacion.spec.ts](src/app/core/utils/cancelacion.spec.ts) | Motivo de la cancelación (5 a 500), resultado de `cancelar_funcion`, filas de invitados a reintegrar, resumen previo (crédito y reintegro) e insignia según estado y `cancelada_por`. |
-| [core/utils/lista-espera.spec.ts](src/app/core/utils/lista-espera.spec.ts) | Cantidad de la lista de espera (1 a 6), insignias por estado, cuenta regresiva, hora en Buenos Aires, mensajes y reserva vencida. |
+| [core/utils/lista-espera.spec.ts](src/app/core/utils/lista-espera.spec.ts) | Cantidad de la lista de espera (1 a 6), insignias por estado, cuenta regresiva, aviso de la oferta en el checkout (con tiempo o vencida), hora en Buenos Aires, mensajes y reserva vencida. |
 | [core/utils/propuestas.spec.ts](src/app/core/utils/propuestas.spec.ts) | Límites del formulario (2–150 y 10–1000 sin contar espacios de los extremos), mensajes de error, traducción del índice único y orden (pendientes primero). |
 
 ### Probado a mano en el navegador
@@ -331,6 +331,14 @@ Con el build de producción, en 375, 768 y 1280 px:
 - Cancelación de una función por el cine, con la RPC real: 3 compras (con cuenta, con crédito usado y de invitado), crédito y puntos exactos, aviso en vivo, reubicación con el crédito, comprobante del invitado y sala liberada ([docs/PRUEBA_CANCELACION.md](docs/PRUEBA_CANCELACION.md)).
 - Lista de espera en una sala de 3 butacas: Agotada, posiciones, oferta en vivo al cancelar (unos 2,5 s), butacas reservadas para el resto, compra con la oferta, vencimiento, rechazo y cierre al cancelar la función ([docs/PRUEBA_LISTA_ESPERA.md](docs/PRUEBA_LISTA_ESPERA.md)).
 - Roles personalizados con la base real: "Solo reportes" asignado a un cliente (aviso en vivo, panel solo con Dashboard y Reportes, los mismos números que el administrador, redirección al abrir otras secciones por URL), ampliado con Funciones y reemplazado por "Moderación" (Propuestas y Log con nombres de usuario); al eliminar los roles, el cliente vuelve a no tener panel ([docs/PRUEBA_ROLES.md](docs/PRUEBA_ROLES.md)).
+- Verificaciones de la fase 7F ([docs/PRUEBA_VERIFICACIONES.md](docs/PRUEBA_VERIFICACIONES.md)):
+  - Vencimiento de una oferta con el checkout abierto: cuenta regresiva y "Se venció tu tiempo".
+  - Salir de la lista sin oferta.
+  - Un rol personalizado que programa y elimina una función y rechaza una propuesta con motivo.
+  - Pantallas de roles a 375 px.
+  - Hora de Buenos Aires en los reportes.
+  - Insignia de Netlify en el celular.
+  - Aviso del sistema por el service worker, con la URL correcta.
 - Accesibilidad de las pantallas nuevas (Mis propuestas, Mis esperas, campana abierta, Propuestas del panel, modal de cancelar función): 0 violaciones con axe-core y Lighthouse móvil 100 en accesibilidad y buenas prácticas.
 
 ## Temas de la cursada aplicados
@@ -354,7 +362,9 @@ Con el build de producción, en 375, 768 y 1280 px:
 ## Limitaciones conocidas y decisiones abiertas
 
 - **Pago simulado.** No hay pasarela de pago: la compra se confirma sin datos de tarjeta.
-- **Sin verificar en la base:** que la vista `reporte_peliculas_vistas` corte las semanas y los meses en hora de Buenos Aires (los reportes cargan bien; no se probó con una compra cerca de la medianoche).
+- **`reporte_peliculas_vistas` cuenta por fecha de la función**, no de la compra. Las semanas empiezan el lunes, los meses son YYYY-MM-01 y se usa la hora de Buenos Aires: verificado con una función del domingo a las 21:15 (00:15 UTC del lunes), que cae en la semana del domingo. Por eso "Película más vista del mes" mira las funciones del mes, no las ventas del mes ([docs/PRUEBA_VERIFICACIONES.md](docs/PRUEBA_VERIFICACIONES.md)).
+- **Insignia de Netlify.** En el plan gratuito, Netlify agrega una insignia fija abajo a la derecha. En el celular se sube por CSS por encima del menú inferior ([src/styles.scss](src/styles.scss)); no se oculta.
+- **Click en el aviso del sistema, sin probar automáticamente.** Se verificó que el service worker muestra la notificación con `navigateLastFocusedOrOpen` y la URL correcta, pero no el click sobre la notificación del sistema operativo.
 - **Roles personalizados, límites:**
   - Usuarios y Roles son solo del administrador (no se pueden asignar).
   - Log y Propuestas leen el listado de usuarios para mostrar los nombres.
