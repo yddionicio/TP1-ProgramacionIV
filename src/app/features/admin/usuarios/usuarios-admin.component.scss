@@ -218,6 +218,9 @@
   border: 1px solid var(--color-borde, rgba(255, 255, 255, 0.08));
   border-radius: var(--radio-lg, 12px);
   overflow-x: auto;
+  // Contiene a las etiquetas .sr-only (position: absolute) de los selectores: sin esto quedan fuera
+  // del scroll de la tabla y ensanchan toda la página en el celular (797 px a 375).
+  position: relative;
 }
 
 .tabla-usuarios {
