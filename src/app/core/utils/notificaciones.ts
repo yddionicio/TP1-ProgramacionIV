@@ -52,3 +52,17 @@ export function horaRelativa(fecha: string | Date, ahora: Date = new Date()): st
 export function urlInterna(url: string | null | undefined): string | null {
   return url && url.startsWith('/') && !url.startsWith('//') ? url : null;
 }
+
+/** Ícono (Material Symbols) según el tipo de notificación; uno genérico para tipos nuevos. */
+export function iconoNotificacion(tipo: string | null | undefined): string {
+  switch (tipo) {
+    case 'funcion_cancelada':
+      return 'event_busy';
+    case 'propuesta_aceptada':
+    case 'propuesta_rechazada':
+    case 'propuesta':
+      return 'lightbulb';
+    default:
+      return 'notifications';
+  }
+}

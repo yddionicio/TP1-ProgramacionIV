@@ -258,3 +258,13 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+.icono-tipo {
+  flex: none;
+  font-size: 20px;
+  color: var(--color-primario);
+
+  &.peligro {
+    color: var(--color-secundario);
+  }
+}

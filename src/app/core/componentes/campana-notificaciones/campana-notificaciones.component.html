@@ -78,6 +78,7 @@
                 <li>
                   <button type="button" class="item" [class.no-leida]="!n.leida" (click)="abrirNotificacion(n)">
                     <span class="punto" [class.visible]="!n.leida" aria-hidden="true"></span>
+                    <span class="material-symbols-outlined icono-tipo" [class.peligro]="n.tipo === 'funcion_cancelada'" aria-hidden="true">{{ iconoNotificacion(n.tipo) }}</span>
                     <span class="item-textos">
                       <span class="item-titulo">
                         @if (!n.leida) {

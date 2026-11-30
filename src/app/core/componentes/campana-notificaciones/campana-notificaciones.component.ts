@@ -4,7 +4,7 @@ import { NotificacionesService } from '../../services/notificaciones.service';
 import { AlertasEstrenoService } from '../../services/alertas-estreno.service';
 import { PwaService } from '../../services/pwa.service';
 import { EstadoSinConexionComponent } from '../estado-sin-conexion/estado-sin-conexion.component';
-import { Notificacion, horaRelativa, urlInterna } from '../../utils/notificaciones';
+import { Notificacion, horaRelativa, iconoNotificacion, urlInterna } from '../../utils/notificaciones';
 
 let contador = 0;
 
@@ -47,6 +47,7 @@ export class CampanaNotificacionesComponent {
   });
 
   readonly horaRelativa = horaRelativa;
+  readonly iconoNotificacion = iconoNotificacion;
 
   alternar(): void {
     if (this.abierto()) {
