@@ -868,3 +868,19 @@
   color: var(--color-aviso);
   font-size: 0.85rem;
 }
+
+// Oferta de la lista de espera
+.banner-oferta-checkout {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espacio-2);
+  margin-bottom: var(--espacio-3);
+  padding: var(--espacio-2) var(--espacio-3);
+  color: var(--color-texto);
+  background: var(--color-primario-suave);
+  border: 1px solid var(--color-primario);
+  border-radius: var(--radio-md);
+  .material-symbols-outlined { color: var(--color-primario); }
+  strong { font-variant-numeric: tabular-nums; }
+  &.vencida { background: var(--color-secundario-suave); border-color: var(--color-secundario); .material-symbols-outlined { color: var(--color-secundario); } }
+}

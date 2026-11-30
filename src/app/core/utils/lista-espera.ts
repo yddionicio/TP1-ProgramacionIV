@@ -78,3 +78,10 @@ export function mensajeErrorEspera(error: { code?: string; message?: string } | 
 export function esReservaVencida(mensaje: string | null | undefined): boolean {
   return /reservada por otra persona/i.test(mensaje ?? '');
 }
+
+/** Estado de una oferta para mostrar: null sin fecha; vencida o con el tiempo restante "mm:ss". */
+export function estadoOferta(venceEn: string | null | undefined, ahora: number = Date.now()): { vencida: boolean; restante: string } | null {
+  if (!venceEn || isNaN(new Date(venceEn).getTime())) return null;
+  const ms = msRestantes(venceEn, ahora);
+  return { vencida: ms === 0, restante: formatoCuentaRegresiva(ms) };
+}

@@ -18,7 +18,7 @@ import { ContenidoCombos } from '../../../core/utils/comprobante';
 import { calcularTotales } from '../../../core/utils/precios';
 import { PwaService } from '../../../core/services/pwa.service';
 import { ListaEsperaService } from '../../../core/services/lista-espera.service';
-import { esReservaVencida } from '../../../core/utils/lista-espera';
+import { MiEspera, esReservaVencida, estadoOferta, horaBA } from '../../../core/utils/lista-espera';
 import { FuncionCanceladaComponent } from '../../../core/componentes/funcion-cancelada/funcion-cancelada.component';
 
 export interface ItemCarrito {
@@ -52,6 +52,13 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   private espera = inject(ListaEsperaService);
   /** El usuario llegó con una oferta de la lista de espera para esta función. */
   private teniaOferta = false;
+  /** Oferta de la lista de espera para esta función (butacas reservadas para el usuario). */
+  oferta = signal<MiEspera | null>(null);
+  private ahoraMs = signal(Date.now());
+  private intervaloOferta: ReturnType<typeof setInterval> | null = null;
+  readonly horaBA = horaBA;
+  /** { vencida, restante: 'mm:ss' } de la oferta, o null si no hay. */
+  estadoOferta = computed(() => estadoOferta(this.oferta()?.vence_en, this.ahoraMs()));
 
   funcionId = this.route.snapshot.paramMap.get('funcionId')!;
 
@@ -200,7 +207,9 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     }
   }
 
-  ngOnDestroy(): void {}
+  ngOnDestroy(): void {
+    if (this.intervaloOferta) clearInterval(this.intervaloOferta);
+  }
 
   async cargarDatos(): Promise<void> {
     this.cargando.set(true);
@@ -217,7 +226,12 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       this.funcion.set(funcData);
       if (funcData?.cancelada) return;
       if (this.auth.usuarioActual()) {
-        this.espera.misListas().then((l) => (this.teniaOferta = l.some((e) => e.funcion_id === this.funcionId && e.estado === 'notificada'))).catch(() => {});
+        this.espera.misListas().then((l) => {
+          const of = l.find((e) => e.funcion_id === this.funcionId && e.estado === 'notificada') ?? null;
+          this.teniaOferta = !!of;
+          this.oferta.set(of);
+          if (of && !this.intervaloOferta) this.intervaloOferta = setInterval(() => this.ahoraMs.set(Date.now()), 1000);
+        }).catch(() => {});
       }
       this.recargoVipPct.set(recargoPct);
       this.productos.set(prods || []);

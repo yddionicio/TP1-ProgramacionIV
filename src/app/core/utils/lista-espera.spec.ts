@@ -1,5 +1,6 @@
 import {
   esActiva,
+  estadoOferta,
   esReservaVencida,
   formatoCuentaRegresiva,
   horaBA,
@@ -71,5 +72,19 @@ describe('mensajes', () => {
   });
   it('íconos de las notificaciones de la lista', () => {
     for (const t of ['lista_espera_disponible', 'lista_espera_vencida', 'lista_espera_cerrada']) expect(iconoNotificacion(t)).toBe('hourglass_top');
+  });
+});
+
+describe('estadoOferta (aviso del checkout)', () => {
+  const ahora = new Date('2026-11-30T14:22:00Z').getTime();
+  it('con tiempo: no vencida y el restante', () => {
+    expect(estadoOferta('2026-11-30T14:22:48Z', ahora)).toEqual({ vencida: false, restante: '00:48' });
+  });
+  it('al llegar a cero: vencida', () => {
+    expect(estadoOferta('2026-11-30T14:21:59Z', ahora)).toEqual({ vencida: true, restante: '00:00' });
+  });
+  it('sin fecha válida: null', () => {
+    expect(estadoOferta(null, ahora)).toBeNull();
+    expect(estadoOferta('no', ahora)).toBeNull();
   });
 });

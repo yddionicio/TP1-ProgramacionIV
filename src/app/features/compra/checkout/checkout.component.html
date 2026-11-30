@@ -24,6 +24,26 @@
       </a>
     </div>
 
+    <!-- Oferta de la lista de espera: cuenta regresiva y aviso al vencer -->
+    @if (oferta(); as of) {
+      @if (estadoOferta(); as eo) {
+        <div class="banner-oferta-checkout" [class.vencida]="eo.vencida" role="status">
+          <span class="material-symbols-outlined" aria-hidden="true">hourglass_top</span>
+          @if (eo.vencida) {
+            <span>
+              <strong>Se venció tu tiempo.</strong> Las butacas que te reservamos pasaron a la siguiente persona de la lista
+              (o quedaron libres). Si confirmás, la base revisa si todavía están disponibles.
+            </span>
+          } @else {
+            <span>
+              Tenés tus butacas reservadas hasta las <strong>{{ horaBA(of.vence_en) }}</strong>: te quedan
+              <strong>{{ eo.restante }}</strong> para confirmar la compra.
+            </span>
+          }
+        </div>
+      }
+    }
+
     <!-- Error devuelto por la base de datos (RPC confirmar_compra) -->
     @if (errorMensaje()) {
       <div class="alerta-error-compra">
