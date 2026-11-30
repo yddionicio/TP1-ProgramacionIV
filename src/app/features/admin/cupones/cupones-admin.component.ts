@@ -29,6 +29,9 @@ export class CuponesAdminComponent implements OnInit {
 
   // Valor editable de recargo VIP
   recargoVipPct = 40;
+  /** configuracion.espera_minutos: minutos que tiene la primera persona de la lista de espera para comprar. */
+  esperaMinutos: number | null = null;
+  guardandoEspera = signal(false);
   mensajeConfigExito = signal<string | null>(null);
 
   // Modal para Cupón General
@@ -62,6 +65,8 @@ export class CuponesAdminComponent implements OnInit {
       if (vipConfig) {
         this.recargoVipPct = Number(vipConfig.valor) || 40;
       }
+      const espera = configs.find((c) => c.clave === 'espera_minutos');
+      this.esperaMinutos = espera ? Number(espera.valor) : null;
     } catch (err) {
       console.error('Error al cargar cupones y configuración:', err);
     } finally {
@@ -81,6 +86,24 @@ export class CuponesAdminComponent implements OnInit {
       this.toast.error('Error al guardar la configuración.');
     } finally {
       this.guardandoConfig.set(false);
+    }
+  }
+
+  async guardarEsperaMinutos(): Promise<void> {
+    const n = Number(this.esperaMinutos);
+    if (!Number.isInteger(n) || n < 1 || n > 120) {
+      this.toast.aviso('Los minutos de espera tienen que ser un número entero de 1 a 120.');
+      return;
+    }
+    this.guardandoEspera.set(true);
+    try {
+      await this.adminService.actualizarConfiguracion('espera_minutos', String(n));
+      this.toast.exito(`Minutos de espera actualizados: ${n}.`);
+    } catch (err: any) {
+      console.error('Error al actualizar espera_minutos:', err);
+      this.toast.error(err?.message ? `No se pudo guardar: ${err.message}` : 'No se pudo guardar.');
+    } finally {
+      this.guardandoEspera.set(false);
     }
   }
 

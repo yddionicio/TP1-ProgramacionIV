@@ -104,6 +104,7 @@
             <th>Precio base</th>
             <th>Preventa</th>
             <th>Compras</th>
+            <th>En espera</th>
             <th class="th-acciones">Acciones</th>
           </tr>
         </thead>
@@ -152,6 +153,9 @@
               </td>
               <td data-label="Compras">
                 <span class="badge-compras" [class.con-compras]="comprasDe(f) > 0">{{ comprasDe(f) }}</span>
+              </td>
+              <td data-label="En espera">
+                <span class="badge-compras" [class.con-compras]="esperaDe(f) > 0">{{ esperaDe(f) }}</span>
               </td>
               <td class="td-acciones">
                 @if (f.cancelada) {
@@ -556,9 +560,15 @@
               <dl class="resultado-cifras">
                 <div><dt>Compras confirmadas</dt><dd>{{ rs.compras }}</dd></div>
                 <div><dt>Crédito a acreditar ({{ rs.conCuenta }} con cuenta)</dt><dd>{{ rs.creditoEstimado | precioArs }}</dd></div>
+                @if (esperaDe(f) > 0) {
+                  <div><dt>Lista de espera</dt><dd>{{ esperaDe(f) }}</dd></div>
+                }
                 <div><dt>Reintegro en boletería ({{ rs.invitados }} de invitados)</dt><dd>{{ rs.reintegroInvitados | precioArs }}</dd></div>
               </dl>
               <p class="nota-cancelar">
+                @if (esperaDe(f) > 0) {
+                  <strong>{{ esperaDe(f) }} {{ esperaDe(f) === 1 ? 'persona en lista de espera será avisada' : 'personas en lista de espera serán avisadas' }}.</strong>
+                }
                 Se cancelan todas las compras de la función. Cada comprador con cuenta recibe el total como crédito y un
                 aviso; las compras de invitados se reintegran en boletería. Los montos son estimados: el monto final lo
                 calcula la base.

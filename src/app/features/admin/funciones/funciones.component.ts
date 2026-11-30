@@ -10,6 +10,7 @@ import {
 } from '../../../core/services/admin.service';
 import { FechaLocalPipe } from '../../../core/pipes/fecha-local.pipe';
 import { fechaHoraBA } from '../../../core/utils/red';
+import { ListaEsperaService } from '../../../core/services/lista-espera.service';
 import { mensajeErrorAdmin } from '../../../core/utils/mensaje-error';
 import {
   FilaReintegro,
@@ -38,6 +39,12 @@ export class FuncionesComponent implements OnInit {
 
   private adminService = inject(AdminService);
   private toast = inject(ToastService);
+  private listaEspera = inject(ListaEsperaService);
+  /** Personas en lista de espera activas (esperando o notificada) por función de la página. */
+  enEspera = signal<Map<string, number>>(new Map());
+  esperaDe(f: FuncionAdmin): number {
+    return this.enEspera().get(f.id) ?? 0;
+  }
 
   cargando = signal(true);
   ejecutandoRpc = signal(false);
@@ -280,6 +287,7 @@ export class FuncionesComponent implements OnInit {
         return;
       }
       this.funciones.set(datos);
+      this.listaEspera.contarActivasPorFuncion(datos.map((x) => x.id)).then((m) => this.enEspera.set(m)).catch((e) => console.warn('No se pudo leer la lista de espera:', e));
     } catch (err: any) {
       console.error('Error al listar funciones:', err);
       this.errorLista.set(err?.message ? `No pudimos cargar las funciones: ${err.message}` : 'No pudimos cargar las funciones.');

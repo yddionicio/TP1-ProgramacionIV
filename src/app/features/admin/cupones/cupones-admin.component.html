@@ -84,6 +84,33 @@
             </div>
           }
         </div>
+
+        @if (esperaMinutos !== null) {
+          <div class="config-card ambar">
+            <div class="config-encabezado">
+              <div class="config-icono ambar">
+                <span class="material-symbols-outlined">hourglass_top</span>
+              </div>
+              <div class="config-info">
+                <h3 class="config-nombre">Minutos de espera (`espera_minutos`)</h3>
+                <p class="config-desc">
+                  Tiempo que tiene la primera persona de la lista de espera para comprar las butacas que se liberaron
+                  antes de que pasen a la siguiente.
+                </p>
+              </div>
+            </div>
+            <div class="config-accion-row">
+              <div class="input-porcentaje-box">
+                <input type="number" [(ngModel)]="esperaMinutos" min="1" max="120" class="input-porcentaje" aria-label="Minutos de espera" />
+                <span class="simbolo-pct">min</span>
+              </div>
+              <button type="button" class="btn-guardar-param" (click)="guardarEsperaMinutos()" [disabled]="guardandoEspera()">
+                <span class="material-symbols-outlined">{{ guardandoEspera() ? 'sync' : 'save' }}</span>
+                <span>Actualizar minutos</span>
+              </button>
+            </div>
+          </div>
+        }
       </div>
     </section>
 
