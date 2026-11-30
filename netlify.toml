@@ -37,14 +37,26 @@
     Content-Type = "application/manifest+json"
     Cache-Control = "no-cache"
 
-# JS y CSS llevan hash en el nombre (outputHashing: all): se pueden cachear para siempre.
+# Solo los archivos con hash en el nombre (outputHashing: all) se cachean para siempre.
+# No usar "/*.js": también abarca ngsw-worker.js, safety-worker.js y worker-basic.min.js (sin hash),
+# y en Netlify esa regla le ganaba al no-cache de ngsw-worker.js.
 [[headers]]
-  for = "/*.js"
+  for = "/main-*.js"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
 [[headers]]
-  for = "/*.css"
+  for = "/chunk-*.js"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/polyfills-*.js"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/styles-*.css"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
