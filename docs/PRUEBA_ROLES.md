@@ -41,6 +41,16 @@ Se intentó reproducir dos veces y no volvió a pasar:
 
 En ningún caso hubo errores en la consola. Esto se suma a que la base solo le devuelve datos a quien tiene el permiso.
 
+**Revisión del guard (después de la prueba).** `seccionGuard` no se evalúa antes de que estén los permisos:
+- Hace `await permisos.esperar()`, que espera el perfil y vuelve a pedir `mis_permisos()` en cada navegación.
+- Decide con el resultado de su propia llamada, no con un valor guardado, así que un cambio de rol o una recarga no lo hacen decidir con permisos viejos.
+
+En la corrida que falló apareció el aviso "No tenés permiso para esa sección del panel." Ese aviso solo lo muestra el guard cuando deniega, y era una recarga completa, así que no venía de la página anterior: el guard **denegó** correctamente.
+
+La explicación más probable es de la prueba, no del guard: el script lee la URL a los 4 segundos, y la navegación de la redirección (que vuelve a correr `panelGuard` y `seccionGuard`, con llamadas a la base una tras otra) todavía no había terminado.
+
+No se cambió el código. Una mejora posible es reusar la carga de permisos en curso entre los dos guards de una misma navegación, para que la redirección sea más rápida.
+
 ## Datos que quedaron
 
 - **Roles:** se crearon y se eliminaron todos desde el panel: "Solo reportes" y "Moderación", más los temporales de la reproducción ("Prueba log", "R1 reportes" y "R2 moderacion"). No queda ningún rol ni asignación.
