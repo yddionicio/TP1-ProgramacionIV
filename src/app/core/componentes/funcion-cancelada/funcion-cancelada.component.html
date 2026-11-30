@@ -1,0 +1,22 @@
+<div class="funcion-cancelada" role="alert">
+  <span class="material-symbols-outlined icono" aria-hidden="true">event_busy</span>
+  <h1 class="titulo">Función cancelada</h1>
+  <p class="mensaje">
+    El cine canceló esta función{{ pelicula() ? ' de ' + pelicula() : '' }}: ya no se pueden comprar entradas.
+  </p>
+  @if (motivo()) {
+    <p class="motivo"><strong>Motivo:</strong> {{ motivo() }}</p>
+  }
+  <p class="mensaje">Si tenías entradas, te acreditamos el total como crédito en tu cuenta.</p>
+  @if (peliculaId()) {
+    <a class="btn-otras" [routerLink]="['/compra', peliculaId(), 'funciones']">
+      <span class="material-symbols-outlined" aria-hidden="true">event</span>
+      <span>Ver otras funciones de esta película</span>
+    </a>
+  } @else {
+    <a class="btn-otras" routerLink="/peliculas">
+      <span class="material-symbols-outlined" aria-hidden="true">movie</span>
+      <span>Ver la cartelera</span>
+    </a>
+  }
+</div>

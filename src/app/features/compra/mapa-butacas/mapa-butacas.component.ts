@@ -12,6 +12,7 @@ import { Butaca } from '../../../core/models/butaca.model';
 import { PrecioArsPipe } from '../../../core/pipes/precio-ars.pipe';
 import { PwaService } from '../../../core/services/pwa.service';
 import { EstadoSinConexionComponent } from '../../../core/componentes/estado-sin-conexion/estado-sin-conexion.component';
+import { FuncionCanceladaComponent } from '../../../core/componentes/funcion-cancelada/funcion-cancelada.component';
 import { esSinConexion } from '../../../core/utils/red';
 import { precioConRecargoVip, precioVigenteFuncion } from '../../../core/utils/precios';
 
@@ -35,7 +36,7 @@ export interface FilaSala {
 @Component({
   selector: 'app-mapa-butacas',
   standalone: true,
-  imports: [CommonModule, RouterLink, PrecioArsPipe, EstadoSinConexionComponent],
+  imports: [CommonModule, RouterLink, PrecioArsPipe, EstadoSinConexionComponent, FuncionCanceladaComponent],
   templateUrl: './mapa-butacas.component.html',
   styleUrl: './mapa-butacas.component.scss',
 })
@@ -57,6 +58,8 @@ export class MapaButacasComponent implements OnInit, OnDestroy {
   error = signal<string | null>(null);
   /** No se pudo cargar la sala por falta de conexión (estado propio, distinto de error). */
   sinConexion = signal<boolean>(false);
+  /** La función fue cancelada por el cine. */
+  funcionCancelada = signal<boolean>(false);
   private observadoresIniciados = false;
 
   funcion = signal<any>(null);
@@ -170,6 +173,9 @@ export class MapaButacasComponent implements OnInit, OnDestroy {
       const f = await this.funcionesService.obtenerPorId(this.funcionId);
       if (!f) throw new Error('Función no encontrada');
       this.funcion.set(f);
+      // Función cancelada por el cine (enlace directo): no se cargan butacas ni se permite avanzar
+      this.funcionCancelada.set(!!f.cancelada);
+      if (f.cancelada) return;
 
       const [butacas, ocupadasIds] = await Promise.all([
         this.butacasService.listarPorSala(f.sala_id),
@@ -379,12 +385,12 @@ export class MapaButacasComponent implements OnInit, OnDestroy {
   puedeContinuar = computed(() => this.estadoCompra.cantidadButacas() > 0 && this.pwa.estaConectado());
 
   continuarADulceria() {
-    if (!this.puedeContinuar()) return;
+    if (!this.puedeContinuar() || this.funcionCancelada()) return;
     this.router.navigate(['/compra', this.funcionId, 'candy']);
   }
 
   omitirDulceria() {
-    if (!this.puedeContinuar()) return;
+    if (!this.puedeContinuar() || this.funcionCancelada()) return;
     this.router.navigate(['/compra', this.funcionId, 'checkout']);
   }
 

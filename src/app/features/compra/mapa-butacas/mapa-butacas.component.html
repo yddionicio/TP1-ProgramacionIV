@@ -46,6 +46,12 @@
       <div class="spinner"></div>
       <p>Cargando sala y butacas...</p>
     </div>
+  } @else if (funcionCancelada()) {
+    <app-funcion-cancelada
+      [peliculaId]="funcion()?.pelicula_id ?? null"
+      [pelicula]="funcion()?.peliculas?.nombre ?? null"
+      [motivo]="funcion()?.motivo_cancelacion ?? null"
+    />
   } @else if (sinConexion()) {
     <div class="estado-bloque">
       <app-estado-sin-conexion

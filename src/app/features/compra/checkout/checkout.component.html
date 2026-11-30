@@ -4,6 +4,12 @@
       <span class="material-symbols-outlined girando">sync</span>
       <span>Preparando tu orden de compra...</span>
     </div>
+  } @else if (funcion()?.cancelada) {
+    <app-funcion-cancelada
+      [peliculaId]="funcion()?.pelicula_id ?? null"
+      [pelicula]="funcion()?.peliculas?.nombre ?? null"
+      [motivo]="funcion()?.motivo_cancelacion ?? null"
+    />
   } @else {
     <!-- Barra Superior Informativa de Selección de Butacas -->
     <div class="banner-hold" aria-label="Resumen de butacas seleccionadas">

@@ -17,6 +17,7 @@ import { PrecioArsPipe } from '../../../core/pipes/precio-ars.pipe';
 import { ContenidoCombos } from '../../../core/utils/comprobante';
 import { calcularTotales } from '../../../core/utils/precios';
 import { PwaService } from '../../../core/services/pwa.service';
+import { FuncionCanceladaComponent } from '../../../core/componentes/funcion-cancelada/funcion-cancelada.component';
 
 export interface ItemCarrito {
   tipo: 'producto' | 'combo';
@@ -29,7 +30,7 @@ export interface ItemCarrito {
 @Component({
   selector: 'app-checkout',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, PrecioArsPipe],
+  imports: [CommonModule, FormsModule, RouterLink, PrecioArsPipe, FuncionCanceladaComponent],
   templateUrl: './checkout.component.html',
   styleUrl: './checkout.component.scss',
 })
@@ -185,6 +186,9 @@ export class CheckoutComponent implements OnInit, OnDestroy {
 
     await this.cargarDatos();
 
+    // Función cancelada por el cine: se muestra el aviso y no se redirige al mapa
+    if (this.funcion()?.cancelada) return;
+
     if (this.estadoCompra.cantidadButacas() === 0) {
       this.router.navigate(['/compra', this.funcionId, 'butacas']);
       return;
@@ -206,6 +210,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       this.candyService.contenidoCombos().then((m) => this.contenidoCombos.set(m));
 
       this.funcion.set(funcData);
+      if (funcData?.cancelada) return;
       this.recargoVipPct.set(recargoPct);
       this.productos.set(prods || []);
       this.combos.set(cmbs || []);
@@ -351,6 +356,8 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       );
       return;
     }
+
+    if (this.funcion()?.cancelada) return;
 
     if (!this.pwa.estaConectado()) {
       this.errorMensaje.set('Sin conexión no se puede confirmar la compra. Conectate y volvé a intentarlo.');

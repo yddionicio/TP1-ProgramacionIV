@@ -98,6 +98,7 @@ export class CarteleraService {
       const { data, error } = await this.supabase.client
         .from('funciones')
         .select('id, pelicula_id, fecha_hora, precio_base, precio_preventa')
+        .eq('cancelada', false)
         .gte('fecha_hora', inicio)
         .lte('fecha_hora', fin)
         .order('fecha_hora', { ascending: true });
