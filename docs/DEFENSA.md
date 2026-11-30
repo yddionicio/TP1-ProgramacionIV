@@ -30,7 +30,7 @@ Material de apoyo para defender el trabajo práctico de Programación IV (UTN). 
 | Auth | `core/services/auth.service.ts` | "Supabase Auth maneja la sesión. El perfil y el rol se leen de `usuarios`." |
 | Storage | `core/services/admin.service.ts:289` (`storage.from('posters')`, subida) y `:297` (`getPublicUrl`), dentro de `guardarPelicula` (`:301`) | "Los pósters se suben desde el panel y se sirven por URL pública." |
 | Service worker y sin conexión | `ngsw-config.json` (`app` con prefetch, `assets` lazy, `posters-supabase` performance 7 d, catálogo y horarios freshness 1 h), `app.config.ts:10` (`provideServiceWorker`), pantalla `features/sin-conexion/sin-conexion.component.ts` (ruta en `app.routes.ts:39-40`) y componente `core/componentes/estado-sin-conexion/` | "Se verificó en el sitio publicado: es instalable sin errores, carga la cartelera guardada sin red y muestra "Sin conexión" con Reintentar donde no hay datos. `ngsw.json` y `ngsw-worker.js` van con `no-cache`." |
-| Pruebas unitarias | `core/pipes/pipes.spec.ts` y `core/utils/*.spec.ts` | "Son 122 pruebas de lógica pura en 14 archivos. Ninguna consulta la base." |
+| Pruebas unitarias | `core/pipes/pipes.spec.ts` y `core/utils/*.spec.ts` | "Son 126 pruebas de lógica pura en 15 archivos. Ninguna consulta la base." |
 | Accesibilidad | `core/componentes/dialogo-confirmacion/`, las regiones `aria-live` y el `aria-label` de cada butaca | "Lighthouse da 100 en accesibilidad en las pantallas medidas, y axe-core 0 violaciones en las nuevas." |
 
 ---
@@ -169,11 +169,12 @@ La base lo rechaza con 23502 (not-null), y ese error ya no se muestra crudo: el 
 
 | Qué | Resultado |
 |---|---|
-| Pruebas unitarias | **122 en 14 archivos**, todas pasan (`npm test -- --watch=false`) |
+| Pruebas unitarias | **126 en 15 archivos**, todas pasan (`npm test -- --watch=false`) |
 | Auditoría de ABM (prueba real) | 9 ABM probados desde el panel con datos mínimos (alta, edición y baja). Dos desajustes con la base, corregidos en el front: `categoria_id` del producto y `dias_preventa` de la película (los dos, 23502). Todos los datos de prueba se borraron desde el panel |
 | Verificaciones 7F (prueba real) | 7 verificaciones. Dos arreglos de front: el aviso de vencimiento en el checkout y la tabla de Usuarios, que ensanchaba la página a 797 px en el celular. Un arreglo de CSS: la insignia de Netlify tapaba el menú inferior. La vista de películas vistas usa la hora de Buenos Aires (0 diferencias recalculándola). Aviso del sistema en 3,5 s con la URL correcta |
 | Roles personalizados (prueba real) | 2 roles creados, ampliados, reasignados y eliminados desde el panel. Aviso en vivo, menú y redirecciones correctas, y los mismos números de Reportes que el administrador. El cliente quedó como estaba |
 | Cancelación de una función (prueba real) | 10 verificaciones, todas OK. 3 compras (con cuenta, con crédito usado y de invitado), $60.200 devueltos ($50.700 a cuentas y $9.500 de reintegro) y avisos en vivo en unos 2,3 s |
+| Reubicación (prueba real) | 4 cancelaciones de funciones de prueba con compras de 2 cuentas. Oferta ordenada por cercanía y filtrada por cupo (una sala de 3 butacas entra con 2 y luego con 1). Reubicación con crédito total (5.400, paga /usr/bin/bash) y con diferencia (9.000 de crédito, paga .400). Saldo exacto en la base |
 | Lista de espera (prueba real) | Sala de 3 butacas: Agotada, 2 personas en la lista, oferta en vivo en unos 2,5 s, compra con la oferta, vencimiento a 1 minuto, rechazo que pasa a la siguiente persona y cierre al cancelar la función. Todo OK |
 | Regresión de `confirmar_compra` | Compra de invitado, de cliente con candy y cancelación: OK |
 | Lighthouse móvil | Accesibilidad 100, buenas prácticas 96 a 100 y SEO 100 en la cartelera y el login. Rendimiento entre 33 y 55 |

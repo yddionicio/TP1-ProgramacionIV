@@ -300,7 +300,7 @@ Al final de `netlify.toml` hay notas equivalentes para Vercel y Firebase Hosting
 npm test -- --watch=false
 ```
 
-Corren con el *builder* de pruebas de Angular (Vitest + jsdom). Son **122 pruebas en 14 archivos**, todas sobre lógica pura. **No consultan la base.**
+Corren con el *builder* de pruebas de Angular (Vitest + jsdom). Son **126 pruebas en 15 archivos**, todas sobre lógica pura. **No consultan la base.**
 
 | Archivo | Qué prueba |
 |---|---|
@@ -309,11 +309,12 @@ Corren con el *builder* de pruebas de Angular (Vitest + jsdom). Son **122 prueba
 | [core/utils/precios.spec.ts](src/app/core/utils/precios.spec.ts) | Recargo VIP, precio de preventa, totales del checkout (orden recompensa → cupón → crédito, redondeos, sin negativos). |
 | [core/utils/comprobante.spec.ts](src/app/core/utils/comprobante.spec.ts) | Armado del comprobante desde la compra, nombres de butacas y contenido de los combos. |
 | [core/utils/red.spec.ts](src/app/core/utils/red.spec.ts) | "Sin conexión" frente a errores de la base, días y fecha-hora en hora de Buenos Aires, mensajes de error del panel y partes puras de la validación del QR. |
-| [core/utils/notificaciones.spec.ts](src/app/core/utils/notificaciones.spec.ts) | Contador de no leídas, alta en vivo sin duplicados y recortada a 50, hora relativa y URLs internas. |
+| [core/utils/notificaciones.spec.ts](src/app/core/utils/notificaciones.spec.ts) | Contador de no leídas, alta en vivo sin duplicados y recortada a 50, hora relativa, URLs internas y destino del aviso de función cancelada (va a la reubicación). |
 | [core/utils/permisos.spec.ts](src/app/core/utils/permisos.spec.ts) | Mapa sección → permiso, secciones permitidas en el orden del menú, primera sección, validación del formulario de roles e ícono de `rol_asignado`. |
 | [core/utils/cancelacion.spec.ts](src/app/core/utils/cancelacion.spec.ts) | Motivo de la cancelación (5 a 500), resultado de `cancelar_funcion`, filas de invitados a reintegrar, resumen previo (crédito y reintegro) e insignia según estado y `cancelada_por`. |
 | [core/utils/cupones.spec.ts](src/app/core/utils/cupones.spec.ts) | Cupón para mayores de 50 (RF-30): edad por calendario en hora de Buenos Aires (cumple hoy, cumple mañana, 29 de febrero, fechas inválidas). |
 | [core/utils/alertas.spec.ts](src/app/core/utils/alertas.spec.ts) | Mensajes de la alerta de estreno (RF-07) cuando la base la rechaza (RLS), si ya existía o por un error genérico. |
+| [core/utils/reubicacion.spec.ts](src/app/core/utils/reubicacion.spec.ts) | Reubicación tras una función cancelada: solo funciones futuras, no canceladas y con butacas libres para la misma cantidad, ordenadas por cercanía a la cancelada. |
 | [core/utils/candy.spec.ts](src/app/core/utils/candy.spec.ts) | Formulario de productos del candy: categoría obligatoria (la base no acepta null), categoría borrada al editar, aviso sin categorías, nombre, precio e imagen. |
 | [core/utils/peliculas.spec.ts](src/app/core/utils/peliculas.spec.ts) | Preventa de películas: `dias_preventa` nunca va null y la preventa se define por el precio. |
 | [core/utils/lista-espera.spec.ts](src/app/core/utils/lista-espera.spec.ts) | Cantidad de la lista de espera (1 a 6), insignias por estado, cuenta regresiva, aviso de la oferta en el checkout (con tiempo o vencida), hora en Buenos Aires, mensajes y reserva vencida. |
@@ -333,6 +334,8 @@ Con el build de producción, en 375, 768 y 1280 px:
 - Lighthouse (móvil): Accesibilidad 100 y SEO 100 en cartelera, detalle, horarios y login.
 - Propuestas y notificaciones: enviar, una segunda rechazada por el índice único con mensaje amable, aceptar (Crear película precargada) y rechazar con motivo; la notificación llega en vivo a la campana (unos 2 s) y, con permiso, como aviso del sistema por el service worker.
 - Cancelación de una función por el cine, con la RPC real: 3 compras (con cuenta, con crédito usado y de invitado), crédito y puntos exactos, aviso en vivo, reubicación con el crédito, comprobante del invitado y sala liberada ([docs/PRUEBA_CANCELACION.md](docs/PRUEBA_CANCELACION.md)).
+- Reubicación tras la cancelación, con la base real: desde el aviso de la campana, la oferta lista otras funciones de la misma película con lugar para la misma cantidad de butacas (la más cercana primero); el mapa y el checkout muestran "Reubicación: usá tu crédito", el crédito se aplica solo y la diferencia se paga normal ([docs/PRUEBA_REUBICACION.md](docs/PRUEBA_REUBICACION.md)).
+- Alerta de estreno (RF-07), con las políticas nuevas de `alertas_estreno`: activarla, verla en el detalle y en Próximamente, y quitarla.
 - Lista de espera en una sala de 3 butacas: Agotada, posiciones, oferta en vivo al cancelar (unos 2,5 s), butacas reservadas para el resto, compra con la oferta, vencimiento, rechazo y cierre al cancelar la función ([docs/PRUEBA_LISTA_ESPERA.md](docs/PRUEBA_LISTA_ESPERA.md)).
 - Roles personalizados con la base real: "Solo reportes" asignado a un cliente (aviso en vivo, panel solo con Dashboard y Reportes, los mismos números que el administrador, redirección al abrir otras secciones por URL), ampliado con Funciones y reemplazado por "Moderación" (Propuestas y Log con nombres de usuario); al eliminar los roles, el cliente vuelve a no tener panel ([docs/PRUEBA_ROLES.md](docs/PRUEBA_ROLES.md)).
 - Verificaciones de la fase 7F ([docs/PRUEBA_VERIFICACIONES.md](docs/PRUEBA_VERIFICACIONES.md)):
@@ -367,7 +370,7 @@ Con el build de producción, en 375, 768 y 1280 px:
 ## Limitaciones conocidas y decisiones abiertas
 
 - **Pago simulado.** No hay pasarela de pago: la compra se confirma sin datos de tarjeta.
-- **Alerta de estreno (RF-07): la base la rechaza.** Al tocar "Avisarme del estreno", el INSERT en `alertas_estreno` falla con `new row violates row-level security policy for table "alertas_estreno"`. El usuario ve "No pudimos activar la alerta: tu cuenta no tiene permiso." Falta una política RLS de INSERT y DELETE para el propio usuario ([docs/CIERRE_7H.md](docs/CIERRE_7H.md)). El botón ya permite quitar la alerta.
+- **Reubicación por crédito, no por compra.** La oferta no marca la compra cancelada como "ya reubicada": usa el crédito de la cuenta, así que se puede volver a abrir mientras quede saldo. Los invitados no la ven: su reintegro es manual en boletería.
 - **Cupón para mayores de 50 (RF-30), probado solo con pruebas unitarias:** ninguna cuenta autorizada tiene 50 años o más.
 - **`reporte_peliculas_vistas` cuenta por fecha de la función**, no de la compra. Las semanas empiezan el lunes, los meses son YYYY-MM-01 y se usa la hora de Buenos Aires: verificado con una función del domingo a las 21:15 (00:15 UTC del lunes), que cae en la semana del domingo. Por eso "Película más vista del mes" mira las funciones del mes, no las ventas del mes ([docs/PRUEBA_VERIFICACIONES.md](docs/PRUEBA_VERIFICACIONES.md)).
 - **Insignia de Netlify.** En el plan gratuito, Netlify agrega una insignia fija abajo a la derecha. En el celular se sube por CSS por encima del menú inferior ([src/styles.scss](src/styles.scss)); no se oculta.
