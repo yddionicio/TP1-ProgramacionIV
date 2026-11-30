@@ -16,12 +16,12 @@
 
 @if (abierto()) {
   <div #panel [id]="idPanel" class="panel" role="region" aria-label="Notificaciones" tabindex="-1">
-    <header class="panel-cabecera">
+    <div class="panel-cabecera">
       <h2 class="panel-titulo">Notificaciones</h2>
       @if (notif.noLeidas() > 0) {
         <button type="button" class="btn-texto" [disabled]="!pwa.estaConectado()" (click)="notif.marcarTodas()">Marcar todas como leídas</button>
       }
-    </header>
+    </div>
 
     @if (notif.permisoAvisos() === 'default') {
       <div class="avisos-navegador">

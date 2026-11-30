@@ -201,7 +201,8 @@
     </header>
 
     <!-- Contenido de las pantallas admin -->
-    <main class="admin-contenido">
+    <!-- El <main> de la app ya envuelve al panel: acá una región con nombre (evita dos main anidados) -->
+    <div class="admin-contenido" role="region" aria-label="Contenido del panel">
       @if (!pwa.estaConectado()) {
         <div id="aviso-admin-sin-conexion" class="aviso-admin-sin-conexion" role="status">
           <span class="material-symbols-outlined" aria-hidden="true">cloud_off</span>
@@ -219,6 +220,6 @@
       >
         <router-outlet />
       </fieldset>
-    </main>
+    </div>
   </div>
 </div>

@@ -268,3 +268,8 @@
     color: var(--color-secundario);
   }
 }
+
+// Sobre el fondo de las no leídas la hora necesita un gris más claro (AA)
+.item.no-leida .item-hora {
+  color: var(--color-texto-atenuado);
+}
