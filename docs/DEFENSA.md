@@ -1,0 +1,147 @@
+# Guía para la defensa oral de CineApp
+
+Material de apoyo para defender el trabajo práctico de Programación IV (UTN). Sigue este orden: arquitectura, temas de la cursada, preguntas probables y números de las pruebas.
+
+---
+
+## 1. Arquitectura en 5 líneas
+
+1. Es un front en **Angular 22** (componentes *standalone*, signals, sin zone.js), publicado como **PWA** en Netlify, que solo entrega archivos estáticos.
+2. El navegador habla directo con **Supabase**: Auth (sesión), PostgREST (tablas y vistas), funciones PL/pgSQL (`rpc`), Realtime y Storage.
+3. **No hay backend propio**: lo que haría un servidor lo hacen la base con **GRANT**, **RLS** y **funciones y triggers** que corren en una transacción.
+4. El front valida para guiar al usuario, pero **la base decide** el precio, las butacas, la edad, los permisos y las cancelaciones. La clave que viaja al navegador es la pública.
+5. Lo que tiene que estar "en vivo" (butacas ocupadas, notificaciones, lista de espera) llega por **Realtime**. El service worker guarda la app y los datos de lectura para usarla sin conexión.
+
+---
+
+## 2. Temas de la cursada: dónde están y qué decir
+
+| Tema | Dónde (archivo y servicio) | Qué decir |
+|---|---|---|
+| Rutas y *lazy loading* | `src/app/app.routes.ts` (`loadChildren` / `loadComponent`); `features/admin/admin.routes.ts`, `features/compra/compra.routes.ts`, `features/movies/movies.routes.ts` y `features/auth/auth.routes.ts` | "Cada área se carga recién cuando se navega a ella: el panel de administración no viaja en el bundle inicial." |
+| Guards | `core/guards/auth.guard.ts`, `admin.guard.ts`, `staff.guard.ts`, `solo-invitados.guard.ts` y `sin-conexion.ts` | "Esperan a que cargue el perfil antes de decidir. Si no hay red, llevan a `/sin-conexion` sin cerrar la sesión. Igual, la seguridad real está en RLS." |
+| Pipes propios | `core/pipes/precio-ars.pipe.ts`, `fecha-local.pipe.ts` (hora de Buenos Aires), `duracion.pipe.ts` y `fuerza-password.pipe.ts` | "Son puros y tienen pruebas unitarias. `fechaLocal` evita que una fecha sola caiga en el día anterior por la diferencia horaria." |
+| Directivas | `core/directives/solo-rol.directive.ts` (estructural, `*appSoloRol`), `img-fallback.directive.ts` y `alternar-password.directive.ts` | "`*appSoloRol` muestra u oculta según el rol y reacciona al signal del usuario." |
+| Formularios reactivos y validadores | `features/auth/register/register.component.ts` con `core/utils/validadores.ts` (fecha DD/MM/AAAA y contraseña); `features/auth/profile/mis-propuestas/mis-propuestas.component.ts` con `core/utils/propuestas.ts` | "Los validadores son funciones puras: se prueban sin cargar el componente. En las propuestas, el largo se mide sin contar los espacios de los extremos." |
+| Servicios e inyección | `core/services/*.service.ts`: uno por dominio, con `inject()`. `estado-compra.service.ts` comparte la compra entre el mapa, el candy y el checkout | "Los componentes no hablan con Supabase directamente: lo hacen a través de los servicios." |
+| Signals y zoneless | `signal`, `computed`, `input` y `output` en todos los componentes. Ejemplo: `checkout.component.ts` con `totales = computed(...)` sobre `core/utils/precios.ts` | "Sin zone.js, la vista se actualiza donde cambió un signal. Los totales del checkout se recalculan solos." |
+| Realtime | `core/services/butacas.service.ts` (`suscribirEntradas`), `notificaciones.service.ts` (INSERT por `usuario_id`) y `lista-espera.service.ts` (`suscribirPropias`) | "El mapa se entera de cada venta o cancelación y vuelve a pedir las ocupadas. La campana y Mis esperas reciben los cambios del usuario." |
+| Auth | `core/services/auth.service.ts` | "Supabase Auth maneja la sesión. El perfil y el rol se leen de `usuarios`. Si el perfil falla por falta de red, la sesión no se cierra." |
+| Storage | `core/services/admin.service.ts` (`guardarPelicula`, bucket `posters`) | "Los pósters se suben desde el panel y se sirven por URL pública." |
+| PWA | `ngsw-config.json`, `core/services/pwa.service.ts`, `core/componentes/estado-sin-conexion/` y `notificaciones.service.ts` (`showNotification` del service worker) | "La app se puede instalar y, sin red, muestra cartelera, horarios y reseñas guardados con un aviso de que pueden estar desactualizados." |
+| Pruebas unitarias | `core/pipes/pipes.spec.ts` y `core/utils/*.spec.ts` | "Son 93 pruebas de lógica pura. Ninguna consulta la base." |
+| Accesibilidad | `core/componentes/dialogo-confirmacion/`, las regiones `aria-live` del validador del empleado y el `aria-label` de cada butaca | "Lighthouse da 100 en accesibilidad en las pantallas medidas, y axe-core 0 violaciones en las nuevas." |
+
+---
+
+## 3. Preguntas probables
+
+**1. ¿Cómo reemplazan el backend si la cátedra lo prohíbe?**
+Con la base. Los **GRANT** dicen qué puede tocar cada rol de Postgres (`anon`, `authenticated`). Las políticas **RLS** dicen qué filas, por ejemplo cada cliente sus compras y solo el administrador el catálogo (`es_admin()`). Las **funciones PL/pgSQL y triggers** hacen las operaciones sensibles en una transacción: `confirmar_compra`, `cancelar_compra`, `cancelar_funcion`, `validar_qr` y la lista de espera.
+
+**2. Si el front tiene la clave de Supabase, ¿no puede cualquiera hacer cualquier cosa?**
+No. Es la clave **pública** (*publishable*), hecha para el navegador. Sola no da permisos: los da RLS según el usuario de la sesión. La `service_role` nunca está en el front, y lo revisé en el código y en el sitio publicado.
+
+**3. ¿Cómo evitan vender dos veces la misma butaca?**
+`confirmar_compra` toma un **candado por función** dentro de la base y revalida las butacas en la misma transacción. Si dos personas confirman a la vez, la segunda espera y ve la butaca vendida. Antes de llamar a la RPC, el checkout también revalida, para dar un mensaje claro y volver al mapa.
+
+**4. ¿Elegir una butaca la reserva?**
+No. Se bloquea **al confirmar**: así no quedan butacas trabadas por carritos abandonados. El mapa muestra en vivo las que se venden y quita de la selección la que otro compró. La excepción es la lista de espera: ahí la base sí reserva las butacas liberadas, unos minutos, para la primera persona.
+
+**5. ¿Cómo funciona Realtime en el mapa?**
+Hay un canal sobre la tabla `entradas` (INSERT, UPDATE y DELETE). Cada evento dispara, con un *debounce* de 300 ms, una nueva llamada a `butacas_ocupadas`, que no expone datos de otras compras. De respaldo, refresca cada 30 s y al volver a la pestaña. Si el canal se cae, muestra "Reconectando".
+
+**6. ¿Por qué un invitado puede comprar, pero solo películas sin restricción de edad?**
+Para no obligar a registrarse en una compra simple. La edad se controla con la fecha de nacimiento del perfil, así que para +13 y +18 hace falta sesión, y la base lo valida igual en `confirmar_compra`.
+
+**7. ¿Cómo ve un invitado su compra si no tiene cuenta?**
+Con `obtener_comprobante_invitado`, que solo responde si la compra no tiene usuario. El invitado no puede leer la tabla `compras`.
+
+**8. ¿Cómo funciona la cancelación del cliente?**
+Hasta 2 horas antes, con `cancelar_compra`: el total vuelve como **crédito** (no dinero), se revierten los puntos ganados y la compra queda `cancelada` con `cancelada_por = 'cliente'`. Las butacas se liberan en el mapa de todos por Realtime.
+
+**9. ¿Y si el cine cancela una función completa?**
+`cancelar_funcion` corre en **una sola transacción**, con el mismo candado que la compra:
+- cancela todas las compras con `cancelada_por = 'cine'`;
+- devuelve `total + credito_usado`;
+- revierte los puntos acumulados y devuelve los canjeados;
+- acredita a cada cuenta y la notifica;
+- libera las butacas.
+
+O pasa todo, o no cambia nada. Lo probé con datos reales: los créditos y los puntos dieron exactos.
+
+**10. ¿Por qué no crearon un estado nuevo para las cancelaciones del cine?**
+Porque las listas, los reportes y el validador del QR ya entienden `'cancelada'`. Con `cancelada_por` se distingue quién canceló sin tocar todo lo demás.
+
+**11. ¿Qué pasa con los invitados de una función cancelada?**
+No tienen cuenta donde acreditar ni dejaron un contacto. La RPC devuelve sus compras con el código y el total, y el panel arma la tabla para **reintegrar en boletería**. El invitado que abre su comprobante ve el aviso y el código, sin QR.
+
+**12. ¿Por qué las notificaciones son dentro de la app y no push?**
+Un push con la app cerrada necesita un servidor que firme y envíe el mensaje (claves VAPID y, por ejemplo, una Edge Function), y eso sería un backend propio, que no se permite. Entonces la base crea la fila en `notificaciones` y la app la recibe en vivo por Realtime. Si el usuario lo permite, también llega un aviso del navegador con `showNotification` del service worker. Lo pendiente se ve al abrir la app.
+
+**13. ¿Por qué `showNotification` y no `new Notification()`?**
+Porque `new Notification()` falla en Chrome para Android. Además, el permiso se pide solo con un botón, nunca al cargar la página.
+
+**14. ¿Cómo funciona la lista de espera?**
+Solo con cuenta y solo si la función está agotada (`cupo_funciones` da 0). Cada persona pide de 1 a 6 butacas. Cuando se libera una butaca, la base la **reserva** para la primera persona de la lista (lo que sobra pasa a la siguiente) por `espera_minutos` minutos y le avisa. Para los demás la butaca se ve ocupada, y para el dueño, preseleccionada en el mapa. Si no compra, vence y pasa a la siguiente.
+
+**15. ¿Quién vence las ofertas si nadie tiene la app abierta?**
+Una **tarea de la base** que corre cada minuto. Además, `mis_listas_espera` y el mapa (`procesar_lista_espera`) las procesan al abrirse, como respaldo. El front solo muestra la cuenta regresiva.
+
+**16. ¿Por qué reservar las butacas y no solo avisar?**
+Porque si solo avisamos, otra persona puede comprarlas mientras el avisado llega a la app. La reserva le garantiza esos minutos.
+
+**17. ¿Qué pasa con la lista si el cine cancela la función?**
+Se cierra, y cada persona recibe un aviso (`lista_espera_cerrada`). Si alguien había comprado con su oferta, su entrada en la lista queda `comprada` como historial, y la cancelación se ve en la compra.
+
+**18. ¿Cómo validan el QR?**
+Con `validar_qr`. Vale desde 2 horas antes del inicio hasta el fin de la función, una vez para el ingreso y otra para el candy. El empleado usa la cámara o el código manual, y la pantalla anuncia el resultado a los lectores de pantalla.
+
+**19. ¿Cómo cuidan los permisos en el front?**
+Con guards, la directiva `*appSoloRol` y el menú. Pero eso es comodidad: si alguien se saltea el front, RLS y las funciones lo frenan.
+
+**20. ¿Qué pasa sin conexión?**
+- Se ven la cartelera, el detalle, los horarios y las reseñas guardados en la última hora, con un aviso de que pueden estar desactualizados.
+- Comprar, validar y el panel quedan deshabilitados con una explicación.
+- Abrir la app sin red no cierra la sesión.
+
+**21. ¿Por qué Angular zoneless y signals?**
+Porque la vista se actualiza solo donde cambió un signal, sin que zone.js intercepte todo. Los `computed` (por ejemplo, los totales del checkout) se recalculan solos y el código queda explícito.
+
+**22. ¿Cómo manejan las horas?**
+La base guarda en UTC y la app muestra y agrupa en `America/Argentina/Buenos_Aires`. Encontramos y corregimos un error real: una función de las 21:15 aparecía en el día siguiente.
+
+**23. ¿Qué probaron y cómo?**
+- 93 pruebas unitarias de lógica pura.
+- Pruebas manuales de punta a punta con el build de producción y la base real, con varias cuentas a la vez: compra simultánea, cancelaciones, lista de espera, sin conexión y validación.
+- Lighthouse y axe-core.
+- El detalle está en `docs/PRUEBA_CANCELACION.md` y `docs/PRUEBA_LISTA_ESPERA.md`.
+
+**24. ¿Qué limitaciones tiene?**
+- El pago es simulado.
+- No hay push con la app cerrada.
+- Los roles son fijos (los configurables están pendientes).
+- El rendimiento móvil es bajo (entre 33 y 55 en Lighthouse) por la fuente de íconos y el JavaScript inicial.
+- Los invitados de una función cancelada se reintegran a mano.
+- Algunas pantallas del panel sin red muestran estados vacíos en lugar de "sin conexión".
+
+**25. ¿Qué mejorarías con más tiempo?**
+- Cargar solo los íconos usados (o SVG) para mejorar el rendimiento.
+- Roles configurables por sección del panel.
+- Pedir un contacto opcional al invitado para avisarle.
+- Pruebas automáticas de integración contra una base de prueba.
+- Si se permitiera un backend mínimo, push real.
+
+---
+
+## 4. Números reales de las pruebas
+
+| Qué | Resultado |
+|---|---|
+| Pruebas unitarias | **93 en 9 archivos**, todas pasan (`npm test -- --watch=false`) |
+| Cancelación de una función (prueba real) | 10 verificaciones, todas OK. 3 compras (con cuenta, con crédito usado y de invitado), $60.200 devueltos ($50.700 a cuentas y $9.500 de reintegro) y avisos en vivo en unos 2,3 s |
+| Lista de espera (prueba real) | Sala de 3 butacas: Agotada, 2 personas en la lista, oferta en vivo en unos 2,5 s, compra con la oferta, vencimiento a 1 minuto, rechazo que pasa a la siguiente persona y cierre al cancelar la función. Todo OK |
+| Regresión de `confirmar_compra` | Compra de invitado, de cliente con candy y cancelación: OK |
+| Lighthouse móvil | Accesibilidad 100, buenas prácticas 96 a 100 y SEO 100 en la cartelera y el login. Rendimiento entre 33 y 55 |
+| Accesibilidad de las pantallas nuevas | axe-core: 0 violaciones en 5 estados. Lighthouse: 100 en accesibilidad y 100 en buenas prácticas en 4 rutas |
+| Sitio publicado | Enlaces directos, 404 propia, service worker, manifest, íconos, instalación sin errores y solo la clave pública en el código |
