@@ -405,3 +405,25 @@
   color: var(--color-aviso);
   font-size: 0.9rem;
 }
+
+// Reubicación después de una función cancelada por el cine
+.aviso-reubicar {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espacio-2);
+  margin-bottom: var(--espacio-4);
+  padding: var(--espacio-3);
+  color: var(--color-texto);
+  background: var(--color-primario-suave);
+  border: 1px solid var(--color-primario-brillo);
+  border-radius: var(--radio-md);
+
+  .material-symbols-outlined {
+    color: var(--color-primario);
+  }
+
+  p {
+    margin: 0;
+    line-height: 1.5;
+  }
+}

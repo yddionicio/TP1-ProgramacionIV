@@ -66,7 +66,8 @@ export class ConfirmacionComponent implements OnInit {
         return;
       }
       this.compra.set(vista);
-      if (vista.qrToken) {
+      // Una compra cancelada no tiene QR válido: no se genera
+      if (vista.qrToken && vista.estado !== 'cancelada') {
         this.qrDataUrl.set(await QRCode.toDataURL(vista.qrToken, { width: 220, margin: 1 }));
       }
     } catch (err) {

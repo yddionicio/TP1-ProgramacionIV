@@ -6,7 +6,7 @@
     </div>
   } @else if (compra(); as c) {
     <!-- Invitado: sin cuenta no hay forma de volver a ver el comprobante -->
-    @if (c.esInvitado) {
+    @if (c.esInvitado && c.estado !== 'cancelada') {
       <div class="alerta-anonimo" role="alert">
         <span class="material-symbols-outlined icono-alerta" aria-hidden="true">warning</span>
         <div class="anonimo-textos">
@@ -22,15 +22,39 @@
 
     <!-- Tarjeta Principal de Confirmación -->
     <div class="card-ticket-confirmado">
-      <div class="ticket-cabecera">
-        <div class="icono-check-circulo" aria-hidden="true">
-          <span class="material-symbols-outlined">check_circle</span>
+      @if (c.estado === 'cancelada') {
+        <div class="ticket-cabecera cabecera-cancelada" role="alert">
+          <div class="icono-check-circulo icono-cancelada" aria-hidden="true">
+            <span class="material-symbols-outlined">event_busy</span>
+          </div>
+          @if (c.canceladaPor === 'cine') {
+            <h1 class="ticket-titulo">Función cancelada por el cine</h1>
+            <p class="ticket-subtitulo">
+              @if (c.esInvitado) {
+                Función cancelada por el cine: presentá este código en boletería para el reintegro.
+              } @else {
+                Te acreditamos el total de la compra como crédito en tu cuenta. Podés usarlo para reubicarte en otra función.
+              }
+            </p>
+          } @else {
+            <h1 class="ticket-titulo">Compra cancelada</h1>
+            <p class="ticket-subtitulo">Esta compra fue cancelada: el QR y el código ya no sirven para ingresar.</p>
+          }
+          @if (c.motivoCancelacion) {
+            <p class="motivo-cancelacion"><strong>Motivo:</strong> {{ c.motivoCancelacion }}</p>
+          }
         </div>
-        <h1 class="ticket-titulo">¡Tu compra está confirmada!</h1>
-        <p class="ticket-subtitulo">
-          Presentá el código QR o el código de retiro manual al ingresar al complejo.
-        </p>
-      </div>
+      } @else {
+        <div class="ticket-cabecera">
+          <div class="icono-check-circulo" aria-hidden="true">
+            <span class="material-symbols-outlined">check_circle</span>
+          </div>
+          <h1 class="ticket-titulo">¡Tu compra está confirmada!</h1>
+          <p class="ticket-subtitulo">
+            Presentá el código QR o el código de retiro manual al ingresar al complejo.
+          </p>
+        </div>
+      }
 
       <!-- Bloque Película & Función -->
       <div class="bloque-pelicula-info">
@@ -45,7 +69,7 @@
 
         @if (c.codigoManual) {
           <div class="codigo-manual-box">
-            <span class="codigo-label">Código de Retiro Manual</span>
+            <span class="codigo-label">{{ c.estado === 'cancelada' && c.canceladaPor === 'cine' && c.esInvitado ? 'Código para el reintegro' : 'Código de Retiro Manual' }}</span>
             <code class="codigo-valor">{{ c.codigoManual }}</code>
           </div>
         }
@@ -134,7 +158,7 @@
 
       <!-- Acciones de Descarga y Salida -->
       <div class="acciones-ticket">
-        @if (c.qrToken) {
+        @if (c.qrToken && c.estado !== 'cancelada') {
           <button
             type="button"
             class="btn-descargar-pdf"

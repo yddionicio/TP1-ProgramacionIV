@@ -38,6 +38,9 @@ export function conContenidoCombos<T extends { nombre: string; comboId?: string 
 export interface Comprobante {
   id: string;
   estado: string;
+  /** 'cliente' o 'cine' (null si no está cancelada o es anterior a la columna). */
+  canceladaPor: string | null;
+  motivoCancelacion: string | null;
   creadoEn: string | null;
   total: number;
   descuento: number;
@@ -72,6 +75,8 @@ export function datosDeCompra(c: any) {
   return {
     id: c.id as string,
     estado: (c.estado as string) || 'confirmada',
+    canceladaPor: (c.cancelada_por as string) ?? null,
+    motivoCancelacion: (c.motivo_cancelacion as string) ?? null,
     creadoEn: (c.creado_en as string) ?? null,
     total: Number(c.total) || 0,
     descuento: Number(c.descuento) || 0,

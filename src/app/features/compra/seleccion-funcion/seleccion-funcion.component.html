@@ -41,6 +41,16 @@
         </div>
       </header>
 
+      @if (creditoReubicacion() > 0) {
+        <div class="aviso-reubicar" role="status">
+          <span class="material-symbols-outlined" aria-hidden="true">account_balance_wallet</span>
+          <p>
+            Tenés <strong>{{ creditoReubicacion() | precioArs }}</strong> de crédito: activalo en el checkout para
+            reubicarte.
+          </p>
+        </div>
+      }
+
       @if (datosGuardados()) {
         <div class="aviso-desactualizado" role="status">
           <span class="material-symbols-outlined" aria-hidden="true">cloud_off</span>

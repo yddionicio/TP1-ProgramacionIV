@@ -9,6 +9,7 @@ import { FechaLocalPipe } from '../../../../core/pipes/fecha-local.pipe';
 import { PrecioArsPipe } from '../../../../core/pipes/precio-ars.pipe';
 import { DialogoConfirmacionComponent } from '../../../../core/componentes/dialogo-confirmacion/dialogo-confirmacion.component';
 import { Comprobante, nombreButaca } from '../../../../core/utils/comprobante';
+import { canceladaPorCine, insigniaCompra } from '../../../../core/utils/cancelacion';
 
 export type FiltroEntradas = 'proximas' | 'pasadas' | 'canceladas';
 
@@ -41,6 +42,12 @@ export class MisEntradasComponent {
   recargar = output<void>();
 
   readonly nombreButaca = nombreButaca;
+  readonly canceladaPorCine = canceladaPorCine;
+
+  /** Insignia según estado y quién canceló ("Cancelada por el cine" vs "Cancelada"). */
+  insignia(c: Comprobante) {
+    return insigniaCompra({ estado: c.estado, canceladaPor: c.canceladaPor, usada: c.usada, pasada: this.filtro() === 'pasadas' });
+  }
   filtro = signal<FiltroEntradas>('proximas');
   qrs = signal<Map<string, string>>(new Map());
   descargandoPdfId = signal<string | null>(null);

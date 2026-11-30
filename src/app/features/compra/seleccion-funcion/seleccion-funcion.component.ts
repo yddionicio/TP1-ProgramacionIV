@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { FuncionesService } from '../../../core/services/funciones.service';
 import { MoviesService } from '../../../core/services/movies.service';
 import { PwaService } from '../../../core/services/pwa.service';
+import { AutenticacionService } from '../../../core/services/auth.service';
 import { Funcion } from '../../../core/models/funcion.model';
 import { Movie } from '../../../core/models/movie.model';
 import { FechaLocalPipe } from '../../../core/pipes/fecha-local.pipe';
@@ -36,6 +37,12 @@ export class SeleccionFuncionComponent implements OnInit {
   private funcionesService = inject(FuncionesService);
   private moviesService = inject(MoviesService);
   protected pwa = inject(PwaService);
+  private auth = inject(AutenticacionService);
+
+  /** Llegó desde Mis entradas → Reubicarme (función cancelada por el cine). */
+  private reubicar = this.route.snapshot.queryParamMap.get('reubicar') === '1';
+  /** Crédito para mostrar en el aviso de reubicación (0 si no corresponde). */
+  creditoReubicacion = computed(() => (this.reubicar ? Number(this.auth.usuarioActual()?.credito_cuenta || 0) : 0));
 
   private peliculaId = this.route.snapshot.paramMap.get('peliculaId')!;
 

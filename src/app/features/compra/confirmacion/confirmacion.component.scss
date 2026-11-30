@@ -371,3 +371,20 @@
   font-size: 0.75rem;
   color: var(--color-texto-secundario, #94a3b8);
 }
+
+// Compra cancelada (por el cine o por el cliente): sin QR ni PDF
+.cabecera-cancelada {
+  .icono-cancelada {
+    color: var(--color-secundario);
+    background: var(--color-secundario-suave);
+    border-color: var(--color-secundario);
+  }
+
+  .motivo-cancelacion {
+    margin: var(--espacio-2) 0 0;
+    padding: var(--espacio-2) var(--espacio-3);
+    color: var(--color-texto);
+    background: var(--color-secundario-suave);
+    border-radius: var(--radio-md);
+  }
+}

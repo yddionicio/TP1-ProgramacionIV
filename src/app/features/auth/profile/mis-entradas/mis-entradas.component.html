@@ -53,16 +53,13 @@
       @for (c of visibles(); track c.id) {
         <li class="ticket" [class.cancelada]="c.estado === 'cancelada'">
           <header class="ticket-cabecera">
-            <span class="badge" [class.confirmada]="c.estado === 'confirmada'" [class.cancelada]="c.estado === 'cancelada'">
-              @if (c.estado === 'cancelada') {
-                Cancelada
-              } @else if (c.usada) {
-                Utilizada
-              } @else if (filtro() === 'pasadas') {
-                Función pasada
-              } @else {
-                Confirmada
-              }
+            <span
+              class="badge"
+              [class.confirmada]="c.estado === 'confirmada'"
+              [class.cancelada]="c.estado === 'cancelada'"
+              [class.cancelada-cine]="canceladaPorCine(c)"
+            >
+              {{ insignia(c).texto }}
             </span>
             @if (c.creadoEn) {
               <span class="comprada">Comprada el {{ c.creadoEn | fechaLocal: 'corta' }}</span>
@@ -126,6 +123,24 @@
                   <span class="material-symbols-outlined" aria-hidden="true">{{ descargandoPdfId() === c.id ? 'sync' : 'picture_as_pdf' }}</span>
                   <span>{{ descargandoPdfId() === c.id ? 'Generando...' : 'Descargar PDF' }}</span>
                 </button>
+              </div>
+            } @else if (canceladaPorCine(c)) {
+              <div class="bloque-cancelada-cine">
+                <p class="titulo-cancelada-cine">
+                  <span class="material-symbols-outlined" aria-hidden="true">event_busy</span>
+                  El cine canceló esta función.
+                </p>
+                @if (c.motivoCancelacion) {
+                  <p class="motivo-cine"><strong>Motivo:</strong> {{ c.motivoCancelacion }}</p>
+                }
+                <p class="credito-cine">Te acreditamos <strong>{{ c.total | precioArs }}</strong> como crédito en tu cuenta.</p>
+                @if (c.peliculaId) {
+                  <a class="btn-reubicar" [routerLink]="['/compra', c.peliculaId, 'funciones']" [queryParams]="{ reubicar: 1 }">
+                    <span class="material-symbols-outlined" aria-hidden="true">event_repeat</span>
+                    <span>Reubicarme</span>
+                  </a>
+                }
+                <p class="nota-cancelada">El QR y el código de esta compra ya no son válidos.</p>
               </div>
             } @else {
               <p class="nota-cancelada">Compra cancelada: el QR y el código ya no son válidos.</p>
