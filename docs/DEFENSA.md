@@ -43,7 +43,7 @@ Con la base. Los **GRANT** dicen qué puede tocar cada rol de Postgres (`anon`, 
 No. Es la clave **pública** (*publishable*), hecha para el navegador. Sola no da permisos: los da RLS según el usuario de la sesión. La `service_role` nunca está en el front, y lo revisé en el código y en el sitio publicado.
 
 **3. ¿Cómo evitan vender dos veces la misma butaca?**
-`confirmar_compra` toma un **candado por función** dentro de la base y revalida las butacas en la misma transacción. Si dos personas confirman a la vez, la segunda espera y ve la butaca vendida. Antes de llamar a la RPC, el checkout también revalida, para dar un mensaje claro y volver al mapa.
+Con un **candado por función**: un bloqueo transaccional en la base (`pg_advisory_xact_lock` sobre el id de la función) que usan `confirmar_compra`, `cancelar_funcion` y `procesar_lista_espera`. Así, dos compras o una cancelación sobre la misma función nunca se pisan: si dos personas confirman a la vez, la segunda espera y ve la butaca vendida. Antes de llamar a la RPC, el checkout también revalida, para dar un mensaje claro y volver al mapa.
 
 **4. ¿Elegir una butaca la reserva?**
 No. Se bloquea **al confirmar**: así no quedan butacas trabadas por carritos abandonados. El mapa muestra en vivo las que se venden y quita de la selección la que otro compró. La excepción es la lista de espera: ahí la base sí reserva las butacas liberadas, unos minutos, para la primera persona.

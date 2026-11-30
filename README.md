@@ -55,7 +55,7 @@ La cátedra pide **solo frontend y base de datos**. El navegador habla directo c
    - `programar_funciones` y `editar_funcion`: programan y reprograman funciones para el panel.
    - Triggers como `funciones_sala_activa` (no se programan funciones en una sala desactivada) y el que impide comprar en una función cancelada.
 
-   `confirmar_compra` y `cancelar_funcion` toman el mismo **candado por función** en la base: dos compras simultáneas de la misma butaca se ejecutan una después de la otra, y la segunda ve la butaca vendida.
+   `confirmar_compra`, `cancelar_funcion` y `procesar_lista_espera` toman el mismo **candado por función**: un bloqueo transaccional (`pg_advisory_xact_lock` sobre el id de la función). Así, dos compras o una cancelación sobre la misma función nunca se pisan: la segunda espera y ve el resultado de la primera.
 
 El front muestra precios y totales **informativos** ([src/app/core/utils/precios.ts](src/app/core/utils/precios.ts)), pero el total que se cobra lo calcula `confirmar_compra`. Si la base rechaza algo, el front traduce el error a un mensaje claro ([src/app/core/utils/mensaje-error.ts](src/app/core/utils/mensaje-error.ts)).
 
