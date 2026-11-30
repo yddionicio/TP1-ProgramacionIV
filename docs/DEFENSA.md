@@ -159,13 +159,17 @@ Sí, y se verificó con datos reales. Se recalculó `reporte_peliculas_vistas` d
 **32. ¿Cómo sabemos que el aviso del sistema abre la página correcta?**
 Con permiso y la app abierta, el service worker muestra la notificación con `data.onActionClick = { operation: "navigateLastFocusedOrOpen", url }`. Es lo que el service worker de Angular usa al tocarla: enfoca la pestaña o abre una nueva en esa URL. Se vio la notificación real con `/admin`. El click sobre la notificación de Windows no se puede automatizar, así que no está probado.
 
+**33. ¿Qué pasa si el formulario deja vacío un dato que la base exige?**
+La base lo rechaza con 23502 (not-null), y ese error ya no se muestra crudo: el panel dice "falta completar un dato obligatorio (columna)". Pero la idea es que no llegue a la base. La auditoría de los ABM encontró dos casos y los dos se arreglaron en el front, con pruebas unitarias. El producto exige categoría: no existe la opción "Sin categoría" y, si no hay categorías, el formulario lleva a crear una. La película manda siempre `dias_preventa` (7 si no tiene preventa), y la preventa se define por el precio.
+
 ---
 
 ## 4. Números reales de las pruebas
 
 | Qué | Resultado |
 |---|---|
-| Pruebas unitarias | **105 en 10 archivos**, todas pasan (`npm test -- --watch=false`) |
+| Pruebas unitarias | **114 en 12 archivos**, todas pasan (`npm test -- --watch=false`) |
+| Auditoría de ABM (prueba real) | 9 ABM probados desde el panel con datos mínimos (alta, edición y baja). Dos desajustes con la base, corregidos en el front: `categoria_id` del producto y `dias_preventa` de la película (los dos, 23502). Todos los datos de prueba se borraron desde el panel |
 | Verificaciones 7F (prueba real) | 7 verificaciones. Dos arreglos de front: el aviso de vencimiento en el checkout y la tabla de Usuarios, que ensanchaba la página a 797 px en el celular. Un arreglo de CSS: la insignia de Netlify tapaba el menú inferior. La vista de películas vistas usa la hora de Buenos Aires (0 diferencias recalculándola). Aviso del sistema en 3,5 s con la URL correcta |
 | Roles personalizados (prueba real) | 2 roles creados, ampliados, reasignados y eliminados desde el panel. Aviso en vivo, menú y redirecciones correctas, y los mismos números de Reportes que el administrador. El cliente quedó como estaba |
 | Cancelación de una función (prueba real) | 10 verificaciones, todas OK. 3 compras (con cuenta, con crédito usado y de invitado), $60.200 devueltos ($50.700 a cuentas y $9.500 de reintegro) y avisos en vivo en unos 2,3 s |

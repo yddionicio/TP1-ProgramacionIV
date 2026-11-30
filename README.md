@@ -300,7 +300,7 @@ Al final de `netlify.toml` hay notas equivalentes para Vercel y Firebase Hosting
 npm test -- --watch=false
 ```
 
-Corren con el *builder* de pruebas de Angular (Vitest + jsdom). Son **105 pruebas en 10 archivos**, todas sobre lógica pura. **No consultan la base.**
+Corren con el *builder* de pruebas de Angular (Vitest + jsdom). Son **114 pruebas en 12 archivos**, todas sobre lógica pura. **No consultan la base.**
 
 | Archivo | Qué prueba |
 |---|---|
@@ -312,6 +312,8 @@ Corren con el *builder* de pruebas de Angular (Vitest + jsdom). Son **105 prueba
 | [core/utils/notificaciones.spec.ts](src/app/core/utils/notificaciones.spec.ts) | Contador de no leídas, alta en vivo sin duplicados y recortada a 50, hora relativa y URLs internas. |
 | [core/utils/permisos.spec.ts](src/app/core/utils/permisos.spec.ts) | Mapa sección → permiso, secciones permitidas en el orden del menú, primera sección, validación del formulario de roles e ícono de `rol_asignado`. |
 | [core/utils/cancelacion.spec.ts](src/app/core/utils/cancelacion.spec.ts) | Motivo de la cancelación (5 a 500), resultado de `cancelar_funcion`, filas de invitados a reintegrar, resumen previo (crédito y reintegro) e insignia según estado y `cancelada_por`. |
+| [core/utils/candy.spec.ts](src/app/core/utils/candy.spec.ts) | Formulario de productos del candy: categoría obligatoria (la base no acepta null), categoría borrada al editar, aviso sin categorías, nombre, precio e imagen. |
+| [core/utils/peliculas.spec.ts](src/app/core/utils/peliculas.spec.ts) | Preventa de películas: `dias_preventa` nunca va null y la preventa se define por el precio. |
 | [core/utils/lista-espera.spec.ts](src/app/core/utils/lista-espera.spec.ts) | Cantidad de la lista de espera (1 a 6), insignias por estado, cuenta regresiva, aviso de la oferta en el checkout (con tiempo o vencida), hora en Buenos Aires, mensajes y reserva vencida. |
 | [core/utils/propuestas.spec.ts](src/app/core/utils/propuestas.spec.ts) | Límites del formulario (2–150 y 10–1000 sin contar espacios de los extremos), mensajes de error, traducción del índice único y orden (pendientes primero). |
 
@@ -339,6 +341,7 @@ Con el build de producción, en 375, 768 y 1280 px:
   - Hora de Buenos Aires en los reportes.
   - Insignia de Netlify en el celular.
   - Aviso del sistema por el service worker, con la URL correcta.
+- Auditoría de los ABM del panel con datos mínimos ([docs/PRUEBA_ABM.md](docs/PRUEBA_ABM.md)): alta, edición y baja de películas, géneros, salas, funciones, categorías, productos, combos, cupones y recompensas. Se corrigieron en el front dos campos que la base exige: la categoría del producto y `dias_preventa` de la película.
 - Accesibilidad de las pantallas nuevas (Mis propuestas, Mis esperas, campana abierta, Propuestas del panel, modal de cancelar función): 0 violaciones con axe-core y Lighthouse móvil 100 en accesibilidad y buenas prácticas.
 
 ## Temas de la cursada aplicados
