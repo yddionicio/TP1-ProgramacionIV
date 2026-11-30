@@ -516,7 +516,8 @@
             <div class="resultado-cancelacion" role="status">
               <dl class="resultado-cifras">
                 <div><dt>Compras canceladas</dt><dd>{{ r.res.compras_canceladas }}</dd></div>
-                <div><dt>Crédito acreditado</dt><dd>{{ r.res.credito_total | precioArs }}</dd></div>
+                <div><dt>Crédito acreditado a cuentas</dt><dd>{{ r.creditoCuentas | precioArs }}</dd></div>
+                <div><dt>Total devuelto (con reintegros)</dt><dd>{{ r.res.credito_total | precioArs }}</dd></div>
                 <div><dt>Usuarios notificados</dt><dd>{{ r.res.usuarios_notificados }}</dd></div>
               </dl>
               <h3 class="subtitulo-reintegro">Compras de invitados a reintegrar en boletería</h3>

@@ -1,5 +1,6 @@
 import {
   canceladaPorCine,
+  creditoACuentas,
   creditoDeCancelacion,
   filasReintegro,
   insigniaCompra,
@@ -112,5 +113,13 @@ describe('iconoNotificacion', () => {
     expect(iconoNotificacion('propuesta_rechazada')).toBe('lightbulb');
     expect(iconoNotificacion('otro')).toBe('notifications');
     expect(iconoNotificacion(null)).toBe('notifications');
+  });
+});
+
+describe('creditoACuentas', () => {
+  it('resta los reintegros de invitados del credito_total (caso real de la prueba: 60200 - 9500)', () => {
+    expect(creditoACuentas(60200, 9500)).toBe(50700);
+    expect(creditoACuentas(100, 0)).toBe(100);
+    expect(creditoACuentas(0, 0)).toBe(0);
   });
 });

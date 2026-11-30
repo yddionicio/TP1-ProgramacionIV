@@ -17,6 +17,7 @@ import {
   ResultadoCancelacion,
   ResumenACancelar,
   filasReintegro,
+  creditoACuentas,
   resumirComprasACancelar,
   validarMotivoCancelacion,
 } from '../../../core/utils/cancelacion';
@@ -95,7 +96,7 @@ export class FuncionesComponent implements OnInit {
   intentoCancelar = signal(false);
   cancelandoFuncion = signal(false);
   errorCancelacion = signal<string | null>(null);
-  resultadoCancelacion = signal<{ res: ResultadoCancelacion; filas: FilaReintegro[]; totalReintegro: number; codigosLeidos: boolean } | null>(null);
+  resultadoCancelacion = signal<{ res: ResultadoCancelacion; filas: FilaReintegro[]; totalReintegro: number; creditoCuentas: number; codigosLeidos: boolean } | null>(null);
 
   errorMotivo(): string | null {
     return validarMotivoCancelacion(this.motivoCancelacion);
@@ -150,7 +151,8 @@ export class FuncionesComponent implements OnInit {
         codigosLeidos = false;
       }
       const { filas, total } = filasReintegro(r.datos.invitados, codigos);
-      this.resultadoCancelacion.set({ res: r.datos, filas, totalReintegro: total, codigosLeidos });
+      // credito_total de la RPC incluye lo de los invitados: lo acreditado a cuentas es la diferencia
+      this.resultadoCancelacion.set({ res: r.datos, filas, totalReintegro: total, creditoCuentas: creditoACuentas(r.datos.credito_total, total), codigosLeidos });
       this.toast.exito(`Función cancelada: ${r.datos.compras_canceladas} compras canceladas y ${r.datos.usuarios_notificados} usuarios notificados.`);
     } catch (e: any) {
       console.error('Error al cancelar la función:', e);

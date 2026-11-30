@@ -121,3 +121,8 @@ export function insigniaCompra(c: {
 export function canceladaPorCine(c: { estado: string; canceladaPor?: string | null }): boolean {
   return c.estado === 'cancelada' && c.canceladaPor === 'cine';
 }
+
+/** credito_total de cancelar_funcion suma también lo de los invitados: lo acreditado a cuentas es la diferencia. */
+export function creditoACuentas(creditoTotal: number, totalReintegroInvitados: number): number {
+  return Math.max(0, Math.round((creditoTotal - totalReintegroInvitados) * 100) / 100);
+}
