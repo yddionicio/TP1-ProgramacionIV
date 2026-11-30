@@ -24,6 +24,7 @@ Dejá listo de antemano:
 - **Un cupón activo** (panel → Cupones) **o puntos suficientes** en el cliente B para una recompensa.
 - En D, la pestaña del **mapa de butacas de la función del paso 5** abierta, para mostrar cómo se liberan las butacas.
 - Que el cliente B **no tenga una propuesta pendiente** (paso 7): si la tiene, el formulario aparece deshabilitado.
+- **Una función futura de la película demo para otro día** con una compra del cliente B (paso 8): la que se cancela en vivo.
 
 ---
 
@@ -148,6 +149,25 @@ Usá la **compra preparada para una función de otro día**. La de la demo ya em
 - "No hay push con la app cerrada: eso necesitaría un servidor que firme y envíe el push, y la cátedra no permite backend propio."
 
 **Temas de la cursada:** formularios reactivos con validadores propios, Realtime, PWA (service worker), rutas con *state* de navegación, RLS.
+
+---
+
+## 8. El cine cancela una función completa (~1 min)
+
+Usá una función **futura de la película demo** (programada de antemano para otro día) con al menos una compra del cliente B. No uses la función del paso 1.
+
+**Qué hacer:**
+
+1. A (administrador): Panel → **Funciones** → en esa función, **Cancelar función**. Mostrar el resumen (compras, crédito a acreditar y reintegro de invitados), escribir el motivo, marcar "Entiendo que es irreversible" y confirmar.
+2. Mostrar el resultado: compras canceladas, crédito acreditado, usuarios notificados y la tabla de invitados a reintegrar en boletería. En la lista, la función queda con la insignia "Cancelada" y sin acciones.
+3. B (cliente), sin recargar: la **campana** muestra el aviso "función cancelada". Tocarlo → Mis entradas: la compra aparece "Cancelada por el cine", con el motivo y el crédito. **Reubicarme** lleva a las otras funciones de la película con el aviso del crédito disponible.
+
+**Qué decir:**
+- "La cancelación es atómica: una sola función de la base cancela todas las compras, acredita el crédito y crea los avisos. Si algo falla, no cambia nada."
+- "No inventamos un estado nuevo: es la misma 'cancelada' de siempre, con `cancelada_por = 'cine'`. Así las listas, los reportes y el validador del QR siguen funcionando sin cambios."
+- "Los invitados no tienen cuenta ni contacto: el panel lista sus compras para reintegrarlas en boletería, y su comprobante muestra el código para presentar."
+
+**Temas de la cursada:** funciones PL/pgSQL y transacciones, RLS, Realtime (aviso en vivo), rutas con parámetros (`?reubicar=1`).
 
 ---
 

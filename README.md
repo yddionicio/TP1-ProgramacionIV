@@ -133,8 +133,8 @@ Esta lista se armó leyendo el código: qué `.from()`, `.rpc()`, canales de Rea
 | `usuarios` | Perfil (nombre, fecha de nacimiento, rol, puntos, crédito). | `auth.service`, `admin.service` |
 | `peliculas`, `generos`, `pelicula_generos` | Catálogo. | `movies.service`, `cartelera.service`, `admin.service` |
 | `salas`, `butacas` | Salas (con `activa`) y su distribución de butacas. | `butacas.service`, `admin.service` |
-| `funciones` | Película + sala + fecha y hora + precios (base y preventa). | `funciones.service`, `cartelera.service`, `admin.service` |
-| `compras`, `entradas` | Compra (total, cupón, crédito, puntos, QR) y una entrada por butaca. | `compra.service`, `cupones.service`, `empleado.service`, `admin.service` |
+| `funciones` | Película + sala + fecha y hora + precios (base y preventa). `cancelada`, `motivo_cancelacion` y `cancelada_en` cuando el cine la cancela: las consultas públicas filtran `cancelada = false`. | `funciones.service`, `cartelera.service`, `admin.service` |
+| `compras`, `entradas` | Compra (total, cupón, crédito, puntos, QR) y una entrada por butaca. Si se cancela: `estado = 'cancelada'`, `cancelada_por` (`'cliente'` o `'cine'`) y `motivo_cancelacion`. Un trigger impide comprar en una función cancelada. | `compra.service`, `cupones.service`, `empleado.service`, `admin.service` |
 | `productos`, `categorias_producto`, `combos`, `combo_productos` | Candy bar: productos por categoría (con `orden`) y combos con su contenido. | `candy.service`, `admin.service` |
 | `cupones` | Cupones generales y descuentos automáticos (primera compra, mayores de 50). | `cupones.service`, `admin.service` |
 | `recompensas`, `movimientos_puntos` | Canje de puntos e historial de puntos. | `recompensas.service` |
@@ -159,6 +159,7 @@ Esta lista se armó leyendo el código: qué `.from()`, `.rpc()`, canales de Rea
 |---|---|---|
 | `confirmar_compra` | Compra completa en una transacción (ver [Decisiones de diseño](#decisiones-de-diseño)). | `compra.service` |
 | `cancelar_compra` | Cancela hasta 2 h antes y acredita el total. | `compra.service` |
+| `cancelar_funcion` | El administrador cancela una función futura completa en una transacción: cancela todas sus compras (`cancelada_por = 'cine'`), acredita el total a cada comprador con cuenta, le envía una notificación `funcion_cancelada` y devuelve las compras de invitados para reintegrar en boletería. | `admin.service` |
 | `obtener_comprobante_invitado` | Comprobante de una compra hecha sin sesión (solo si la compra no tiene usuario). Es la única forma en que un invitado lee su compra: no tiene acceso a `compras`. | `compra.service` |
 | `butacas_ocupadas` | Butacas vendidas de una función, sin exponer datos de otras compras. | `butacas.service` |
 | `validar_qr` | Validación de ingreso o candy, con ventana horaria y uso único. | `empleado.service` |
@@ -191,7 +192,8 @@ El front oculta lo que no corresponde (guards y la directiva `*appSoloRol`), per
 | Notificaciones (campana) y avisos del navegador | ❌ | ✅ | ✅ | ✅ |
 | Proponer películas (una pendiente a la vez) en Mis propuestas | ❌ | ✅ | ✅ | ✅ |
 | Validar QR (ingreso y candy) en `/empleado` | ❌ | ❌ | ✅ | ✅ |
-| Panel `/admin`: catálogo, salas, funciones, candy, cupones, recompensas, propuestas, usuarios y roles, reportes, log | ❌ | ❌ | ❌ | ✅ |
+| Panel `/admin`: catálogo, salas, funciones (incluida cancelar una función completa), candy, cupones, recompensas, propuestas, usuarios y roles, reportes, log | ❌ | ❌ | ❌ | ✅ |
+| Reubicarse con el crédito si el cine cancela la función | Reintegro en boletería | ✅ | ✅ | ✅ |
 
 Guards: `authGuard` (perfil), `staffGuard` (empleado o administrador), `adminGuard` (administrador) y `soloInvitadosGuard` (login y registro solo sin sesión). Esperan a que cargue el perfil antes de decidir, para no expulsar a alguien que ya tenía sesión.
 
@@ -207,6 +209,8 @@ Guards: `authGuard` (perfil), `staffGuard` (empleado o administrador), `adminGua
 - **Horas en Buenos Aires.** Las fechas se muestran y agrupan en `America/Argentina/Buenos_Aires`, aunque la base las guarde en UTC.
 - **Sin `alert`, `confirm` ni `prompt`.** Se usan un diálogo propio accesible y avisos (*toasts*).
 - **Notificaciones dentro de la app y del navegador, sin push real.** La base crea las filas de `notificaciones` (por ejemplo, al resolver una propuesta) y la app las recibe en vivo por Realtime: campana con contador y panel. Si el usuario activa los avisos del navegador (solo con el botón del panel, nunca al cargar la página), las que llegan en vivo se muestran también como notificación del sistema con `registration.showNotification()` del service worker (`new Notification()` falla en Chrome para Android); sin permiso o sin service worker, el aviso es dentro de la app. **No hay push con la app cerrada:** requiere código del lado del servidor que firme y envíe el push (claves VAPID y, por ejemplo, una Edge Function), y eso sería un backend propio, que la cátedra no permite. Lo que no se vio en vivo se lee al abrir la app.
+- **Cancelación de una función por el cine (atómica).** `cancelar_funcion` corre en una sola transacción: o se cancelan todas las compras y se acredita a todos, o no cambia nada. Para no tocar las listas, los reportes ni la validación del QR que ya entienden `'cancelada'`, se **reutiliza el mismo estado** y se distingue con `cancelada_por = 'cine'` (y el motivo). La función deja de aparecer en la cartelera y en la selección de funciones; si alguien entra por enlace directo al mapa o al checkout ve "Función cancelada" con un enlace a las demás funciones. El comprador con cuenta ve "Cancelada por el cine" en Mis entradas, el crédito acreditado y un botón **Reubicarme**.
+- **Invitados: reintegro manual en boletería.** Una compra anónima no tiene cuenta donde acreditar ni forma de contacto (el checkout no pide email). Por eso la cancelación devuelve la lista de esas compras y el panel muestra una tabla con el código del comprobante y el total; el invitado que abre su comprobante ve "Función cancelada por el cine: presentá este código en boletería para el reintegro", sin QR.
 - **Propuestas de películas.** Al aceptar, el administrador va a Crear película con nombre y sinopsis precargados (por el *state* de la navegación); al guardar, la película se vincula con la propuesta. Si cierra sin guardar, la propuesta queda aceptada sin película y se retoma con "Crear película" desde Propuestas.
 
 ## Cómo correrlo localmente
@@ -269,7 +273,7 @@ Al final de `netlify.toml` hay notas equivalentes para Vercel y Firebase Hosting
 npm test -- --watch=false
 ```
 
-Corren con el *builder* de pruebas de Angular (Vitest + jsdom). Son **69 pruebas en 7 archivos**, todas sobre lógica pura. **No consultan la base.**
+Corren con el *builder* de pruebas de Angular (Vitest + jsdom). Son **80 pruebas en 8 archivos**, todas sobre lógica pura. **No consultan la base.**
 
 | Archivo | Qué prueba |
 |---|---|
@@ -279,6 +283,7 @@ Corren con el *builder* de pruebas de Angular (Vitest + jsdom). Son **69 pruebas
 | [core/utils/comprobante.spec.ts](src/app/core/utils/comprobante.spec.ts) | Armado del comprobante desde la compra, nombres de butacas y contenido de los combos. |
 | [core/utils/red.spec.ts](src/app/core/utils/red.spec.ts) | "Sin conexión" frente a errores de la base, días y fecha-hora en hora de Buenos Aires, mensajes de error del panel y partes puras de la validación del QR. |
 | [core/utils/notificaciones.spec.ts](src/app/core/utils/notificaciones.spec.ts) | Contador de no leídas, alta en vivo sin duplicados y recortada a 50, hora relativa y URLs internas. |
+| [core/utils/cancelacion.spec.ts](src/app/core/utils/cancelacion.spec.ts) | Motivo de la cancelación (5 a 500), resultado de `cancelar_funcion`, filas de invitados a reintegrar, resumen previo (crédito y reintegro) e insignia según estado y `cancelada_por`. |
 | [core/utils/propuestas.spec.ts](src/app/core/utils/propuestas.spec.ts) | Límites del formulario (2–150 y 10–1000 sin contar espacios de los extremos), mensajes de error, traducción del índice único y orden (pendientes primero). |
 
 ### Probado a mano en el navegador
