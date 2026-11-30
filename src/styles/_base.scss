@@ -230,7 +230,7 @@ a {
 
 .badge-preventa {
   background: var(--color-badge-preventa);
-  color: #FFFFFF;
+  color: var(--color-badge-texto); // blanco sobre carmín no llega a 4.5:1 en textos chicos
   box-shadow: 0 0 10px rgba(255, 51, 102, 0.4);
 }
 
@@ -485,4 +485,17 @@ a {
     color: #FFFFFF;
     .material-symbols-outlined { color: var(--color-secundario); }
   }
+}
+
+// Texto solo para lectores de pantalla
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }

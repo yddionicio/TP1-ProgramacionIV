@@ -145,21 +145,38 @@
 .hero-dots {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0;
   padding-top: var(--espacio-2);
 }
 
+// Área táctil de 24 × 24 px (WCAG 2.5.8); el punto visible se dibuja con ::before
 .hero-dot {
-  width: 10px;
-  height: 6px;
-  border-radius: var(--radio-pill);
-  background: var(--color-superficie-elevada);
+  position: relative;
+  width: 24px;
+  height: 24px;
+  background: transparent;
   border: none;
   cursor: pointer;
   padding: 0;
-  transition: all 0.3s ease;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 10px;
+    height: 6px;
+    transform: translate(-50%, -50%);
+    border-radius: var(--radio-pill);
+    background: var(--color-superficie-elevada);
+    transition: all 0.3s ease;
+  }
 
   &.activo {
+    width: 32px;
+  }
+
+  &.activo::before {
     width: 26px;
     background: var(--color-primario);
     box-shadow: 0 0 10px var(--color-primario);

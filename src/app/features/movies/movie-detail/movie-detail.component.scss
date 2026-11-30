@@ -161,7 +161,7 @@
   flex-direction: column;
   gap: var(--espacio-1);
 
-  h3 {
+  h2 {
     font-size: 1rem;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -223,7 +223,6 @@
     font-size: 1.05rem;
     color: var(--color-texto-apagado);
     text-decoration: line-through;
-    opacity: 0.75;
   }
 
   .tag-preventa-destacado {

@@ -53,7 +53,7 @@
 
         <!-- Indicadores de Carousel (Dots) -->
         @if (destacadasHero().length > 1) {
-          <div class="hero-dots" role="tablist" aria-label="Películas destacadas">
+          <div class="hero-dots" role="group" aria-label="Películas destacadas">
             @for (p of destacadasHero(); track p.id; let idx = $index) {
               <button
                 type="button"
@@ -61,6 +61,7 @@
                 [class.activo]="idx === indiceHeroActual()"
                 (click)="setHeroIndex(idx)"
                 [attr.aria-label]="'Ver película ' + p.nombre"
+                [attr.aria-current]="idx === indiceHeroActual() ? 'true' : null"
               ></button>
             }
           </div>
@@ -71,15 +72,18 @@
 
   <!-- CONTENEDOR PRINCIPAL -->
   <div class="cartelera-main-container">
+    <h2 class="sr-only">{{ tabActiva() === 'cartelera' ? 'En cartelera' : 'Próximos estrenos' }}</h2>
+
     <!-- TABS: EN CARTELERA VS PRÓXIMAMENTE -->
     <div class="tabs-navegacion">
       <button
         type="button"
         class="tab-btn"
         [class.activo]="tabActiva() === 'cartelera'"
+        [attr.aria-pressed]="tabActiva() === 'cartelera'"
         (click)="cambiarTab('cartelera')"
       >
-        <span class="material-symbols-outlined">movie</span>
+        <span class="material-symbols-outlined" aria-hidden="true">movie</span>
         En Cartelera ({{ peliculasEnCartelera().length }})
       </button>
 
@@ -87,9 +91,10 @@
         type="button"
         class="tab-btn"
         [class.activo]="tabActiva() === 'proximamente'"
+        [attr.aria-pressed]="tabActiva() === 'proximamente'"
         (click)="cambiarTab('proximamente')"
       >
-        <span class="material-symbols-outlined">upcoming</span>
+        <span class="material-symbols-outlined" aria-hidden="true">upcoming</span>
         Próximos Estrenos ({{ peliculasProximamente().length }})
       </button>
     </div>
