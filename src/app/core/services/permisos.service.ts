@@ -1,7 +1,8 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { SupabaseService } from './supabase.service';
 import { AutenticacionService } from './auth.service';
-import { Permiso, primeraSeccion, puede, tienePanel } from '../utils/permisos';
+import { Permiso, TODOS_LOS_PERMISOS, primeraSeccion, puede, tienePanel } from '../utils/permisos';
+import { esObjetoInexistente } from './recompensas.service';
 
 /**
  * Permisos del panel del usuario con sesión (RPC mis_permisos): el administrador recibe todos, quien tiene
@@ -47,9 +48,13 @@ export class PermisosService {
       if (!id) { this.permisos.set([]); return []; }
       const { data, error } = await this.supabase.client.rpc('mis_permisos');
       if (error) {
-        console.error('No se pudieron leer los permisos:', error);
-        this.permisos.set([]);
-        return [];
+        // Si la RPC falla (o todavía no existe en la base), el administrador conserva el panel completo,
+        // como antes de los roles personalizados; el resto queda sin panel.
+        console.error(esObjetoInexistente(error) ? 'Pendiente de base: falta mis_permisos().' : 'No se pudieron leer los permisos:', error);
+        const lista = this.auth.usuarioActual()?.rol === 'administrador' ? [...TODOS_LOS_PERMISOS] : [];
+        this.cargadosPara = id;
+        this.permisos.set(lista);
+        return lista;
       }
       const lista = Array.isArray(data) ? (data as string[]) : [];
       this.cargadosPara = id;

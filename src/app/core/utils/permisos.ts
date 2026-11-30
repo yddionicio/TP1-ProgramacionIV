@@ -72,3 +72,6 @@ export function validarRol(nombre: string | null | undefined, permisos: readonly
 export function nombrePermiso(clave: string): string {
   return PERMISOS_ASIGNABLES.find((p) => p.clave === clave)?.nombre ?? clave;
 }
+
+/** Todos los permisos (los del administrador). */
+export const TODOS_LOS_PERMISOS: readonly Permiso[] = ['reportes', 'peliculas', 'salas', 'funciones', 'candy', 'cupones', 'recompensas', 'log', 'propuestas', 'usuarios'];
