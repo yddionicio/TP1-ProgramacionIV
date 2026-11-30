@@ -47,7 +47,11 @@
 
 **Observaciones, sin cambio en el código:**
 - Películas, Cupones y Recompensas no muestran un aviso de éxito al borrar; la lista se actualiza.
-- **Sala 0 prueba estaba activa al empezar esta fase.** Al cierre de la 7F (14:46) estaba desactivada, y esta auditoría no la activó: la primera función de prueba ya cayó en esa sala. Se la dejó **activa, como se la encontró**, después de probar la desactivación y la reactivación.
+- **Sala 0 prueba estaba activa al empezar esta fase.**
+  - Al cierre de la 7F (14:46) estaba desactivada, y esta auditoría no la activó: la primera función de prueba ya cayó en esa sala.
+  - Entre las 14:50 y las 15:00, el log muestra actividad manual con la cuenta del administrador: una película "PRUEBA…", cambios de rol y el producto "nachos". Los cambios de salas no quedan en el log.
+  - Se la dejó **activa, como se la encontró**, después de probar la desactivación y la reactivación.
+  - Esos datos no son de esta prueba y no se tocaron.
 
 **Una corrección sobre la primera pasada del script:** "Películas, Géneros, Categorías, Combos y Cupones no guardan" fue un falso negativo del script, no de la app. Hacía click en "Guardar" antes de que Angular habilitara el botón (`[disabled]="!formNombre.trim()"`). Con una pausa de 0,6 s guardaron todos, salvo el error real de Películas.
 
@@ -71,6 +75,16 @@ Todos se crearon y se borraron desde el panel. En la base no queda ningún regis
 
 `npm ci --legacy-peer-deps=false`, **114 pruebas en 12 archivos** y el build de producción, con Node 22.
 
-## Sitio publicado
+## Después del deploy
 
-Ver la sección "Después del deploy", al final.
+`main` = `origin/main` = `baf7822`. Netlify publicó `main-BK257BV4.js` (el mismo hash que el build local) a los 32 s del push.
+
+| Verificación en https://cineapp-yd.netlify.app | Resultado |
+|---|---|
+| Carga | ✅ Cartelera, sin errores de consola |
+| Login del administrador | ✅ Va a `/admin/dashboard` |
+| Alta de un producto con categoría | ✅ El selector dice "Categoría *" y tiene el placeholder deshabilitado "Elegí una categoría", con "Bebidas" preseleccionada. "Producto creado." con `categoria_id` 2 (id `706da63c-9453-4f59-a10b-062dee69a918`) |
+| Baja de ese producto | ✅ "…se eliminó." No queda en la base |
+| Insignia de Netlify a 375 px | ✅ La insignia ocupa y 664–728 y el menú inferior 740–812: no se superponen |
+
+Capturas, fuera del repositorio: `g1-producto-validacion`, `g4-candy-producto-creado-1280` y `g4-insignia-publicado-375`.
