@@ -36,6 +36,11 @@ export const routes: Routes = [
     title: 'Validación de Entradas • Modo Staff',
   },
   {
+    path: 'sin-conexion',
+    loadComponent: () => import('./features/sin-conexion/sin-conexion.component').then((m) => m.SinConexionComponent),
+    title: 'Sin conexión • CineApp',
+  },
+  {
     path: '**',
     loadComponent: () =>
       import('./features/no-encontrada/no-encontrada.component').then((m) => m.NoEncontradaComponent),

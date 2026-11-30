@@ -130,6 +130,15 @@ export class AutenticacionService {
   /** Motivo por el que falló la última carga de perfil (null si salió bien). */
   private ultimoFallo: FalloPerfil | null = null;
 
+  /**
+   * Hay sesión en Supabase Auth pero el perfil no se pudo cargar por falta de conexión.
+   * La sesión se conserva y el perfil se vuelve a pedir al recuperar la red. Los guards usan
+   * esta señal para mostrar "Sin conexión" en lugar de mandar al login.
+   */
+  perfilPendientePorRed = signal<boolean>(false);
+  private idPerfilPendiente: string | null = null;
+  private escuchandoOnline = false;
+
   /** Login o registro en curso: ellos mismos cargan el perfil y reportan errores. */
   private operacionExplicita = false;
 
@@ -158,6 +167,7 @@ export class AutenticacionService {
       const userId = sesion?.user?.id;
       if (!userId) {
         this.usuarioActual.set(null);
+        this.limpiarPendientePorRed();
         return;
       }
       if (this.operacionExplicita) return;
@@ -169,7 +179,11 @@ export class AutenticacionService {
 
       this.cargandoPerfil.set(true);
       const perfil = await this.cargarPerfil(userId, 3);
-      if (!perfil) await this.descartarSesionSinPerfil();
+      if (!perfil) {
+        // Sin conexión la sesión NO se cierra (la PWA tiene que poder abrirse offline): se reintenta al volver la red.
+        if (this.ultimoFallo === 'red') this.conservarSesionSinRed(userId);
+        else await this.descartarSesionSinPerfil();
+      }
     } catch (e) {
       console.error('Error al procesar el cambio de sesión:', e);
     } finally {
@@ -259,7 +273,48 @@ export class AutenticacionService {
     return this.usuarioActual();
   }
 
+  /** Sesión abierta sin perfil por falta de red: se conserva y se reintenta cuando vuelve la conexión. */
+  private conservarSesionSinRed(userId: string) {
+    this.idPerfilPendiente = userId;
+    this.perfilPendientePorRed.set(true);
+    this.toast.aviso('Sin conexión: tu sesión sigue abierta. Cargamos tu perfil cuando vuelva la conexión.');
+    if (!this.escuchandoOnline && typeof window !== 'undefined') {
+      this.escuchandoOnline = true;
+      window.addEventListener('online', () => {
+        if (this.idPerfilPendiente) this.reintentarPerfilPendiente();
+      });
+    }
+  }
+
+  private limpiarPendientePorRed() {
+    this.idPerfilPendiente = null;
+    this.perfilPendientePorRed.set(false);
+  }
+
+  /**
+   * Vuelve a pedir el perfil que quedó pendiente por falta de red. Si la base responde sin la fila
+   * (problema de lectura, no de red), se descarta la sesión como siempre.
+   */
+  async reintentarPerfilPendiente(): Promise<PerfilUsuario | null> {
+    const id = this.idPerfilPendiente;
+    if (!id) return this.usuarioActual();
+    this.cargandoPerfil.set(true);
+    try {
+      const perfil = await this.cargarPerfil(id, 3);
+      if (perfil) {
+        this.limpiarPendientePorRed();
+      } else if (this.ultimoFallo !== 'red') {
+        this.limpiarPendientePorRed();
+        await this.descartarSesionSinPerfil();
+      }
+      return perfil;
+    } finally {
+      this.cargandoPerfil.set(false);
+    }
+  }
+
   async cerrarSesion() {
+    this.limpiarPendientePorRed();
     try {
       const { error } = await this.supabase.client.auth.signOut();
       if (error) console.error('Error al cerrar sesión en Supabase:', error);
