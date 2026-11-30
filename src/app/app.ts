@@ -9,11 +9,13 @@ import { ToastService } from './core/services/toast.service';
 import { EstadoCompraService } from './core/services/estado-compra.service';
 import { PrecioArsPipe } from './core/pipes/precio-ars.pipe';
 import { SoloRolDirective } from './core/directives/solo-rol.directive';
+import { CampanaNotificacionesComponent } from './core/componentes/campana-notificaciones/campana-notificaciones.component';
+import { NotificacionesService } from './core/services/notificaciones.service';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, PrecioArsPipe, SoloRolDirective],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, PrecioArsPipe, SoloRolDirective, CampanaNotificacionesComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -65,6 +67,9 @@ export class App {
   });
 
   constructor() {
+    // Notificaciones: se inyecta acá para que la suscripción siga la sesión en toda la app
+    inject(NotificacionesService);
+
     // Al abrir la app o al iniciar sesión: verificar si alguna película suscrita abrió su venta
     effect(() => {
       const u = this.usuario();

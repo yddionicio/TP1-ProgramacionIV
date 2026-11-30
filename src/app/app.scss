@@ -558,49 +558,7 @@
   }
 }
 
-// ---------- Alertas de Preventa y Campana Navbar ----------
-.btn-campana-alerta {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radio-pill);
-  background: rgba(255, 51, 102, 0.12);
-  border: 1px solid rgba(255, 51, 102, 0.35);
-  color: #ff6b8b;
-  cursor: pointer;
-  transition: all 0.2s ease;
-
-  .material-symbols-outlined {
-    font-size: 20px;
-  }
-
-  &:hover {
-    background: rgba(255, 51, 102, 0.25);
-    color: #ffffff;
-    box-shadow: 0 0 12px rgba(255, 51, 102, 0.4);
-  }
-
-  .badge-contador-alerta {
-    position: absolute;
-    top: -3px;
-    right: -3px;
-    background: #ff3366;
-    color: #ffffff;
-    font-size: 0.65rem;
-    font-weight: 800;
-    min-width: 18px;
-    height: 18px;
-    border-radius: 9999px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 2px solid var(--color-fondo);
-  }
-}
-
+// ---------- Modal de alertas de preventa ----------
 .modal-alerta-backdrop {
   position: fixed;
   inset: 0;

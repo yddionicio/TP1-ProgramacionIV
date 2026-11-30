@@ -1,0 +1,93 @@
+<button
+  #boton
+  type="button"
+  class="btn-campana"
+  [class.con-pendientes]="total() > 0"
+  [attr.aria-expanded]="abierto()"
+  [attr.aria-controls]="idPanel"
+  [attr.aria-label]="etiqueta()"
+  (click)="alternar()"
+>
+  <span class="material-symbols-outlined" aria-hidden="true">{{ total() > 0 ? 'notifications_active' : 'notifications' }}</span>
+  @if (total() > 0) {
+    <span class="contador" aria-hidden="true">{{ total() > 99 ? '99+' : total() }}</span>
+  }
+</button>
+
+@if (abierto()) {
+  <div #panel [id]="idPanel" class="panel" role="region" aria-label="Notificaciones" tabindex="-1">
+    <header class="panel-cabecera">
+      <h2 class="panel-titulo">Notificaciones</h2>
+      @if (notif.noLeidas() > 0) {
+        <button type="button" class="btn-texto" (click)="notif.marcarTodas()">Marcar todas como leídas</button>
+      }
+    </header>
+
+    @if (notif.permisoAvisos() === 'default') {
+      <div class="avisos-navegador">
+        <span class="material-symbols-outlined" aria-hidden="true">notifications_paused</span>
+        <p>Recibí un aviso del navegador cuando llegue una notificación nueva con CineApp abierta.</p>
+        <button type="button" class="btn-activar" (click)="notif.activarAvisosNavegador()">Activar avisos del navegador</button>
+      </div>
+    }
+
+    <div class="panel-cuerpo">
+      <!-- Alertas de preventa abierta (antes tenían su propia campana) -->
+      @for (a of alertas.alertasAbiertas(); track a.alertaId) {
+        <button type="button" class="item item-preventa no-leida" (click)="verPreventa()">
+          <span class="material-symbols-outlined icono" aria-hidden="true">campaign</span>
+          <span class="item-textos">
+            <span class="item-titulo">¡Abrió la preventa de {{ a.nombrePelicula }}!</span>
+            <span class="item-mensaje">Ya podés comprar entradas anticipadas.</span>
+          </span>
+        </button>
+      }
+
+      @switch (notif.estado()) {
+        @case ('cargando') {
+          <p class="estado" role="status">Cargando notificaciones…</p>
+        }
+        @case ('sin_conexion') {
+          <app-estado-sin-conexion
+            mensaje="Sin conexión no podemos traer tus notificaciones. Conectate y tocá Reintentar."
+            (reintentar)="notif.cargar()"
+          />
+        }
+        @case ('error') {
+          <div class="estado estado-error" role="alert">
+            <p>No pudimos cargar tus notificaciones.</p>
+            <button type="button" class="btn-texto" (click)="notif.cargar()">Reintentar</button>
+          </div>
+        }
+        @case ('pendiente_base') {
+          <p class="estado">Las notificaciones todavía no están disponibles.</p>
+        }
+        @default {
+          @if (notif.lista().length === 0 && alertas.alertasAbiertas().length === 0) {
+            <p class="estado">No tenés notificaciones.</p>
+          } @else {
+            <ul class="lista" role="list">
+              @for (n of notif.lista(); track n.id) {
+                <li>
+                  <button type="button" class="item" [class.no-leida]="!n.leida" (click)="abrirNotificacion(n)">
+                    <span class="punto" [class.visible]="!n.leida" aria-hidden="true"></span>
+                    <span class="item-textos">
+                      <span class="item-titulo">
+                        @if (!n.leida) {
+                          <span class="sr-only">Sin leer: </span>
+                        }
+                        {{ n.titulo }}
+                      </span>
+                      <span class="item-mensaje">{{ n.mensaje }}</span>
+                      <span class="item-hora">{{ horaRelativa(n.creada_en, ahora()) }}</span>
+                    </span>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        }
+      }
+    </div>
+  </div>
+}

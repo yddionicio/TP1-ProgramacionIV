@@ -88,18 +88,6 @@
             </button>
           }
 
-          @if (alertasService.alertasAbiertas().length > 0) {
-            <button
-              type="button"
-              class="btn-campana-alerta"
-              (click)="alertasService.modalAlertaAbierto.set(true)"
-              title="¡Tenés películas con preventa abierta!"
-            >
-              <span class="material-symbols-outlined">notifications_active</span>
-              <span class="badge-contador-alerta">{{ alertasService.alertasAbiertas().length }}</span>
-            </button>
-          }
-
           <!-- ESTADO DE SESIÓN / USUARIO EN NAVBAR -->
           @if (cargandoPerfil()) {
             <!-- Esqueleto mientras se resuelve la sesión: nunca se muestra "Ingresar" por un instante -->
@@ -108,6 +96,9 @@
               <div class="skeleton-avatar"></div>
             </div>
           } @else if (usuario(); as u) {
+            <!-- Campana única: notificaciones (Realtime) + alertas de preventa -->
+            <app-campana-notificaciones />
+
             <!-- Chip con puntos y crédito -->
             <a routerLink="/perfil" [queryParams]="{ tab: 'puntos' }" class="nav-billetera-chip" aria-label="Mis puntos y crédito: {{ u.puntos_fidelizacion || 0 }} puntos y {{ u.credito_cuenta | precioArs }} de crédito">
               <span class="chip-item chip-puntos">

@@ -108,8 +108,6 @@ export class AlertasEstrenoService {
       throw error;
     }
 
-    // Solicitar permiso de Notification API si aún no se solicitó
-    this.solicitarPermisoNavegador();
   }
 
   /**
@@ -133,7 +131,7 @@ export class AlertasEstrenoService {
   /**
    * Al iniciar sesión y al abrir la app:
    * Busca alertas donde `notificada = false` cuya preventa ya haya abierto.
-   * Muestra el aviso en la app, lanza Notification si está disponible y marca `notificada = true`.
+   * Muestra el aviso en la app (modal y campana) y marca `notificada = true`.
    */
   async verificarAlertasPendientes(usuarioId: string): Promise<AlertaNotificada[]> {
     try {
@@ -190,9 +188,6 @@ export class AlertasEstrenoService {
 
         this.alertasAbiertas.set(notificadasAhora);
         this.modalAlertaAbierto.set(true);
-
-        // Disparar Notification API en el navegador si está permitido
-        this.dispararNotificacionesNavegador(notificadasAhora);
       }
 
       return notificadasAhora;
@@ -204,29 +199,5 @@ export class AlertasEstrenoService {
 
   cerrarModal(): void {
     this.modalAlertaAbierto.set(false);
-  }
-
-  private solicitarPermisoNavegador(): void {
-    if (typeof window !== 'undefined' && 'Notification' in window) {
-      if (Notification.permission === 'default') {
-        Notification.requestPermission().catch(() => {});
-      }
-    }
-  }
-
-  private dispararNotificacionesNavegador(alertas: AlertaNotificada[]): void {
-    if (typeof window === 'undefined' || !('Notification' in window)) return;
-    if (Notification.permission !== 'granted') return;
-
-    for (const a of alertas) {
-      try {
-        new Notification(`¡Ya abrió la preventa de ${a.nombrePelicula}!`, {
-          body: `Conseguí tus entradas anticipadas en CineApp.`,
-          icon: a.imagenUrl || '/favicon.ico',
-        });
-      } catch (e) {
-        console.warn('No se pudo enviar notificación nativa:', e);
-      }
-    }
   }
 }
