@@ -167,6 +167,12 @@
                       </a>
                     </li>
                     <li>
+                      <a routerLink="/perfil" [queryParams]="{ tab: 'esperas' }" class="dropdown-item">
+                        <span class="material-symbols-outlined" aria-hidden="true">hourglass_top</span>
+                        <span>Mis esperas</span>
+                      </a>
+                    </li>
+                    <li>
                       <a routerLink="/perfil" [queryParams]="{ tab: 'propuestas' }" class="dropdown-item">
                         <span class="material-symbols-outlined" aria-hidden="true">lightbulb</span>
                         <span>Mis propuestas</span>

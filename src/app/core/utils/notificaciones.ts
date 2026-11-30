@@ -58,6 +58,10 @@ export function iconoNotificacion(tipo: string | null | undefined): string {
   switch (tipo) {
     case 'funcion_cancelada':
       return 'event_busy';
+    case 'lista_espera_disponible':
+    case 'lista_espera_vencida':
+    case 'lista_espera_cerrada':
+      return 'hourglass_top';
     case 'propuesta_aceptada':
     case 'propuesta_rechazada':
     case 'propuesta':

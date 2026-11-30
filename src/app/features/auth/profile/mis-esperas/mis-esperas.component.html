@@ -1,0 +1,49 @@
+<section class="mis-esperas" aria-labelledby="titulo-mis-esperas">
+  <header>
+    <h2 id="titulo-mis-esperas" class="titulo">Mis esperas</h2>
+    <p class="sub">Funciones agotadas en las que te anotaste. Si se liberan butacas te las reservamos unos minutos.</p>
+  </header>
+
+  @if (cargando()) {
+    <div class="estado" role="status"><p>Cargando tus listas de espera…</p></div>
+  } @else if (error()) {
+    <div class="estado error" role="alert">
+      <p>{{ error() === 'sin_conexion' ? 'Sin conexión no podemos cargar tus listas de espera.' : 'No pudimos cargar tus listas de espera.' }}</p>
+      <button type="button" class="btn-secundario" (click)="cargar()">Reintentar</button>
+    </div>
+  } @else if (esperas().length === 0) {
+    <div class="estado vacio">
+      <span class="material-symbols-outlined" aria-hidden="true">hourglass_empty</span>
+      <p>No estás en ninguna lista de espera. Cuando una función esté agotada vas a poder anotarte.</p>
+    </div>
+  } @else {
+    <ul class="lista" role="list">
+      @for (e of esperas(); track e.id) {
+        <li class="espera" [class]="'espera ' + e.estado">
+          <div class="cabecera">
+            <h3 class="pelicula">{{ e.pelicula_nombre }}</h3>
+            <span class="badge" [class]="'badge ' + insignia(e.estado).clase">{{ insignia(e.estado).texto }}</span>
+          </div>
+          <p class="datos">{{ e.sala_nombre }} · {{ e.fecha_hora | fechaLocal: 'completa' }} hs · {{ e.cantidad }} {{ e.cantidad === 1 ? 'butaca' : 'butacas' }}</p>
+
+          @if (e.estado === 'esperando') {
+            <p class="posicion">Posición en la lista: <strong>{{ e.posicion }}</strong></p>
+            <button type="button" class="btn-secundario" [disabled]="procesandoId() === e.id" (click)="salir(e)">Salir de la lista</button>
+          } @else if (e.estado === 'notificada') {
+            <div class="oferta" role="status">
+              <p>
+                Te reservamos <strong>{{ e.butacas_reservadas }} {{ e.butacas_reservadas === 1 ? 'butaca' : 'butacas' }}</strong>
+                hasta las <strong>{{ horaBA(e.vence_en) }}</strong>.
+              </p>
+              <p class="cuenta" aria-live="off">Te quedan <strong>{{ restante(e) }}</strong></p>
+              <div class="botones">
+                <a class="btn-primario" [routerLink]="['/compra', e.funcion_id, 'butacas']">Comprar ahora</a>
+                <button type="button" class="btn-secundario" [disabled]="procesandoId() === e.id" (click)="salir(e, true)">Rechazar</button>
+              </div>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>

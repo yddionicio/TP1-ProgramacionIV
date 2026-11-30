@@ -137,6 +137,13 @@
           </div>
         }
 
+        <!-- PESTAÑA: MIS ESPERAS -->
+        @if (tabActiva() === 'esperas') {
+          <div id="panel-esperas" role="tabpanel" aria-labelledby="tab-esperas" class="tab-seccion">
+            <app-mis-esperas [usuarioId]="u.id" />
+          </div>
+        }
+
         <!-- PESTAÑA: MIS PROPUESTAS -->
         @if (tabActiva() === 'propuestas') {
           <div id="panel-propuestas" role="tabpanel" aria-labelledby="tab-propuestas" class="tab-seccion">
