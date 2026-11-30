@@ -300,7 +300,7 @@ Al final de `netlify.toml` hay notas equivalentes para Vercel y Firebase Hosting
 npm test -- --watch=false
 ```
 
-Corren con el *builder* de pruebas de Angular (Vitest + jsdom). Son **126 pruebas en 15 archivos**, todas sobre lógica pura. **No consultan la base.**
+Corren con el *builder* de pruebas de Angular (Vitest + jsdom). Son **128 pruebas en 15 archivos**, todas sobre lógica pura. **No consultan la base.**
 
 | Archivo | Qué prueba |
 |---|---|
@@ -317,7 +317,7 @@ Corren con el *builder* de pruebas de Angular (Vitest + jsdom). Son **126 prueba
 | [core/utils/reubicacion.spec.ts](src/app/core/utils/reubicacion.spec.ts) | Reubicación tras una función cancelada: solo funciones futuras, no canceladas y con butacas libres para la misma cantidad, ordenadas por cercanía a la cancelada. |
 | [core/utils/candy.spec.ts](src/app/core/utils/candy.spec.ts) | Formulario de productos del candy: categoría obligatoria (la base no acepta null), categoría borrada al editar, aviso sin categorías, nombre, precio e imagen. |
 | [core/utils/peliculas.spec.ts](src/app/core/utils/peliculas.spec.ts) | Preventa de películas: `dias_preventa` nunca va null y la preventa se define por el precio. |
-| [core/utils/lista-espera.spec.ts](src/app/core/utils/lista-espera.spec.ts) | Cantidad de la lista de espera (1 a 6), insignias por estado, cuenta regresiva, aviso de la oferta en el checkout (con tiempo o vencida), hora en Buenos Aires, mensajes y reserva vencida. |
+| [core/utils/lista-espera.spec.ts](src/app/core/utils/lista-espera.spec.ts) | Cantidad de la lista de espera (1 a 6), insignias por estado, cuenta regresiva, aviso de la oferta en el checkout (con tiempo o vencida), hora en Buenos Aires, mensajes y reserva vencida y el aviso "¡Quedan N butacas!" (1 a 5 libres). |
 | [core/utils/propuestas.spec.ts](src/app/core/utils/propuestas.spec.ts) | Límites del formulario (2–150 y 10–1000 sin contar espacios de los extremos), mensajes de error, traducción del índice único y orden (pendientes primero). |
 
 ### Probado a mano en el navegador
@@ -335,6 +335,8 @@ Con el build de producción, en 375, 768 y 1280 px:
 - Propuestas y notificaciones: enviar, una segunda rechazada por el índice único con mensaje amable, aceptar (Crear película precargada) y rechazar con motivo; la notificación llega en vivo a la campana (unos 2 s) y, con permiso, como aviso del sistema por el service worker.
 - Cancelación de una función por el cine, con la RPC real: 3 compras (con cuenta, con crédito usado y de invitado), crédito y puntos exactos, aviso en vivo, reubicación con el crédito, comprobante del invitado y sala liberada ([docs/PRUEBA_CANCELACION.md](docs/PRUEBA_CANCELACION.md)).
 - Reubicación tras la cancelación, con la base real: desde el aviso de la campana, la oferta lista otras funciones de la misma película con lugar para la misma cantidad de butacas (la más cercana primero); el mapa y el checkout muestran "Reubicación: usá tu crédito", el crédito se aplica solo y la diferencia se paga normal ([docs/PRUEBA_REUBICACION.md](docs/PRUEBA_REUBICACION.md)).
+- Demo de la lista de espera con `espera_minutos` = 1 desde el panel: "¡Quedan 3 butacas!", "¡Queda 1 butaca!", agotada con "Anotarme en la lista de espera" en la selección y en el mapa, oferta en vivo y vencimiento real a los 66 s; la configuración volvió a 15 ([docs/DEMO_LISTA_ESPERA.md](docs/DEMO_LISTA_ESPERA.md)).
+- Mapa para la defensa oral, con archivo, línea y pantalla de cada tema ([docs/MAPA_DEFENSA.md](docs/MAPA_DEFENSA.md)).
 - Alerta de estreno (RF-07), con las políticas nuevas de `alertas_estreno`: activarla, verla en el detalle y en Próximamente, y quitarla.
 - Lista de espera en una sala de 3 butacas: Agotada, posiciones, oferta en vivo al cancelar (unos 2,5 s), butacas reservadas para el resto, compra con la oferta, vencimiento, rechazo y cierre al cancelar la función ([docs/PRUEBA_LISTA_ESPERA.md](docs/PRUEBA_LISTA_ESPERA.md)).
 - Roles personalizados con la base real: "Solo reportes" asignado a un cliente (aviso en vivo, panel solo con Dashboard y Reportes, los mismos números que el administrador, redirección al abrir otras secciones por URL), ampliado con Funciones y reemplazado por "Moderación" (Propuestas y Log con nombres de usuario); al eliminar los roles, el cliente vuelve a no tener panel ([docs/PRUEBA_ROLES.md](docs/PRUEBA_ROLES.md)).

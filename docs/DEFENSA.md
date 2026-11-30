@@ -30,7 +30,7 @@ Material de apoyo para defender el trabajo práctico de Programación IV (UTN). 
 | Auth | `core/services/auth.service.ts` | "Supabase Auth maneja la sesión. El perfil y el rol se leen de `usuarios`." |
 | Storage | `core/services/admin.service.ts:289` (`storage.from('posters')`, subida) y `:297` (`getPublicUrl`), dentro de `guardarPelicula` (`:301`) | "Los pósters se suben desde el panel y se sirven por URL pública." |
 | Service worker y sin conexión | `ngsw-config.json` (`app` con prefetch, `assets` lazy, `posters-supabase` performance 7 d, catálogo y horarios freshness 1 h), `app.config.ts:10` (`provideServiceWorker`), pantalla `features/sin-conexion/sin-conexion.component.ts` (ruta en `app.routes.ts:39-40`) y componente `core/componentes/estado-sin-conexion/` | "Se verificó en el sitio publicado: es instalable sin errores, carga la cartelera guardada sin red y muestra "Sin conexión" con Reintentar donde no hay datos. `ngsw.json` y `ngsw-worker.js` van con `no-cache`." |
-| Pruebas unitarias | `core/pipes/pipes.spec.ts` y `core/utils/*.spec.ts` | "Son 126 pruebas de lógica pura en 15 archivos. Ninguna consulta la base." |
+| Pruebas unitarias | `core/pipes/pipes.spec.ts` y `core/utils/*.spec.ts` | "Son 128 pruebas de lógica pura en 15 archivos. Ninguna consulta la base." |
 | Accesibilidad | `core/componentes/dialogo-confirmacion/`, las regiones `aria-live` y el `aria-label` de cada butaca | "Lighthouse da 100 en accesibilidad en las pantallas medidas, y axe-core 0 violaciones en las nuevas." |
 
 ---
@@ -163,18 +163,28 @@ Con permiso y la app abierta, el service worker muestra la notificación con `da
 **33. ¿Qué pasa si el formulario deja vacío un dato que la base exige?**
 La base lo rechaza con 23502 (not-null), y ese error ya no se muestra crudo: el panel dice "falta completar un dato obligatorio (columna)". Pero la idea es que no llegue a la base. La auditoría de los ABM encontró dos casos y los dos se arreglaron en el front, con pruebas unitarias. El producto exige categoría: no existe la opción "Sin categoría" y, si no hay categorías, el formulario lleva a crear una. La película manda siempre `dias_preventa` (7 si no tiene preventa), y la preventa se define por el precio.
 
+**34. ¿Cómo se reubica al cliente cuando se cancela una función y por qué así?**
+La base (`cancelar_funcion`) cancela todas las compras y acredita en la cuenta lo pagado más el crédito usado. Después manda un aviso que trae `compra_id`. Tocar el aviso abre `/compra/reubicar/:compraId`, que lista las **otras** funciones futuras y no canceladas de la misma película con **butacas libres >= las de la compra cancelada** (`cupo_funciones`), de la más cercana a la cancelada a la más lejana. Al elegir una, se va al mapa con el cartel "Reubicación: usá tu crédito" y el checkout activa el crédito solo: si la compra nueva cuesta más, la diferencia se paga normal. Si no hay funciones, dice "No hay otras funciones: tu crédito queda en tu cuenta". **Por qué así:** el dinero ya está seguro en la base antes de que el cliente haga nada, y la reubicación es una compra normal que pasa por `confirmar_compra`, con su candado por función y sus validaciones. Por eso no hizo falta tocar la base. Además, el cliente elige butacas y horario, en vez de que el sistema lo mueva a ciegas. Los invitados no tienen cuenta donde acreditar, así que su reintegro es manual en boletería. En la prueba real apareció un error: el saldo en pantalla quedaba viejo. Por eso la oferta y el checkout vuelven a leer el perfil.
+
+**35. ¿Cómo muestran que una función se está llenando y qué pasa si se agota?**
+Con 1 a 5 butacas libres (`cupo_funciones`), la selección y el mapa dicen "¡Quedan N butacas!". Con 0, aparece "AGOTADA" y el botón "Anotarme en la lista de espera" (el mapa muestra "Función agotada" con el mismo enlace). Para la demo se pone `espera_minutos` en 1 desde Panel → Cupones y Config: la oferta llega en vivo y la base la vence sola en unos 60 s. Receta en `docs/DEMO_LISTA_ESPERA.md`.
+
+**36. ¿Tienen push real?**
+No con la app cerrada. Las notificaciones llegan por Supabase Realtime a la campana y, con permiso, como aviso del sistema que muestra el service worker (`showNotification`). Si la app está cerrada, quedan guardadas y se ven al abrirla. El push real necesita claves VAPID, `SwPush`, una tabla de suscripciones y una Edge Function que envíe el push. Detalle y mapa de archivos en `docs/MAPA_DEFENSA.md`.
+
 ---
 
 ## 4. Números reales de las pruebas
 
 | Qué | Resultado |
 |---|---|
-| Pruebas unitarias | **126 en 15 archivos**, todas pasan (`npm test -- --watch=false`) |
+| Pruebas unitarias | **128 en 15 archivos**, todas pasan (`npm test -- --watch=false`) |
 | Auditoría de ABM (prueba real) | 9 ABM probados desde el panel con datos mínimos (alta, edición y baja). Dos desajustes con la base, corregidos en el front: `categoria_id` del producto y `dias_preventa` de la película (los dos, 23502). Todos los datos de prueba se borraron desde el panel |
 | Verificaciones 7F (prueba real) | 7 verificaciones. Dos arreglos de front: el aviso de vencimiento en el checkout y la tabla de Usuarios, que ensanchaba la página a 797 px en el celular. Un arreglo de CSS: la insignia de Netlify tapaba el menú inferior. La vista de películas vistas usa la hora de Buenos Aires (0 diferencias recalculándola). Aviso del sistema en 3,5 s con la URL correcta |
 | Roles personalizados (prueba real) | 2 roles creados, ampliados, reasignados y eliminados desde el panel. Aviso en vivo, menú y redirecciones correctas, y los mismos números de Reportes que el administrador. El cliente quedó como estaba |
 | Cancelación de una función (prueba real) | 10 verificaciones, todas OK. 3 compras (con cuenta, con crédito usado y de invitado), $60.200 devueltos ($50.700 a cuentas y $9.500 de reintegro) y avisos en vivo en unos 2,3 s |
 | Reubicación (prueba real) | 4 cancelaciones de funciones de prueba con compras de 2 cuentas. Oferta ordenada por cercanía y filtrada por cupo (una sala de 3 butacas entra con 2 y luego con 1). Reubicación con crédito total (5.400, paga /usr/bin/bash) y con diferencia (9.000 de crédito, paga .400). Saldo exacto en la base |
+| Demo de la lista de espera (7J, prueba real) | `espera_minutos` = 1 desde el panel: avisos de 3 y 1 libres, agotada con "Anotarme", oferta en vivo en 0,2 s con 60 s de ventana y vencimiento real a los 66 s. La configuración volvió a 15 |
 | Lista de espera (prueba real) | Sala de 3 butacas: Agotada, 2 personas en la lista, oferta en vivo en unos 2,5 s, compra con la oferta, vencimiento a 1 minuto, rechazo que pasa a la siguiente persona y cierre al cancelar la función. Todo OK |
 | Regresión de `confirmar_compra` | Compra de invitado, de cliente con candy y cancelación: OK |
 | Lighthouse móvil | Accesibilidad 100, buenas prácticas 96 a 100 y SEO 100 en la cartelera y el login. Rendimiento entre 33 y 55 |
